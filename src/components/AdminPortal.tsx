@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { DataBackupRestoreModal } from "./DataBackupRestoreModal";
 import { RealtimeVisitsAnalytics } from "./RealtimeVisitsAnalytics";
+import { notifyToast, requestConfirm, requestPrompt } from "./UiFeedback";
 
 export const AdminPortal: React.FC = () => {
   const { 
@@ -74,20 +75,20 @@ export const AdminPortal: React.FC = () => {
   const [notifType, setNotifType] = useState<"info" | "warning" | "alert">("info");
 
   const handleSendNotification = async () => {
-    if (!notifTitle.trim() || !notifMessage.trim()) { alert("Vui lòng điền đầy đủ tiêu đề và nội dung!"); return; }
+    if (!notifTitle.trim() || !notifMessage.trim()) { notifyToast("Vui lòng điền đầy đủ tiêu đề và nội dung!"); return; }
     await addSystemNotification(notifTitle, notifMessage, notifType);
     setNotifTitle(""); setNotifMessage(""); setNotifType("info");
-    alert("Đã gửi thông báo toàn trường thành công!");
+    notifyToast("Đã gửi thông báo toàn trường thành công!");
   };
 
   const handleDeleteNotification = async (id: string) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa thông báo này?")) return;
+    if (!(await requestConfirm("Bạn có chắc chắn muốn xóa thông báo này?"))) return;
     try {
       if (db) await deleteDoc(doc(db, "systemNotifications", id));
       // Trạng thái sẽ tự cập nhật do có onSnapshot listener trong state.tsx
     } catch (err) {
       console.error("Lỗi khi xóa thông báo:", err);
-      alert("Không thể xóa thông báo. Vui lòng thử lại.");
+      notifyToast("Không thể xóa thông báo. Vui lòng thử lại.");
     }
   };
 
@@ -195,28 +196,28 @@ export const AdminPortal: React.FC = () => {
   const getRoleBadge = (role: UserRole) => {
     switch (role) {
       case UserRole.ADMIN:
-        return { label: "CTHSSV / Admin", className: "bg-red-50 text-red-700 border-red-150" };
+        return { label: "CTHSSV / Admin", className: "bg-red-50 text-red-700 border-red-200" };
       case UserRole.TRAINING_DEPT:
-        return { label: "Phòng Đào tạo", className: "bg-indigo-50 text-indigo-700 border-indigo-150" };
+        return { label: "Phòng Đào tạo", className: "bg-indigo-50 text-indigo-700 border-indigo-200" };
       case UserRole.FACULTY:
-        return { label: "Vấn phòng Khoa", className: "bg-amber-50 text-amber-700 border-amber-150" };
+        return { label: "Văn phòng Khoa", className: "bg-amber-50 text-amber-700 border-amber-200" };
       case UserRole.ADVISER:
-        return { label: "Cố vấn học tập (CVHT)", className: "bg-emerald-50 text-emerald-700 border-emerald-150" };
+        return { label: "Cố vấn học tập (CVHT)", className: "bg-emerald-50 text-emerald-700 border-emerald-200" };
       case UserRole.TEACHER:
-        return { label: "Giảng viên Bộ môn", className: "bg-blue-50 text-blue-700 border-blue-150" };
+        return { label: "Giảng viên Bộ môn", className: "bg-blue-50 text-blue-700 border-blue-200" };
       case UserRole.CLASS_MONITOR:
-        return { label: "Cán bộ lớp (BCS)", className: "bg-teal-50 text-teal-700 border-teal-150" };
+        return { label: "Cán bộ lớp (BCS)", className: "bg-teal-50 text-teal-700 border-teal-200" };
       case UserRole.STUDENT:
         return { label: "Sinh viên", className: "bg-slate-100 text-slate-700 border-slate-200" };
       case UserRole.ORGANIZER:
       case UserRole.CLUB_MANAGER:
-        return { label: "Câu lạc bộ", className: "bg-purple-50 text-purple-700 border-purple-150" };
+        return { label: "Câu lạc bộ", className: "bg-purple-50 text-purple-700 border-purple-200" };
       case UserRole.YOUTH_UNION:
-        return { label: "Đoàn Thanh niên", className: "bg-orange-50 text-orange-700 border-orange-150" };
+        return { label: "Đoàn Thanh niên", className: "bg-orange-50 text-orange-700 border-orange-200" };
       case UserRole.STUDENT_UNION:
-        return { label: "Hội Sinh viên", className: "bg-pink-50 text-pink-700 border-pink-150" };
+        return { label: "Hội Sinh viên", className: "bg-pink-50 text-pink-700 border-pink-200" };
       default:
-        return { label: role, className: "bg-slate-50 text-slate-600 border-slate-150" };
+        return { label: role, className: "bg-slate-50 text-slate-600 border-slate-200" };
     }
   };
 
@@ -320,7 +321,7 @@ export const AdminPortal: React.FC = () => {
   const handleSaveAccount = (e: React.FormEvent) => {
     e.preventDefault();
     if (!accFormUsername.trim() || !accFormName.trim()) {
-      alert("Vui lòng nhập đầy đủ họ tên và tài khoản!");
+      notifyToast("Vui lòng nhập đầy đủ họ tên và tài khoản!");
       return;
     }
 
@@ -337,7 +338,7 @@ export const AdminPortal: React.FC = () => {
         (s.email && s.email.trim().toLowerCase() === accFormUsername.trim().toLowerCase())
       );
       if (!studentInTraining) {
-        alert("Lỗi quy chuẩn Sinh viên: Tên đăng nhập phải là Mã sinh viên đã có trong danh sách của Phòng Đào tạo!");
+        notifyToast("Lỗi quy chuẩn Sinh viên: Tên đăng nhập phải là Mã sinh viên đã có trong danh sách của Phòng Đào tạo!");
         return;
       }
       resolvedTargetId = studentInTraining.id;
@@ -375,26 +376,26 @@ export const AdminPortal: React.FC = () => {
     if (accFormRole === UserRole.YOUTH_UNION) {
       const dupYouth = users.find(u => u.id !== selectedAccId && u.role === UserRole.YOUTH_UNION);
       if (dupYouth) {
-        alert(`Quy tắc hệ thống: Đoàn Thanh niên chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupYouth.username || dupYouth.email}`);
+        notifyToast(`Quy tắc hệ thống: Đoàn Thanh niên chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupYouth.username || dupYouth.email}`);
         return;
       }
     } else if (accFormRole === UserRole.STUDENT_UNION) {
       const dupHoi = users.find(u => u.id !== selectedAccId && u.role === UserRole.STUDENT_UNION);
       if (dupHoi) {
-        alert(`Quy tắc hệ thống: Hội Sinh viên chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupHoi.username || dupHoi.email}`);
+        notifyToast(`Quy tắc hệ thống: Hội Sinh viên chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupHoi.username || dupHoi.email}`);
         return;
       }
     } else if (accFormRole === UserRole.TRAINING_DEPT) {
       const dupDaoTao = users.find(u => u.id !== selectedAccId && u.role === UserRole.TRAINING_DEPT);
       if (dupDaoTao) {
-        alert(`Quy tắc hệ thống: Phòng Đào tạo chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupDaoTao.username || dupDaoTao.email}`);
+        notifyToast(`Quy tắc hệ thống: Phòng Đào tạo chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupDaoTao.username || dupDaoTao.email}`);
         return;
       }
     } else if (accFormRole === UserRole.CLUB_MANAGER || accFormRole === UserRole.ORGANIZER) {
       if (resolvedTargetId) {
         const dupClub = users.find(u => u.id !== selectedAccId && (u.role === UserRole.CLUB_MANAGER || u.role === UserRole.ORGANIZER) && (u.targetId || "").toUpperCase() === resolvedTargetId.toUpperCase());
         if (dupClub) {
-          alert(`Quy tắc hệ thống: Mỗi Câu lạc bộ/Tổ chức chỉ được có DUY NHẤT 1 tài khoản! Đơn vị "${resolvedTargetId}" đã có tài khoản: ${dupClub.username || dupClub.email}`);
+          notifyToast(`Quy tắc hệ thống: Mỗi Câu lạc bộ/Tổ chức chỉ được có DUY NHẤT 1 tài khoản! Đơn vị "${resolvedTargetId}" đã có tài khoản: ${dupClub.username || dupClub.email}`);
           return;
         }
       }
@@ -402,7 +403,7 @@ export const AdminPortal: React.FC = () => {
       if (resolvedTargetId) {
         const dupFac = users.find(u => u.id !== selectedAccId && u.role === UserRole.FACULTY && (u.targetId || "").toUpperCase() === resolvedTargetId.toUpperCase());
         if (dupFac) {
-          alert(`Quy tắc hệ thống: Mỗi Khoa chỉ được có DUY NHẤT 1 tài khoản! Khoa "${resolvedTargetId}" đã có tài khoản: ${dupFac.username || dupFac.email}`);
+          notifyToast(`Quy tắc hệ thống: Mỗi Khoa chỉ được có DUY NHẤT 1 tài khoản! Khoa "${resolvedTargetId}" đã có tài khoản: ${dupFac.username || dupFac.email}`);
           return;
         }
       }
@@ -410,7 +411,7 @@ export const AdminPortal: React.FC = () => {
       if (resolvedTargetId) {
         const dupMon = users.find(u => u.id !== selectedAccId && u.role === UserRole.CLASS_MONITOR && (u.targetId || "").toUpperCase() === resolvedTargetId.toUpperCase());
         if (dupMon) {
-          alert(`Quy tắc hệ thống: Mỗi Lớp chỉ được có DUY NHẤT 1 tài khoản Ban cán sự! Lớp "${resolvedTargetId}" đã có tài khoản: ${dupMon.username || dupMon.email}`);
+          notifyToast(`Quy tắc hệ thống: Mỗi Lớp chỉ được có DUY NHẤT 1 tài khoản Ban cán sự! Lớp "${resolvedTargetId}" đã có tài khoản: ${dupMon.username || dupMon.email}`);
           return;
         }
       }
@@ -418,7 +419,7 @@ export const AdminPortal: React.FC = () => {
       if (resolvedTargetId) {
         const dupAdv = users.find(u => u.id !== selectedAccId && u.role === UserRole.ADVISER && (u.targetId || "").toUpperCase() === resolvedTargetId.toUpperCase());
         if (dupAdv) {
-          alert(`Quy tắc hệ thống: Mỗi Lớp chỉ được có DUY NHẤT 1 tài khoản Cố vấn học tập! Lớp "${resolvedTargetId}" đã có tài khoản: ${dupAdv.username || dupAdv.email}`);
+          notifyToast(`Quy tắc hệ thống: Mỗi Lớp chỉ được có DUY NHẤT 1 tài khoản Cố vấn học tập! Lớp "${resolvedTargetId}" đã có tài khoản: ${dupAdv.username || dupAdv.email}`);
           return;
         }
       }
@@ -436,35 +437,35 @@ export const AdminPortal: React.FC = () => {
 
     if (selectedAccId) {
       updateUserAccount(selectedAccId, userData);
-      alert(`Cập nhật tài khoản hệ thống thành công!\nTài khoản: ${finalUsername}\nMật khẩu: ${finalPassword}`);
+      notifyToast(`Cập nhật tài khoản hệ thống thành công!\nTài khoản: ${finalUsername}\nMật khẩu: ${finalPassword}`);
     } else {
       const exists = users.some(u => u.username.toLowerCase() === finalUsername.toLowerCase());
       if (exists) {
-        alert("Tên tài khoản này đã tồn tại! Vui lòng dùng tên khác.");
+        notifyToast("Tên tài khoản này đã tồn tại! Vui lòng dùng tên khác.");
         return;
       }
       createUserAccount(userData);
-      alert(`Thêm tài khoản hệ thống mới thành công!\nTài khoản: ${finalUsername}\nMật khẩu: ${finalPassword}`);
+      notifyToast(`Thêm tài khoản hệ thống mới thành công!\nTài khoản: ${finalUsername}\nMật khẩu: ${finalPassword}`);
     }
 
     clearAccountForm();
     setShowAccountModal(false);
   };
 
-  const handleDeleteAccount = (user: UserAccount) => {
+  const handleDeleteAccount = async (user: UserAccount) => {
     if (user.id === currentUser?.id) {
-      alert("Không thể tự xóa tài khoản quản trị viên đang đăng nhập!");
+      notifyToast("Không thể tự xóa tài khoản quản trị viên đang đăng nhập!");
       return;
     }
     const activeUser = users.find(u => u.id === user.id);
     const protectedAdmins = ["cthssv@phhg.edu.vn", "cthssv@hg.edu.vn", "pcthssv@hg.edu.vn", "admin@phhg.edu.vn", "admin", "superadmin"];
     if (activeUser && protectedAdmins.includes(activeUser.username.toLowerCase())) {
-      alert("Bạn không thể xóa tài khoản của admin tổng!");
+      notifyToast("Bạn không thể xóa tài khoản của admin tổng!");
       return;
     }
-    if (confirm(`Xác nhận xóa tài khoản "${user.name}" (${user.username})?`)) {
+    if ((await requestConfirm(`Xác nhận xóa tài khoản "${user.name}" (${user.username})?`))) {
       deleteUserAccount(user.id);
-      alert("Đã xóa tài khoản thành công!");
+      notifyToast("Đã xóa tài khoản thành công!");
     }
   };
 
@@ -483,7 +484,7 @@ export const AdminPortal: React.FC = () => {
   const handleSaveClub = (e: React.FormEvent) => {
     e.preventDefault();
     if (!clubFormId.trim() || !clubFormName.trim() || !clubFormLeader.trim() || !clubFormUsername.trim() || !clubFormPassword.trim()) {
-      alert("Vui lòng nhập đầy đủ các thông tin bắt buộc, bao gồm cả tài khoản đăng nhập!");
+      notifyToast("Vui lòng nhập đầy đủ các thông tin bắt buộc, bao gồm cả tài khoản đăng nhập!");
       return;
     }
 
@@ -518,41 +519,41 @@ export const AdminPortal: React.FC = () => {
 
     if (selectedClubId) {
       updateClubAndAccount(selectedClubId, orgData, userData);
-      alert(`Cập nhật thông tin Câu lạc bộ và tài khoản liên kết thành công!\nTài khoản: ${finalClubUsername}\nMật khẩu: ${finalClubPassword}`);
+      notifyToast(`Cập nhật thông tin Câu lạc bộ và tài khoản liên kết thành công!\nTài khoản: ${finalClubUsername}\nMật khẩu: ${finalClubPassword}`);
     } else {
       const idExists = organizations.some(o => o.id.toLowerCase() === cleanId.toLowerCase());
       if (idExists) {
-        alert("Mã Câu lạc bộ này đã tồn tại trong hệ thống! Vui lòng chọn một mã khác.");
+        notifyToast("Mã Câu lạc bộ này đã tồn tại trong hệ thống! Vui lòng chọn một mã khác.");
         return;
       }
 
       const userExists = users.some(u => u.username.toLowerCase() === finalClubUsername.toLowerCase());
       if (userExists) {
-        alert("Tên tài khoản (Email đăng nhập) này đã tồn tại trong hệ thống! Vui lòng chọn một email khác.");
+        notifyToast("Tên tài khoản (Email đăng nhập) này đã tồn tại trong hệ thống! Vui lòng chọn một email khác.");
         return;
       }
 
       createClubWithAccount(orgData, userData);
-      alert("Khởi tạo Tổ chức/CLB mới & cấp tài khoản thành công!");
+      notifyToast("Khởi tạo Tổ chức/CLB mới & cấp tài khoản thành công!");
     }
 
     clearClubForm();
     setShowClubModal(false);
   };
 
-  const handleDeleteClub = (orgId: string) => {
+  const handleDeleteClub = async (orgId: string) => {
     const org = organizations.find(o => o.id === orgId);
     if (!org) return;
 
     const protectedOrgs = ["doantn", "hoisv", "doan_hoi"];
     if (protectedOrgs.includes(orgId.trim().toLowerCase())) {
-      alert("Không thể xóa tổ chức Đoàn - Hội mặc định của Phân hiệu!");
+      notifyToast("Không thể xóa tổ chức Đoàn - Hội mặc định của Phân hiệu!");
       return;
     }
 
-    if (confirm(`Bạn có chắc chắn muốn xóa đơn vị "${org.name}" cùng toàn bộ thông tin đăng nhập liên kết? Các tài khoản liên kết cũng sẽ bị vô hiệu hóa.`)) {
+    if ((await requestConfirm(`Bạn có chắc chắn muốn xóa đơn vị "${org.name}" cùng toàn bộ thông tin đăng nhập liên kết? Các tài khoản liên kết cũng sẽ bị vô hiệu hóa.`))) {
       deleteClubAndAccount(orgId);
-      alert(`Đã xóa thành công ${org.name}`);
+      notifyToast(`Đã xóa thành công ${org.name}`);
       if (selectedClubId === orgId) {
         clearClubForm();
       }
@@ -569,12 +570,12 @@ export const AdminPortal: React.FC = () => {
     if (selectedRuleId && parentCriteriaId) {
       const numPoints = Number(editPoints);
       if (isNaN(numPoints) || !isFinite(numPoints) || numPoints < 0) {
-        alert("Điểm quy chế phải là số dương hợp lệ!");
+        notifyToast("Điểm quy chế phải là số dương hợp lệ!");
         return;
       }
       updateCriteriaScore(parentCriteriaId, selectedRuleId, numPoints);
       setSelectedRuleId(null);
-      alert("Đã cập nhật quy chế chấm điểm rèn luyện tự động của phân hiệu thành công! Thang điểm mới lập tức áp dụng.");
+      notifyToast("Đã cập nhật quy chế chấm điểm rèn luyện tự động của phân hiệu thành công! Thang điểm mới lập tức áp dụng.");
     }
   };
 
@@ -851,7 +852,7 @@ export const AdminPortal: React.FC = () => {
           parseImportContent(text, text);
         } else {
           if (file.name.endsWith(".docx")) {
-            alert(`Tệp "${file.name}" ở định dạng Word nhị phân (.docx).\n\nHướng dẫn cập nhật tối ưu nhất:\n1. Mở tệp trong Word hoặc Google Docs.\n2. Nhấn Ctrl+A rồi chọn Copy (Ctrl+C).\n3. Quay lại UniHub, chọn vùng dán và bấm phím tắt Ctrl+V.\nBản ghi HTML-Word nguyên bản giữ nguyên thiết kế chuẩn sẽ đồng bộ hoàn hảo!`);
+            notifyToast(`Tệp "${file.name}" ở định dạng Word nhị phân (.docx).\n\nHướng dẫn cập nhật tối ưu nhất:\n1. Mở tệp trong Word hoặc Google Docs.\n2. Nhấn Ctrl+A rồi chọn Copy (Ctrl+C).\n3. Quay lại UniHub, chọn vùng dán và bấm phím tắt Ctrl+V.\nBản ghi HTML-Word nguyên bản giữ nguyên thiết kế chuẩn sẽ đồng bộ hoàn hảo!`);
           } else {
             setImportText(text);
             setPasteHtmlData("");
@@ -870,7 +871,7 @@ export const AdminPortal: React.FC = () => {
       };
       reader.readAsText(file);
     } else {
-      alert("Hệ thống chỉ hỗ trợ nạp từ tệp: .doc (Bản Word liên thông mẫu), .pdf (Bản in PDF) hoặc .txt.");
+      notifyToast("Hệ thống chỉ hỗ trợ nạp từ tệp: .doc (Bản Word liên thông mẫu), .pdf (Bản in PDF) hoặc .txt.");
     }
   };
 
@@ -902,7 +903,7 @@ export const AdminPortal: React.FC = () => {
     setParsedChanges([]);
     setImportText("");
     setPasteHtmlData("");
-    alert("Cập nhật đồng bộ thành công! Thang điểm rèn luyện mới đã được lưu chính thức trong hệ thống rèn luyện của toàn phân hiệu.");
+    notifyToast("Cập nhật đồng bộ thành công! Thang điểm rèn luyện mới đã được lưu chính thức trong hệ thống rèn luyện của toàn phân hiệu.");
   };
 
   // Export fully built MS Word Document (.doc) loaded with beautiful styles
@@ -936,20 +937,20 @@ export const AdminPortal: React.FC = () => {
           font-size: 11pt; 
           font-weight: bold; 
           text-transform: uppercase; 
-          color: #000000; 
+          color: #0f172a; 
           line-height: 1.3; 
         }
         .country-title { 
           font-size: 11pt; 
           font-weight: bold; 
           text-transform: uppercase; 
-          color: #000000; 
+          color: #0f172a; 
           line-height: 1.3; 
         }
         .country-desc { 
           font-size: 12pt; 
           font-weight: bold; 
-          color: #000000; 
+          color: #0f172a; 
           line-height: 1.3; 
         }
         h1 { 
@@ -1058,12 +1059,12 @@ export const AdminPortal: React.FC = () => {
           <td style="width: 45%; text-align: center; vertical-align: top; border: none; padding: 0;">
             <div class="school-title">ĐẠI HỌC THÁI NGUYÊN</div>
             <div class="school-title" style="margin-top: 3px;">PHÂN HIỆU TẠI TỈNH HÀ GIANG</div>
-            <div style="font-weight: bold; color: #000000; margin-top: 4px; font-size: 11pt; text-align: center;">---------------</div>
+            <div style="font-weight: bold; color: #0f172a; margin-top: 4px; font-size: 11pt; text-align: center;">---------------</div>
           </td>
           <td style="width: 55%; text-align: center; vertical-align: top; border: none; padding: 0;">
             <div class="country-title">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
             <div class="country-desc" style="margin-top: 3px;">Độc lập - Tự do - Hạnh phúc</div>
-            <div style="font-weight: bold; color: #000000; margin-top: 4px; font-size: 11pt; text-align: center;">-----------------------</div>
+            <div style="font-weight: bold; color: #0f172a; margin-top: 4px; font-size: 11pt; text-align: center;">-----------------------</div>
             <div style="font-size: 10.5pt; font-style: italic; color: #475569; text-align: center; margin-top: 8px;">
               Hà Giang, ngày ${new Date().getDate()} tháng ${new Date().getMonth() + 1} năm ${new Date().getFullYear()}
             </div>
@@ -1168,13 +1169,13 @@ export const AdminPortal: React.FC = () => {
   const handleTogglePeriod = () => {
     const nextStatus = period.status === "ACTIVE" ? "LOCKED" : "ACTIVE";
     updatePeriodStatus(nextStatus);
-    alert(`Đã ${nextStatus === "ACTIVE" ? "MỎ LẠI" : "KHÓA QUYẾT TOÁN CỦNG CỐ"} kỳ đánh giá ${period.semester} - Học kỳ II.`);
+    notifyToast(`Đã ${nextStatus === "ACTIVE" ? "mở lại" : "khóa sổ"} kỳ đánh giá ${period.semester} (${period.academicYear}).`, "success");
   };
 
-  const handleResetData = () => {
-    if (confirm("Xác nhận đưa cơ sở dữ liệu học kỳ II về trạng thái ban đầu? Tất cả thay đổi demo của bạn sẽ bị xoá.")) {
+  const handleResetData = async () => {
+    if ((await requestConfirm("Xác nhận đưa cơ sở dữ liệu học kỳ II về trạng thái ban đầu? Tất cả dữ liệu điều chỉnh cục bộ sẽ được đặt lại."))) {
       resetToSeeds();
-      alert("Đã làm sạch và khôi phục cơ sở dữ liệu gốc thành công!");
+      notifyToast("Đã làm sạch và khôi phục cơ sở dữ liệu gốc thành công!");
     }
   };
 
@@ -1193,7 +1194,7 @@ export const AdminPortal: React.FC = () => {
       {/* Banner */}
       <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <span className="text-[10px] font-mono font-bold px-2.5 py-1 bg-indigo-500/20 text-indigo-300 rounded-full border border-indigo-500/30 uppercase tracking-wider">
+          <span className="text-xs font-mono font-bold px-2.5 py-1 bg-indigo-500/20 text-indigo-300 rounded-full border border-indigo-500/30 uppercase tracking-wider">
             PHÒNG CÔNG TÁC HSSV (ADMIN TỔNG)
           </span>
           <h2 className="text-xl font-extrabold mt-2">Cổng Kiểm Soát Quy Trình Đánh Giá Phân Hiệu Hà Giang</h2>
@@ -1281,7 +1282,7 @@ export const AdminPortal: React.FC = () => {
                         <div key={n.id} className="flex justify-between items-start p-2 bg-slate-50 rounded-lg border border-slate-100 group">
                           <div className="flex-1 mr-2">
                             <p className="text-xs font-semibold text-slate-800">{n.title}</p>
-                            <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{n.message}</p>
+                            <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{n.message}</p>
                           </div>
                           <button 
                             onClick={() => handleDeleteNotification(n.id)}
@@ -1341,8 +1342,8 @@ export const AdminPortal: React.FC = () => {
               <hr className="border-slate-100" />
 
               <div>
-                <h3 className="text-sm font-bold text-slate-800 uppercase mb-1 font-sans">Sửa quy chế chấm điểm rèn luyện đồng quy</h3>
-                <p className="text-[11px] text-slate-400 leading-relaxed">Admin có quyền tăng/giảm định mức số điểm quy định cho từng hoạt động, học lực, nề nếp tập thể mà hệ thống tự động ánh xạ, duy trì tính pháp lý của thang điểm 100.</p>
+                <h3 className="text-sm font-bold text-slate-800 uppercase mb-1 font-sans">Cấu hình quy chế đánh giá điểm rèn luyện đồng bộ</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">Admin có quyền tăng/giảm định mức số điểm quy định cho từng hoạt động, học lực, nề nếp tập thể mà hệ thống tự động ánh xạ, duy trì tính pháp lý của thang điểm 100.</p>
               </div>
 
               {/* Word Document Import/Export Panel */}
@@ -1352,16 +1353,16 @@ export const AdminPortal: React.FC = () => {
                     <span className="p-1.5 bg-blue-100 text-blue-700 rounded text-xs flex items-center justify-center">
                       <FileText size={14} />
                     </span>
-                    <h4 className="text-xs font-black text-slate-850">Liên thông Quy chế chấm điểm bằng MS Word (.doc)</h4>
+                    <h4 className="text-xs font-black text-slate-800">Liên thông Quy chế chấm điểm bằng MS Word (.doc)</h4>
                   </div>
-                  <p className="text-[11px] text-slate-500 max-w-xl leading-relaxed">
-                    Tải đầy đủ khung cơ sở thang điểm hiện tại thành tệp Word, bổ nghĩa hoặc sửa số liệu trực tiếp trong Word, rồi chỉ việc sao chép nạp ngược trở lại đây để đồng bộ toàn phân hiệu tự động hóa!
+                  <p className="text-xs text-slate-500 max-w-xl leading-relaxed">
+                    Tải đầy đủ khung cơ sở thang điểm hiện tại thành tệp Word, bổ sung hoặc chỉnh sửa nội dung trực tiếp trong Word, rồi chỉ việc sao chép nạp ngược trở lại đây để đồng bộ toàn phân hiệu tự động hóa!
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">
                   <button
                     onClick={handleExportToWord}
-                    className="px-3 py-2 bg-white text-blue-700 hover:bg-slate-50 text-[11px] font-extrabold border border-blue-200 hover:border-blue-300 rounded-lg flex items-center gap-1.5 transition-all shadow-xs hover:cursor-pointer"
+                    className="px-3 py-2 bg-white text-blue-700 hover:bg-slate-50 text-xs font-extrabold border border-blue-200 hover:border-blue-300 rounded-lg flex items-center gap-1.5 transition-all shadow-xs hover:cursor-pointer"
                   >
                     <Download size={13} />
                     <span>Xuất file Word</span>
@@ -1375,7 +1376,7 @@ export const AdminPortal: React.FC = () => {
                       setIsSuccessfullyParsed(false);
                       setShowImportModal(true);
                     }}
-                    className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold rounded-lg flex items-center gap-1.5 transition-all shadow-md hover:cursor-pointer shadow-indigo-600/10"
+                    className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-lg flex items-center gap-1.5 transition-all shadow-md hover:cursor-pointer shadow-indigo-600/10"
                   >
                     <UploadCloud size={13} />
                     <span>Nhập từ Word</span>
@@ -1385,13 +1386,13 @@ export const AdminPortal: React.FC = () => {
 
               <div className="space-y-4">
                 {criteria.map(crit => (
-                  <div key={crit.id} className="p-4 rounded-xl border border-slate-150 shadow-xs bg-slate-50/20">
+                  <div key={crit.id} className="p-4 rounded-xl border border-slate-200 shadow-xs bg-slate-50/20">
                     <div className="flex justify-between items-center border-b border-slate-100 pb-2 mb-3">
                       <div>
-                        <span className="text-[9px] font-extrabold px-1.5 py-0.5 bg-indigo-50 text-indigo-700 rounded-sm font-mono uppercase">Tiêu chí: {crit.id}</span>
+                        <span className="text-xs font-extrabold px-1.5 py-0.5 bg-indigo-50 text-indigo-700 rounded-sm font-mono uppercase">Tiêu chí: {crit.id}</span>
                         <h4 className="text-xs font-black text-slate-900 mt-1">{crit.category} (Tối đa: {crit.maxScore}đ)</h4>
                       </div>
-                      <span className="text-[11px] text-slate-400 font-mono italic">{crit.description}</span>
+                      <span className="text-xs text-slate-400 font-mono italic">{crit.description}</span>
                     </div>
 
                     <div className="space-y-2 text-xs font-medium">
@@ -1399,7 +1400,7 @@ export const AdminPortal: React.FC = () => {
                         <div key={rule.id} className="flex justify-between items-center p-2 rounded bg-white border border-slate-100 hover:border-slate-200 transition-colors">
                           <span className="text-slate-700 p-0.5">{rule.name}</span>
                           <div className="flex items-center gap-3">
-                            <span className="font-mono font-bold text-slate-850 bg-slate-50 px-2 py-1 border rounded">{rule.points > 0 ? `+${rule.points}` : rule.points} điểm</span>
+                            <span className="font-mono font-bold text-slate-800 bg-slate-50 px-2 py-1 border rounded">{rule.points > 0 ? `+${rule.points}` : rule.points} điểm</span>
                             <button 
                               onClick={() => startRulePointsEdit(crit.id, rule.id, rule.points)}
                               className="p-1 text-slate-400 hover:text-indigo-600 cursor-pointer"
@@ -1420,21 +1421,21 @@ export const AdminPortal: React.FC = () => {
           {activeTab === "PERIOD" && (
             <div className="space-y-4 max-w-lg">
               <div>
-                <h3 className="text-sm font-bold text-slate-850 uppercase mb-1">Mốc thời gian và điều phối kì đánh giá</h3>
-                <p className="text-[11px] text-slate-450">Khoá sổ chấm điểm sẽ vô hiệu hoá mọi tính năng can thiệp, gửi minh chứng hoặc chốt điểm danh của CLB, bảo vệ tính trung thực của kết quả cuối kỳ.</p>
+                <h3 className="text-sm font-bold text-slate-800 uppercase mb-1">Mốc thời gian và điều phối kì đánh giá</h3>
+                <p className="text-xs text-slate-500">Khoá sổ chấm điểm sẽ vô hiệu hoá mọi tính năng can thiệp, gửi minh chứng hoặc chốt điểm danh của CLB, bảo vệ tính trung thực của kết quả cuối kỳ.</p>
               </div>
 
-              <div className="p-5 border border-slate-150 rounded-2xl bg-slate-50/50 space-y-4">
+              <div className="p-5 border border-slate-200 rounded-2xl bg-slate-50/50 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <span className="text-[10px] text-slate-400 block font-mono">Học kỳ hiện tại</span>
+                    <span className="text-xs text-slate-400 block font-mono">Học kỳ hiện tại</span>
                     <strong className="text-xs font-bold text-slate-900 block mt-0.5">{period.semester} - {period.academicYear}</strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block font-mono font-medium text-right">Trạng thái cổng</span>
+                    <span className="text-xs text-slate-400 block font-mono font-medium text-right">Trạng thái cổng</span>
                     <div className="text-right mt-0.5">
-                      <span className={`px-2.5 py-0.5 text-[9px] font-black rounded border inline-block leading-none ${period.status === "ACTIVE" ? 'bg-emerald-5 text-emerald-700 border-emerald-150' : 'bg-rose-5 text-rose-700 border-rose-150'}`}>
-                        {period.status === "ACTIVE" ? "ĐANG ĐÁNH GIÁ" : "ĐÃ QUYẾT TOÁN / KHÓA"}
+                      <span className={`px-2.5 py-0.5 text-xs font-black rounded border inline-block leading-none ${period.status === "ACTIVE" ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                        {period.status === "ACTIVE" ? "ĐANG ĐÁNH GIÁ" : "ĐÃ KHÓA SỔ"}
                       </span>
                     </div>
                   </div>
@@ -1442,12 +1443,12 @@ export const AdminPortal: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-4 pt-1 text-xs">
                   <div>
-                    <span className="text-[10px] text-slate-450 font-mono block">Ngày khai mở:</span>
-                    <span className="text-slate-750 font-medium font-mono">{period.startDate}</span>
+                    <span className="text-xs text-slate-500 font-mono block">Ngày khai mở:</span>
+                    <span className="text-slate-700 font-medium font-mono">{period.startDate}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-450 font-mono block">Ngày đóng cổng:</span>
-                    <span className="text-slate-750 font-medium font-mono">{period.endDate}</span>
+                    <span className="text-xs text-slate-500 font-mono block">Ngày đóng cổng:</span>
+                    <span className="text-slate-700 font-medium font-mono">{period.endDate}</span>
                   </div>
                 </div>
 
@@ -1456,7 +1457,7 @@ export const AdminPortal: React.FC = () => {
                     onClick={handleTogglePeriod}
                     className={`px-4 py-2 hover:cursor-pointer text-xs font-bold text-white rounded-lg shadow-sm transition-all ${period.status === "ACTIVE" ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700"}`}
                   >
-                    {period.status === "ACTIVE" ? "Khóa cổng quyết toán rèn luyện" : "Mở cổng tự động lại"}
+                    {period.status === "ACTIVE" ? "Khóa sổ đánh giá rèn luyện học kỳ" : "Mở lại đợt đánh giá"}
                   </button>
                 </div>
               </div>
@@ -1470,23 +1471,23 @@ export const AdminPortal: React.FC = () => {
               
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-4 border rounded-xl bg-white shadow-xs">
-                  <span className="text-[10px] text-slate-450 uppercase block font-mono">Sĩ số Phân hiệu</span>
+                  <span className="text-xs text-slate-500 uppercase block font-mono">Sĩ số Phân hiệu</span>
                   <strong className="text-xl font-black text-slate-900 mt-1 block font-mono">{students.length} sinh viên</strong>
                 </div>
                 <div className="p-4 border rounded-xl bg-white shadow-xs">
-                  <span className="text-[10px] text-slate-450 uppercase block font-mono">Tổ chức đăng ký</span>
+                  <span className="text-xs text-slate-500 uppercase block font-mono">Tổ chức đăng ký</span>
                   <strong className="text-xl font-black text-slate-900 mt-1 block font-mono">{organizations.length} Câu lạc bộ</strong>
                 </div>
                 <div className="p-4 border rounded-xl bg-white shadow-xs">
-                  <span className="text-[10px] text-slate-450 uppercase block font-mono">Điểm rèn luyện đạt đỉnh</span>
+                  <span className="text-xs text-slate-500 uppercase block font-mono">Xếp loại rèn luyện Xuất sắc</span>
                   <strong className="text-xl font-black text-indigo-600 mt-1 block font-mono">100% tự động</strong>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 flex gap-3 text-xs leading-relaxed text-slate-550 shadow-xs">
+              <div className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 flex gap-3 text-xs leading-relaxed text-slate-500 shadow-xs">
                 <Info size={16} className="text-slate-400 shrink-0 mt-0.5" />
                 <span>
-                  Các cổng liên kết và cơ sở dữ liệu học vụ đồng nhất đảm bảo không phát sinh tranh chấp hoặc tước bỏ nỗ lực rèn văn thể mỹ của sinh viên Phân hiệu Hà Giang.
+                  Các cổng liên kết và cơ sở dữ liệu học vụ đồng nhất đảm bảo không phát sinh tranh chấp hoặc đảm bảo ghi nhận đầy đủ, khách quan kết quả rèn luyện của sinh viên Phân hiệu Hà Giang.
                 </span>
               </div>
             </div>
@@ -1500,7 +1501,7 @@ export const AdminPortal: React.FC = () => {
                   <h3 className="text-sm font-bold text-slate-800 uppercase mb-1 font-sans">
                     Quản lý Tổ chức, CLB & Tài khoản Đăng nhập
                   </h3>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <p className="text-xs text-slate-400 leading-relaxed">
                     Thiết lập danh sách các đơn vị trực thuộc (Đoàn, Hội, CLB) hoặc quản lý, cấp phát mật khẩu cho tất cả tài khoản thuộc các luồng vai trò khác trong hệ thống.
                   </p>
                 </div>
@@ -1517,7 +1518,7 @@ export const AdminPortal: React.FC = () => {
                     }}
                     className={`pb-2 px-1 text-xs font-bold transition-all relative cursor-pointer ${
                       activeAccountTab === "CLUBS" 
-                        ? "text-indigo-655 font-black border-b-2 border-indigo-600" 
+                        ? "text-indigo-600 font-black border-b-2 border-indigo-600" 
                         : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
@@ -1531,7 +1532,7 @@ export const AdminPortal: React.FC = () => {
                     }}
                     className={`pb-2 px-1 text-xs font-bold transition-all relative cursor-pointer ${
                       activeAccountTab === "CLASS_ACCOUNTS" 
-                        ? "text-indigo-655 font-black border-b-2 border-indigo-600" 
+                        ? "text-indigo-600 font-black border-b-2 border-indigo-600" 
                         : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
@@ -1545,7 +1546,7 @@ export const AdminPortal: React.FC = () => {
                     }}
                     className={`pb-2 px-1 text-xs font-bold transition-all relative cursor-pointer ${
                       activeAccountTab === "UNIT_ACCOUNTS" 
-                        ? "text-indigo-655 font-black border-b-2 border-indigo-600" 
+                        ? "text-indigo-600 font-black border-b-2 border-indigo-600" 
                         : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
@@ -1559,7 +1560,7 @@ export const AdminPortal: React.FC = () => {
                     }}
                     className={`pb-2 px-1 text-xs font-bold transition-all relative cursor-pointer ${
                       activeAccountTab === "TEACHER_ACCOUNTS" 
-                        ? "text-indigo-655 font-black border-b-2 border-indigo-600" 
+                        ? "text-indigo-600 font-black border-b-2 border-indigo-600" 
                         : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
@@ -1573,7 +1574,7 @@ export const AdminPortal: React.FC = () => {
                     }}
                     className={`pb-2 px-1 text-xs font-bold transition-all relative cursor-pointer ${
                       activeAccountTab === "ALL_ACCOUNTS" 
-                        ? "text-indigo-655 font-black border-b-2 border-indigo-600" 
+                        ? "text-indigo-600 font-black border-b-2 border-indigo-600" 
                         : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
@@ -1584,7 +1585,7 @@ export const AdminPortal: React.FC = () => {
                   <button
                     onClick={() => {
                       normalizeAllAccounts();
-                      alert("Đã đồng bộ chuẩn hóa toàn bộ tài khoản sang đuôi @phhg.edu.vn thành công!");
+                      notifyToast("Đã đồng bộ chuẩn hóa toàn bộ tài khoản sang đuôi @phhg.edu.vn thành công!");
                     }}
                     className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer transition-all shadow-xs"
                     title="Đồng bộ cập nhật toàn bộ tài khoản sang đuôi @phhg.edu.vn"
@@ -1607,7 +1608,7 @@ export const AdminPortal: React.FC = () => {
                         setShowAccountModal(true);
                       }
                     }}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-750 text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer transition-all shadow-xs shrink-0 animate-pulse-subtle"
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer transition-all shadow-xs shrink-0 animate-pulse-subtle"
                   >
                     <Plus size={14} />
                     <span>Thêm mới</span>
@@ -1623,24 +1624,24 @@ export const AdminPortal: React.FC = () => {
                     return (
                       <div 
                         key={org.id} 
-                        className="p-4 rounded-xl border border-slate-150 bg-white hover:border-slate-350 transition-all flex flex-col justify-between space-y-4 hover:shadow-md"
+                        className="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-all flex flex-col justify-between space-y-4 hover:shadow-md"
                       >
                         <div>
                           <div className="flex justify-between items-start gap-2">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className={`px-2 py-0.5 text-[9px] font-black rounded border uppercase whitespace-nowrap ${
+                              <span className={`px-2 py-0.5 text-xs font-black rounded border uppercase whitespace-nowrap ${
                                 org.type === "DOAN" 
-                                  ? "bg-rose-50 text-rose-700 border-rose-150" 
-                                  : (org.type === "HOI" ? "bg-sky-50 text-sky-700 border-sky-150" : "bg-purple-50 text-purple-700 border-purple-150")
+                                  ? "bg-rose-50 text-rose-700 border-rose-200" 
+                                  : (org.type === "HOI" ? "bg-sky-50 text-sky-700 border-sky-200" : "bg-purple-50 text-purple-700 border-purple-200")
                               }`}>
                                 {org.type === "DOAN" ? "Đoàn" : (org.type === "HOI" ? "Hội" : "CLB")}
                               </span>
-                              <span className="font-mono text-[10px] text-slate-450 font-bold">#{org.id}</span>
+                              <span className="font-mono text-xs text-slate-500 font-bold">#{org.id}</span>
                             </div>
                             <div className="flex gap-1">
                               <button
                                 onClick={() => selectClubForEditing(org.id)}
-                                className="p-1 px-2 border border-slate-200 hover:border-indigo-200 text-indigo-650 hover:bg-indigo-50/50 rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
+                                className="p-1 px-2 border border-slate-200 hover:border-indigo-200 text-indigo-600 hover:bg-indigo-50/50 rounded-lg text-xs font-bold cursor-pointer transition-colors"
                               >
                                 Sửa
                               </button>
@@ -1654,32 +1655,32 @@ export const AdminPortal: React.FC = () => {
                             </div>
                           </div>
                           
-                          <h4 className="text-xs font-black text-slate-850 mt-2">{org.name}</h4>
+                          <h4 className="text-xs font-black text-slate-800 mt-2">{org.name}</h4>
                           
-                          <div className="text-[10px] text-slate-500 space-y-1 mt-2">
+                          <div className="text-xs text-slate-500 space-y-1 mt-2">
                             <div>Lĩnh vực: <strong className="text-slate-700 font-semibold">{org.field}</strong></div>
                             <div>Đại diện: <strong className="text-slate-700 font-semibold">{org.leaderName}</strong></div>
-                            <div>Cấp: <span className="font-mono uppercase font-black text-[9px] text-slate-500 bg-slate-100 px-1 py-0.5 rounded">{org.level}</span></div>
+                            <div>Cấp: <span className="font-mono uppercase font-black text-xs text-slate-500 bg-slate-100 px-1 py-0.5 rounded">{org.level}</span></div>
                           </div>
                         </div>
 
                         {/* Account Box */}
-                        <div className="p-2.5 bg-slate-50/80 rounded-lg border border-slate-100 flex flex-col gap-1.5 text-[10.5px]">
+                        <div className="p-2.5 bg-slate-50/80 rounded-lg border border-slate-100 flex flex-col gap-1.5 text-xs">
                           <div className="flex justify-between items-center">
-                            <span className="text-slate-400 font-mono text-[9px] uppercase">Tài khoản</span>
-                            <span className="text-slate-750 font-bold font-mono">
+                            <span className="text-slate-400 font-mono text-xs uppercase">Tài khoản</span>
+                            <span className="text-slate-700 font-bold font-mono">
                               {assocUser ? assocUser.username : <span className="text-rose-500 italic font-medium">Chưa cấp!</span>}
                             </span>
                           </div>
                           <div className="flex justify-between items-center">
-                            <span className="text-slate-400 font-mono text-[9px] uppercase">Mật khẩu</span>
-                            <span className="text-slate-750 font-mono font-medium flex items-center gap-1.5">
+                            <span className="text-slate-400 font-mono text-xs uppercase">Mật khẩu</span>
+                            <span className="text-slate-700 font-mono font-medium flex items-center gap-1.5">
                               {assocUser ? (
-                                <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold text-[10px]">
+                                <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold text-xs">
                                   ••••••
                                 </span>
                               ) : (
-                                <span className="text-slate-350">-</span>
+                                <span className="text-slate-300">-</span>
                               )}
                             </span>
                           </div>
@@ -1720,10 +1721,10 @@ export const AdminPortal: React.FC = () => {
                   </div>
 
                   {/* List/Table */}
-                  <div className="overflow-x-auto border border-slate-150 rounded-xl bg-white shadow-xs">
+                  <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-150 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                        <tr className="bg-slate-50 border-b border-slate-200 text-xs font-black text-slate-500 uppercase tracking-wider">
                           <th className="p-3.5 pl-4">Họ và tên</th>
                           <th className="p-3.5">Vai trò</th>
                           <th className="p-3.5">Tài khoản</th>
@@ -1761,13 +1762,13 @@ export const AdminPortal: React.FC = () => {
                             <tr key={user.id} className="hover:bg-slate-50/50 transition-colors">
                               <td className="p-3.5 pl-4 font-bold text-slate-800">{user.name}</td>
                               <td className="p-3.5">
-                                <span className={`px-2 py-0.5 text-[9px] font-black rounded border uppercase whitespace-nowrap ${badge.className}`}>
+                                <span className={`px-2 py-0.5 text-xs font-black rounded border uppercase whitespace-nowrap ${badge.className}`}>
                                   {badge.label}
                                 </span>
                               </td>
-                              <td className="p-3.5 font-mono font-medium text-slate-655">{user.username}</td>
-                              <td className="p-3.5 font-mono text-slate-750 font-medium">
-                                <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold text-[10.5px]">
+                              <td className="p-3.5 font-mono font-medium text-slate-600">{user.username}</td>
+                              <td className="p-3.5 font-mono text-slate-700 font-medium">
+                                <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold text-xs">
                                   ••••••
                                 </span>
                               </td>
@@ -1776,7 +1777,7 @@ export const AdminPortal: React.FC = () => {
                                 <div className="flex justify-end gap-1.5">
                                   <button
                                     onClick={() => selectAccountForEditing(user)}
-                                    className="p-1 px-2 border border-slate-200 hover:border-indigo-200 text-indigo-650 hover:bg-indigo-50/50 rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
+                                    className="p-1 px-2 border border-slate-200 hover:border-indigo-200 text-indigo-600 hover:bg-indigo-50/50 rounded-lg text-xs font-bold cursor-pointer transition-colors"
                                   >
                                     Sửa
                                   </button>
@@ -1851,10 +1852,10 @@ export const AdminPortal: React.FC = () => {
                   </div>
 
                   {/* List/Table */}
-                  <div className="overflow-x-auto border border-slate-150 rounded-xl bg-white shadow-xs">
+                  <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-150 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                        <tr className="bg-slate-50 border-b border-slate-200 text-xs font-black text-slate-500 uppercase tracking-wider">
                           <th className="p-3.5 pl-4">Họ và tên</th>
                           <th className="p-3.5">Vai trò</th>
                           <th className="p-3.5">Tài khoản</th>
@@ -1886,22 +1887,22 @@ export const AdminPortal: React.FC = () => {
                             <tr key={user.id} className="hover:bg-slate-50/50 transition-colors">
                               <td className="p-3.5 pl-4 font-bold text-slate-800">{user.name}</td>
                               <td className="p-3.5">
-                                <span className={`px-2 py-0.5 text-[9px] font-black rounded border uppercase whitespace-nowrap ${badge.className}`}>
+                                <span className={`px-2 py-0.5 text-xs font-black rounded border uppercase whitespace-nowrap ${badge.className}`}>
                                   {badge.label}
                                 </span>
                               </td>
-                              <td className="p-3.5 font-mono font-medium text-slate-655">{user.username}</td>
-                              <td className="p-3.5 font-mono text-slate-750 font-medium">
-                                <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold text-[10.5px]">
+                              <td className="p-3.5 font-mono font-medium text-slate-600">{user.username}</td>
+                              <td className="p-3.5 font-mono text-slate-700 font-medium">
+                                <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold text-xs">
                                   ••••••
                                 </span>
                               </td>
-                              <td className="p-3.5 font-mono text-slate-500">{user.targetId || <span className="text-slate-350 italic">-</span>}</td>
+                              <td className="p-3.5 font-mono text-slate-500">{user.targetId || <span className="text-slate-300 italic">-</span>}</td>
                               <td className="p-3.5 pr-4 text-right">
                                 <div className="flex justify-end gap-1.5">
                                   <button
                                     onClick={() => selectAccountForEditing(user)}
-                                    className="p-1 px-2 border border-slate-200 hover:border-indigo-200 text-indigo-650 hover:bg-indigo-50/50 rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
+                                    className="p-1 px-2 border border-slate-200 hover:border-indigo-200 text-indigo-600 hover:bg-indigo-50/50 rounded-lg text-xs font-bold cursor-pointer transition-colors"
                                   >
                                     Sửa
                                   </button>
@@ -1950,7 +1951,7 @@ export const AdminPortal: React.FC = () => {
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
                     <div>
                       <h4 className="text-xs font-black text-slate-800 uppercase">Quản Lý Tài Khoản Giảng Viên Bộ Môn</h4>
-                      <p className="text-[11px] text-slate-500 mt-0.5">Tài khoản Giảng viên được cấp cố định và dùng xuyên suốt cho tất cả các học kỳ. Phân công mới không đổi tài khoản/mật khẩu.</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Tài khoản Giảng viên được cấp cố định và dùng xuyên suốt cho tất cả các học kỳ. Phân công mới không đổi tài khoản/mật khẩu.</p>
                     </div>
                     <button
                       onClick={() => {
@@ -1969,10 +1970,10 @@ export const AdminPortal: React.FC = () => {
                     </button>
                   </div>
 
-                  <div className="overflow-x-auto border border-slate-150 rounded-xl bg-white shadow-xs">
+                  <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-150 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                        <tr className="bg-slate-50 border-b border-slate-200 text-xs font-black text-slate-500 uppercase tracking-wider">
                           <th className="p-3.5 pl-4">Họ và tên Giảng viên</th>
                           <th className="p-3.5">Email / Tên đăng nhập</th>
                           <th className="p-3.5 font-mono">Xác thực Auth</th>
@@ -1989,12 +1990,12 @@ export const AdminPortal: React.FC = () => {
                             <td className="p-3.5 pl-4 font-bold text-slate-900">{teacher.name}</td>
                             <td className="p-3.5 font-mono text-blue-700 font-bold">{teacher.username || teacher.email}</td>
                             <td className="p-3.5 font-mono text-slate-600">
-                              <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold text-[10px]">
+                              <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold text-xs">
                                 ••••••
                               </span>
                             </td>
                             <td className="p-3.5">
-                              <span className="px-2 py-0.5 text-[9px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 Cố định xuyên suốt các kỳ
                               </span>
                             </td>
@@ -2009,7 +2010,7 @@ export const AdminPortal: React.FC = () => {
                                   setAccFormTargetId(teacher.targetId || "");
                                   setShowAccountModal(true);
                                 }}
-                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-bold text-[10px] cursor-pointer"
+                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-bold text-xs cursor-pointer"
                               >
                                 Hiệu chỉnh / Reset Mật khẩu
                               </button>
@@ -2066,10 +2067,10 @@ export const AdminPortal: React.FC = () => {
                   </div>
 
                   {/* List/Table */}
-                  <div className="overflow-x-auto border border-slate-150 rounded-xl bg-white shadow-xs">
+                  <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-150 text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                        <tr className="bg-slate-50 border-b border-slate-200 text-xs font-black text-slate-500 uppercase tracking-wider">
                           <th className="p-3.5 pl-4">Họ và tên</th>
                           <th className="p-3.5">Vai trò</th>
                           <th className="p-3.5">Tài khoản</th>
@@ -2098,42 +2099,42 @@ export const AdminPortal: React.FC = () => {
                             <tr key={user.id} className="hover:bg-slate-50/50 transition-colors">
                               <td className="p-3.5 pl-4 font-bold text-slate-800">{user.name}</td>
                               <td className="p-3.5">
-                                <span className={`px-2 py-0.5 text-[9px] font-black rounded border uppercase whitespace-nowrap ${badge.className}`}>
+                                <span className={`px-2 py-0.5 text-xs font-black rounded border uppercase whitespace-nowrap ${badge.className}`}>
                                   {badge.label}
                                 </span>
                               </td>
-                              <td className="p-3.5 font-mono font-medium text-slate-655">{user.username}</td>
+                              <td className="p-3.5 font-mono font-medium text-slate-600">{user.username}</td>
                               <td className="p-3.5">
                                 <div className="flex items-center gap-2">
-                                  <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold font-mono text-[10px]">
+                                  <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold font-mono text-xs">
                                     ••••••
                                   </span>
                                   <button
-                                    onClick={() => {
-                                      const newPass = prompt(`Nhập mật khẩu mới cho tài khoản "${user.name}" (${user.username}):`, "");
+                                    onClick={async () => {
+                                      const newPass = (await requestPrompt(`Nhập mật khẩu mới cho tài khoản "${user.name}" (${user.username}):`, ""));
                                       if (newPass !== null) {
                                         const trimmed = newPass.trim();
                                         if (!trimmed) {
-                                          alert("Mật khẩu không được để trống!");
+                                          notifyToast("Mật khẩu không được để trống!");
                                           return;
                                         }
                                         updateUserAccount(user.id, { password: trimmed } as any);
-                                        alert(`Đã đổi mật khẩu thành công cho tài khoản: ${user.username}`);
+                                        notifyToast(`Đã đổi mật khẩu thành công cho tài khoản: ${user.username}`);
                                       }
                                     }}
-                                    className="px-2 py-0.5 text-[10px] font-bold rounded border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 cursor-pointer transition-colors whitespace-nowrap"
+                                    className="px-2 py-0.5 text-xs font-bold rounded border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 cursor-pointer transition-colors whitespace-nowrap"
                                     title="Đặt lại mật khẩu trực tiếp"
                                   >
                                     Đổi MK
                                   </button>
                                 </div>
                               </td>
-                              <td className="p-3.5 font-mono text-slate-500">{user.targetId || <span className="text-slate-350 italic">-</span>}</td>
+                              <td className="p-3.5 font-mono text-slate-500">{user.targetId || <span className="text-slate-300 italic">-</span>}</td>
                               <td className="p-3.5 pr-4 text-right">
                                 <div className="flex justify-end gap-1.5">
                                   <button
                                     onClick={() => selectAccountForEditing(user)}
-                                    className="p-1 px-2 border border-slate-200 hover:border-indigo-200 text-indigo-650 hover:bg-indigo-50/50 rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
+                                    className="p-1 px-2 border border-slate-200 hover:border-indigo-200 text-indigo-600 hover:bg-indigo-50/50 rounded-lg text-xs font-bold cursor-pointer transition-colors"
                                   >
                                     Sửa
                                   </button>
@@ -2179,7 +2180,7 @@ export const AdminPortal: React.FC = () => {
           )}
 
           <div className="bg-slate-50 p-3.5 border-t border-slate-100 shrink-0 text-center rounded-b-xl">
-            <span className="text-[9px] text-slate-400 font-mono">
+            <span className="text-xs text-slate-400 font-mono">
               Hệ thống UniHub Rèn Luyện © 2026. Phân hiệu Đại học Thái Nguyên tại Hà Giang.
             </span>
           </div>
@@ -2201,7 +2202,7 @@ export const AdminPortal: React.FC = () => {
 
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Số điểm quy chuẩn (TC{parentCriteriaId.substring(2)})</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Số điểm quy chuẩn (TC{parentCriteriaId.substring(2)})</label>
                 <input 
                   type="number"
                   value={editPoints}
@@ -2241,8 +2242,8 @@ export const AdminPortal: React.FC = () => {
                   <UploadCloud size={18} />
                 </span>
                 <div>
-                  <h3 className="text-sm font-black text-slate-850 uppercase">Nhập Quy chế rèn luyện từ Microsoft Word</h3>
-                  <p className="text-[10px] text-slate-450 font-medium">Bóc tách & so khớp tự động dữ liệu từ clipboard Word giữ nguyên cấu trúc phân hệ</p>
+                  <h3 className="text-sm font-black text-slate-800 uppercase">Nhập Quy chế rèn luyện từ Microsoft Word</h3>
+                  <p className="text-xs text-slate-500 font-medium">Bóc tách & so khớp tự động dữ liệu từ clipboard Word giữ nguyên cấu trúc phân hệ</p>
                 </div>
               </div>
               <button 
@@ -2260,13 +2261,13 @@ export const AdminPortal: React.FC = () => {
               {/* Left Column: Instruct & Paste */}
               <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
                 <div className="space-y-3">
-                  <div className="bg-amber-50/40 p-3 rounded-lg border border-amber-100 text-[11px] leading-relaxed text-amber-800">
+                  <div className="bg-amber-50/40 p-3 rounded-lg border border-amber-100 text-xs leading-relaxed text-amber-800">
                     <span className="font-bold block mb-1">Mẹo sao chép chuẩn 100%:</span>
-                    Mở tài liệu Word chứa bảng rèn luyện của Phân hiệu, ấn <kbd className="px-1 py-0.5 bg-white border rounded shadow-2xs font-mono text-[9px]">Ctrl+A</kbd> bôi đen, nhấn <kbd className="px-1 py-0.5 bg-white border rounded shadow-2xs font-mono text-[9px]">Ctrl+C</kbd> để copy. Sau đó bấm vào khung bên dưới và ấn <kbd className="px-1 py-0.5 bg-white border rounded shadow-2xs font-mono text-[9px]">Ctrl+V</kbd> để dán.
+                    Mở tài liệu Word chứa bảng rèn luyện của Phân hiệu, ấn <kbd className="px-1 py-0.5 bg-white border rounded shadow-2xs font-mono text-xs">Ctrl+A</kbd> bôi đen, nhấn <kbd className="px-1 py-0.5 bg-white border rounded shadow-2xs font-mono text-xs">Ctrl+C</kbd> để copy. Sau đó bấm vào khung bên dưới và ấn <kbd className="px-1 py-0.5 bg-white border rounded shadow-2xs font-mono text-xs">Ctrl+V</kbd> để dán.
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
                       Khung dán dữ liệu rèn luyện (Ctrl+V):
                     </label>
                     <textarea
@@ -2277,13 +2278,13 @@ export const AdminPortal: React.FC = () => {
                         parseImportContent(e.target.value);
                       }}
                       placeholder="Chọn vào đây rồi dán (Ctrl+V) bảng biểu rèn luyện đã sao chép từ MS Word hoặc Google Docs vào..."
-                      className="w-full h-56 p-3 bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 rounded-xl text-xs font-mono focus:outline-hidden transition-all placeholder:text-slate-400 placeholder:italic placeholder:text-[11px]"
+                      className="w-full h-56 p-3 bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 rounded-xl text-xs font-mono focus:outline-hidden transition-all placeholder:text-slate-400 placeholder:italic placeholder:text-xs"
                     />
                   </div>
                 </div>
 
                 <div className="pt-2 border-t border-slate-100">
-                  <label className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+                  <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase">
                     Hoặc nạp trực tiếp file Word (.doc) / PDF (.pdf) / Văn bản (.txt):
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -2296,7 +2297,7 @@ export const AdminPortal: React.FC = () => {
                     />
                     <label 
                       htmlFor="doc-upload-button"
-                      className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-150 text-indigo-700 rounded-lg text-xs font-extrabold cursor-pointer flex items-center gap-1.5 transition-all w-full justify-center sm:w-auto"
+                      className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-extrabold cursor-pointer flex items-center gap-1.5 transition-all w-full justify-center sm:w-auto"
                     >
                       <UploadCloud size={13} />
                       <span>Chọn file từ máy tính (.doc, .pdf, .txt)</span>
@@ -2306,11 +2307,11 @@ export const AdminPortal: React.FC = () => {
               </div>
 
               {/* Right Column: Parsed Results comparisons */}
-              <div className="lg:col-span-7 bg-slate-50/40 border border-slate-150 rounded-xl p-4 flex flex-col min-h-[300px] overflow-hidden">
+              <div className="lg:col-span-7 bg-slate-50/40 border border-slate-200 rounded-xl p-4 flex flex-col min-h-[300px] overflow-hidden">
                 <div className="border-b border-slate-100 pb-2 mb-3 flex items-center justify-between shrink-0">
-                  <span className="text-[11px] font-black text-slate-800 uppercase tracking-wide">Kết quả bóc tách rèn luyện:</span>
+                  <span className="text-xs font-black text-slate-800 uppercase tracking-wide">Kết quả bóc tách rèn luyện:</span>
                   {isSuccessfullyParsed && (
-                    <span className="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-bold">
+                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded font-bold">
                       Đã đồng bộ
                     </span>
                   )}
@@ -2324,14 +2325,14 @@ export const AdminPortal: React.FC = () => {
                         <AlertTriangle size={15} />
                         <span>Sai lệch cấu trúc quy chế:</span>
                       </div>
-                      <p className="text-[11px] leading-relaxed">{parsingError}</p>
+                      <p className="text-xs leading-relaxed">{parsingError}</p>
                     </div>
                   )}
 
                   {!isSuccessfullyParsed && !parsingError && (
-                    <div className="h-full flex flex-col justify-center items-center text-slate-350 py-12 text-center space-y-2">
+                    <div className="h-full flex flex-col justify-center items-center text-slate-300 py-12 text-center space-y-2">
                       <FileText size={42} className="stroke-1 animate-pulse" />
-                      <p className="text-[11.5px] font-medium max-w-xs leading-relaxed text-slate-450">
+                      <p className="text-xs font-medium max-w-xs leading-relaxed text-slate-500">
                         Chưa nhận được clipboard. Vui lòng copy bảng quy chế rèn luyện từ MS Word và DÁN vào khung bên trái để bóc tách so sánh thực tế.
                       </p>
                     </div>
@@ -2341,7 +2342,7 @@ export const AdminPortal: React.FC = () => {
                     <div className="space-y-3">
                       
                       {/* Diff counters */}
-                      <div className="p-2.5 bg-yellow-50 text-amber-800 rounded-lg border border-yellow-100 flex items-center justify-between text-[11px] font-bold">
+                      <div className="p-2.5 bg-yellow-50 text-amber-800 rounded-lg border border-yellow-100 flex items-center justify-between text-xs font-bold">
                         <span>Tổng quy định rà quét: {parsedChanges.length}</span>
                         <span>Đã thay đổi định mức: {parsedChanges.filter(c => c.hasDiff).length}</span>
                       </div>
@@ -2353,26 +2354,26 @@ export const AdminPortal: React.FC = () => {
                             key={change.ruleId} 
                             className={`pt-2 first:pt-0 pb-1 flex flex-col space-y-1 ${change.hasDiff ? 'bg-amber-50/20 -mx-1 px-1 rounded border border-dashed border-amber-200' : ''}`}
                           >
-                            <div className="flex justify-between items-center text-[10.5px]">
-                              <span className="font-extrabold text-slate-800 font-mono px-1.5 py-0.5 bg-slate-100 rounded text-[9.5px]">
+                            <div className="flex justify-between items-center text-xs">
+                              <span className="font-extrabold text-slate-800 font-mono px-1.5 py-0.5 bg-slate-100 rounded text-xs">
                                 Mã quy định: {change.ruleId}
                               </span>
                               {change.hasDiff ? (
-                                <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded uppercase">
+                                <span className="text-xs font-bold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded uppercase">
                                   Bị Sửa Đổi
                                 </span>
                               ) : (
-                                <span className="text-[9px] text-slate-400 font-medium italic">
+                                <span className="text-xs text-slate-400 font-medium italic">
                                   Không đổi
                                 </span>
                               )}
                             </div>
 
-                            <p className="text-[11px] text-slate-700 font-medium leading-normal">
+                            <p className="text-xs text-slate-700 font-medium leading-normal">
                               {change.newName}
                             </p>
 
-                            <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-slate-500">
+                            <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-500">
                               <span>Số điểm quy chuẩn:</span>
                               <span className="text-slate-800 line-through">
                                 {change.oldPoints > 0 ? `+${change.oldPoints}` : change.oldPoints}đ
@@ -2380,7 +2381,7 @@ export const AdminPortal: React.FC = () => {
                               {change.hasDiff && (
                                 <>
                                   <span className="text-indigo-600 font-bold">→</span>
-                                  <span className="text-indigo-700 bg-indigo-50 px-1 rounded text-[11px] font-black">
+                                  <span className="text-indigo-700 bg-indigo-50 px-1 rounded text-xs font-black">
                                     {change.newPoints > 0 ? `+${change.newPoints}` : change.newPoints}đ
                                   </span>
                                 </>
@@ -2415,7 +2416,7 @@ export const AdminPortal: React.FC = () => {
                 }`}
               >
                 <Check size={14} />
-                <span>Khoá Cập Nhật Lên Hệ Thống</span>
+                <span>Áp dụng quy chế mới</span>
               </button>
             </div>
 
@@ -2434,10 +2435,10 @@ export const AdminPortal: React.FC = () => {
                   <Grid size={18} />
                 </span>
                 <div>
-                  <h3 className="text-sm font-black text-slate-850 uppercase">
+                  <h3 className="text-sm font-black text-slate-800 uppercase">
                     {selectedClubId ? "Cập nhật Tổ chức/CLB & Tài khoản" : "Khởi tạo Tổ chức/CLB & Cấp tài khoản"}
                   </h3>
-                  <p className="text-[10px] text-slate-450 font-medium">Thiết lập đơn vị Đoàn/Hội/CLB đồng bộ với tài khoản đăng nhập</p>
+                  <p className="text-xs text-slate-500 font-medium">Thiết lập đơn vị Đoàn/Hội/CLB đồng bộ với tài khoản đăng nhập</p>
                 </div>
               </div>
               <button 
@@ -2455,7 +2456,7 @@ export const AdminPortal: React.FC = () => {
             <form onSubmit={handleSaveClub} className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-650 mb-1">Mã định danh đơn vị (DOANTN, HOISV, CLB...)*</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Mã định danh đơn vị (DOANTN, HOISV, CLB...)*</label>
                   <input 
                     type="text"
                     value={clubFormId}
@@ -2468,7 +2469,7 @@ export const AdminPortal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-655 mb-1">Tên tổ chức / Câu lạc bộ*</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Tên tổ chức / Câu lạc bộ*</label>
                   <input 
                     type="text"
                     value={clubFormName}
@@ -2482,7 +2483,7 @@ export const AdminPortal: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-655 mb-1 font-sans">Phân loại*</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Phân loại*</label>
                   <select
                     value={clubFormType}
                     onChange={(e) => setClubFormType(e.target.value as any)}
@@ -2495,7 +2496,7 @@ export const AdminPortal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-655 mb-1 font-sans">Cấp trực thuộc*</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Cấp trực thuộc*</label>
                   <select
                     value={clubFormLevel}
                     onChange={(e) => setClubFormLevel(e.target.value as any)}
@@ -2508,7 +2509,7 @@ export const AdminPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-655 mb-1 font-sans">Trưởng đơn vị / Đại diện Ban điều hành (Bí thư / Chủ tịch / Chủ nhiệm)*</label>
+                <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Trưởng đơn vị / Đại diện Ban điều hành (Bí thư / Chủ tịch / Chủ nhiệm)*</label>
                 <input 
                   type="text"
                   value={clubFormLeader}
@@ -2520,7 +2521,7 @@ export const AdminPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-655 mb-1 font-sans">Lĩnh vực hoạt động</label>
+                <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Lĩnh vực hoạt động</label>
                 <input 
                   type="text"
                   value={clubFormField}
@@ -2532,14 +2533,14 @@ export const AdminPortal: React.FC = () => {
 
               {/* Login Account Box inside Form */}
               <div className="p-4 bg-indigo-50/50 rounded-xl border border-indigo-100 space-y-3">
-                <span className="text-[10px] font-black text-indigo-750 flex items-center gap-1 font-sans uppercase">
+                <span className="text-xs font-black text-indigo-700 flex items-center gap-1 font-sans uppercase">
                   <Lock size={12} />
                   CẤP TÀI KHOẢN TRUY CẬP ĐỒNG BỘ
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10.5px] font-bold text-slate-600 mb-1">Tài khoản đăng nhập (Email / User ID)*</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Tài khoản đăng nhập (Email / User ID)*</label>
                     <input 
                       type="text"
                       value={clubFormUsername}
@@ -2551,7 +2552,7 @@ export const AdminPortal: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10.5px] font-bold text-slate-600 mb-1">Mật khẩu đăng nhập*</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Mật khẩu đăng nhập*</label>
                     <input 
                       type="password"
                       value={clubFormPassword}
@@ -2603,10 +2604,10 @@ export const AdminPortal: React.FC = () => {
                     <UserSquare2 size={18} />
                   </span>
                   <div>
-                    <h3 className="text-sm font-black text-slate-850 uppercase">
+                    <h3 className="text-sm font-black text-slate-800 uppercase">
                       {selectedAccId ? "Cập nhật tài khoản hệ thống" : "Tạo tài khoản hệ thống mới"}
                     </h3>
-                    <p className="text-[10px] text-slate-450 font-medium">Cấp và cấu hình tài khoản cho các vai trò trong hệ thống</p>
+                    <p className="text-xs text-slate-500 font-medium">Cấp và cấu hình tài khoản cho các vai trò trong hệ thống</p>
                   </div>
                 </div>
                 <button 
@@ -2624,7 +2625,7 @@ export const AdminPortal: React.FC = () => {
               <form onSubmit={handleSaveAccount} className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
                 {/* 1. Chọn Vai trò */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-655 mb-1 font-sans">Vai trò hệ thống*</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Vai trò hệ thống*</label>
                   <select
                     value={accFormRole}
                     onChange={(e) => {
@@ -2658,9 +2659,9 @@ export const AdminPortal: React.FC = () => {
 
                 {/* 2. Điều kiện chọn lớp hoặc khoa tương ứng */}
                 {accFormRole === UserRole.STUDENT && (
-                  <div className="space-y-4 p-3 bg-slate-50 rounded-xl border border-slate-150">
+                  <div className="space-y-4 p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-655 mb-1 font-sans">Chọn Lớp học*</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Chọn Lớp học*</label>
                       <select
                         value={selectedClassIdForForm}
                         onChange={(e) => {
@@ -2682,7 +2683,7 @@ export const AdminPortal: React.FC = () => {
 
                     {selectedClassIdForForm && (
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-655 mb-1 font-sans">Chọn Sinh viên*</label>
+                        <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Chọn Sinh viên*</label>
                         <select
                           value={accFormTargetId}
                           onChange={(e) => {
@@ -2715,7 +2716,7 @@ export const AdminPortal: React.FC = () => {
 
                 {(accFormRole === UserRole.CLASS_MONITOR || accFormRole === UserRole.ADVISER) && (
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-655 mb-1 font-sans">Chọn Lớp học phụ trách*</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Chọn Lớp học phụ trách*</label>
                     <select
                       value={selectedClassIdForForm}
                       onChange={(e) => {
@@ -2745,7 +2746,7 @@ export const AdminPortal: React.FC = () => {
 
                 {accFormRole === UserRole.FACULTY && (
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-655 mb-1 font-sans">Chọn Khoa phụ trách*</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Chọn Khoa phụ trách*</label>
                     <select
                       value={selectedFacultyIdForForm}
                       onChange={(e) => {
@@ -2769,7 +2770,7 @@ export const AdminPortal: React.FC = () => {
 
                 {/* 3. Họ và Tên và Target ID (ID Liên kết) */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-655 mb-1">Họ và tên người sử dụng / Tên đơn vị*</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Họ và tên người sử dụng / Tên đơn vị*</label>
                   <input 
                     type="text"
                     value={accFormName}
@@ -2782,7 +2783,7 @@ export const AdminPortal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-655 mb-1">Mã liên kết hệ thống (Target ID)</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Mã liên kết hệ thống (Target ID)</label>
                   <input 
                     type="text"
                     value={accFormTargetId}
@@ -2794,14 +2795,14 @@ export const AdminPortal: React.FC = () => {
                       accFormRole === UserRole.FACULTY
                     }
                     placeholder="Tự động gán hoặc nhập thủ công..."
-                    className="w-full px-3 py-1.5 border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-550 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 rounded-lg font-mono"
+                    className="w-full px-3 py-1.5 border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-500 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 rounded-lg font-mono"
                   />
                 </div>
 
                 {/* 4. Credentials fields */}
-                <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-150 space-y-3">
+                <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200 space-y-3">
                   <div>
-                    <label className="block text-[10.5px] font-bold text-slate-600 mb-1">
+                    <label className="block text-xs font-bold text-slate-600 mb-1">
                       {accFormRole === UserRole.STUDENT ? "Mã sinh viên đăng nhập*" : "Tài khoản đăng nhập (@phhg.edu.vn)*"}
                     </label>
                     <input 
@@ -2815,7 +2816,7 @@ export const AdminPortal: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10.5px] font-bold text-slate-600 mb-1">Mật khẩu đăng nhập*</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Mật khẩu đăng nhập*</label>
                     <input 
                       type="password"
                       value={accFormPassword}
@@ -2828,14 +2829,14 @@ export const AdminPortal: React.FC = () => {
                 </div>
 
                 {/* Footer Buttons inside Form */}
-                <div className="pt-4 border-t border-slate-150 flex justify-end gap-3 font-bold text-xs shrink-0">
+                <div className="pt-4 border-t border-slate-200 flex justify-end gap-3 font-bold text-xs shrink-0">
                   <button 
                     type="button"
                     onClick={() => {
                       clearAccountForm();
                       setShowAccountModal(false);
                     }}
-                    className="px-4 py-2 border hover:bg-slate-100 text-slate-655 rounded-xl cursor-pointer transition-colors"
+                    className="px-4 py-2 border hover:bg-slate-100 text-slate-600 rounded-xl cursor-pointer transition-colors"
                   >
                     Hủy bỏ
                   </button>

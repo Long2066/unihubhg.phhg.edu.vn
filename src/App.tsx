@@ -18,6 +18,8 @@ import { UniHubProvider, useUniHub, normalizeClassId, getCachedAvatar, rememberA
 import { UserRole, isOrgRole, STUDENT_FIELDS_META, Student, SEMESTER_LIST, convertGoogleDriveUrlToDirectUrl, getStudentStartYear, getSemesterStartYear } from "./types";
 import { TnuLogo } from "./components/TnuLogo";
 import { StudentVerificationPage } from "./components/StudentVerificationPage";
+import { UiFeedbackHost, notifyToast, requestConfirm } from "./components/UiFeedback";
+import { getFriendlyRoleName } from "./constants/terminology";
 import { 
   LogOut, 
   School, 
@@ -450,7 +452,9 @@ const AppContent: React.FC = () => {
           list.push({
             id: `ev-${ev.id}-${ev.status}`,
             title: ev.status === "APPROVED" ? "✅ Minh chứng được duyệt" : "❌ Minh chứng bị từ chối",
-            message: `Minh chứng '${ev.activityName}' (+${ev.pointsRequested}đ) của bạn đã được duyệt ${ev.status === "APPROVED" ? "Chấp nhận" : "Từ chối"}.`,
+            message: ev.status === "APPROVED"
+              ? `Minh chứng '${ev.activityName}' (+${ev.pointsRequested}đ) của bạn đã được phê duyệt.`
+              : `Minh chứng '${ev.activityName}' (+${ev.pointsRequested}đ) của bạn đã bị từ chối.`,
             time: ev.submittedAt,
             type: ev.status === "APPROVED" ? "success" : "warning",
             isRead: readNotifIds.includes(`ev-${ev.id}-${ev.status}`),
@@ -703,7 +707,7 @@ const AppContent: React.FC = () => {
             time: ga.createdAt,
             type: "alert",
             isRead: readNotifIds.includes(`teach-appeal-${ga.id}`),
-            linkTab: "APPEALS"
+            linkTab: "TEACHER_GRADES"
           });
         }
       });
@@ -714,12 +718,12 @@ const AppContent: React.FC = () => {
           if (ur.status === "APPROVED" || ur.status === "REJECTED") {
             list.push({
               id: `unlock-${ur.id}-${ur.status}`,
-              title: ur.status === "APPROVED" ? "✅ Yêu cầu mở khoá điểm được chấp thuận" : "❌ Yêu cầu mở khoá điểm bị từ chối",
-              message: `Bảng điểm lớp ${ur.classId} môn ${ur.subjectCode} đã ${ur.status === "APPROVED" ? "được phê duyệt mở khoá" : "bị từ chối mở khoá"}.`,
+              title: ur.status === "APPROVED" ? "✅ Yêu cầu mở khóa điểm được chấp thuận" : "❌ Yêu cầu mở khóa điểm bị từ chối",
+              message: `Bảng điểm lớp ${ur.classId} môn ${ur.subjectCode} đã ${ur.status === "APPROVED" ? "được phê duyệt mở khóa" : "bị từ chối mở khóa"}.`,
               time: ur.reviewedAt || ur.createdAt,
               type: ur.status === "APPROVED" ? "success" : "warning",
               isRead: readNotifIds.includes(`unlock-${ur.id}-${ur.status}`),
-              linkTab: "GRADES"
+              linkTab: "TEACHER_GRADES"
             });
           }
         }
@@ -747,12 +751,12 @@ const AppContent: React.FC = () => {
         if (ur.status === "PENDING") {
           list.push({
             id: `unlock-pending-${ur.id}`,
-            title: "🔓 Yêu cầu mở khoá bảng điểm",
-            message: `Giảng viên ${ur.teacherName} yêu cầu mở khoá điểm lớp ${ur.classId} (${ur.subjectName || ur.subjectCode}). Lý do: ${ur.reason}`,
+            title: "🔓 Yêu cầu mở khóa bảng điểm",
+            message: `Giảng viên ${ur.teacherName} yêu cầu mở khóa điểm lớp ${ur.classId} (${ur.subjectName || ur.subjectCode}). Lý do: ${ur.reason}`,
             time: ur.createdAt,
             type: "alert",
             isRead: readNotifIds.includes(`unlock-pending-${ur.id}`),
-            linkTab: "LOCKS"
+            linkTab: "UNLOCK_REQUESTS"
           });
         }
       });
@@ -856,7 +860,7 @@ const AppContent: React.FC = () => {
         }
       }
     } else if (currentUser.role === UserRole.ADVISER) {
-      if (activePortletTab === "TRANG_CHU") {
+      if (activePortletTab === "ADVISER_DUYETDEM" || activePortletTab === "ADVISER_MINHCHUNG") {
         const classId = currentUser.targetId || "";
         const pendingEvIds = evidence.filter(ev => ev.classId === classId && ev.status === "PENDING").map(ev => ev.id);
         const newSeenIds = Array.from(new Set([...seenPendingEvidenceIds, ...pendingEvIds]));
@@ -1024,7 +1028,7 @@ const AppContent: React.FC = () => {
   const handleSaveInfo = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editName.trim()) {
-      alert("Họ và tên không được để trống!");
+      notifyToast("Họ và tên không được để trống!");
       return;
     }
     const targetUserId = currentUser.targetId || currentUser.username || currentUser.id;
@@ -1072,18 +1076,18 @@ const AppContent: React.FC = () => {
   const handleSendFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!feedbackTitle.trim() || !feedbackContent.trim()) {
-      alert("Vui lòng điền đầy đủ tiêu đề và nội dung góp ý!");
+      notifyToast("Vui lòng điền đầy đủ tiêu đề và nội dung góp ý!");
       return;
     }
     try {
       setIsSendingFeedback(true);
       await sendSystemFeedback(feedbackCategory, feedbackTitle, feedbackContent);
-      alert("Đóng góp ý kiến thành công! Hệ thống đã ghi nhận phản hồi của bạn.");
+      notifyToast("Đóng góp ý kiến thành công! Hệ thống đã ghi nhận phản hồi của bạn.");
       setFeedbackTitle("");
       setFeedbackContent("");
       setShowFeedbackModal(false);
     } catch (err) {
-      alert("Đã xảy ra lỗi khi gửi góp ý. Vui lòng thử lại!");
+      notifyToast("Đã xảy ra lỗi khi gửi góp ý. Vui lòng thử lại!");
     } finally {
       setIsSendingFeedback(false);
     }
@@ -1239,7 +1243,7 @@ const AppContent: React.FC = () => {
           { id: "CONFIG", label: "Cấu hình quy chế điểm", icon: Settings },
           { id: "DAI_HOI_CHI_DOAN", label: "Đại hội Chi đoàn", icon: Vote },
           { id: "PERIOD", label: "Quản lý Đợt đánh giá", icon: Clock },
-          { id: "STATIONS", label: "Động cơ hệ thống", icon: Cpu },
+          { id: "STATIONS", label: "Vận hành & Giám sát hệ thống", icon: Cpu },
           { id: "CLUBS", label: "Quản lý Tổ chức & CLB", icon: Users },
           { id: "GIAM_SAT_SI_SO", label: "Sĩ số", icon: ClipboardList }
         ];
@@ -1470,10 +1474,10 @@ const AppContent: React.FC = () => {
 
           {/* Typography Header Block (Tự động co giãn vừa khít, giãn dòng cho dấu tiếng Việt rõ nét) */}
           <div className="flex flex-col justify-center min-w-0 flex-1 overflow-hidden py-0.5">
-            <span className="text-[6.5px] min-[340px]:text-[7px] min-[370px]:text-[7.8px] min-[400px]:text-[8.5px] sm:text-xs font-bold text-blue-950 uppercase font-sans leading-normal block whitespace-nowrap">
+            <span className="text-xs font-bold text-blue-950 uppercase font-sans leading-tight block truncate">
               PHÂN HIỆU ĐẠI HỌC THÁI NGUYÊN TẠI HÀ GIANG
             </span>
-            <h1 className="text-[8px] min-[340px]:text-[8.8px] min-[370px]:text-[9.8px] min-[400px]:text-[10.5px] sm:text-base font-black text-slate-900 leading-snug font-sans mt-0.5 block whitespace-nowrap">
+            <h1 className="text-xs sm:text-base font-black text-slate-900 leading-tight font-sans mt-0.5 block truncate">
               {themeConfig?.loginTitle ? (
                 themeConfig.loginTitle
               ) : (
@@ -1496,7 +1500,7 @@ const AppContent: React.FC = () => {
             ) : isAdminPortal() ? (
               <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 border border-purple-200 text-purple-700 text-xs font-bold">
                 <span className="w-2 h-2 rounded-full bg-purple-600 animate-pulse" />
-                <span>Cổng Admin Tối cao</span>
+                <span>Cổng Quản trị Hệ thống</span>
               </span>
             ) : (
               <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
@@ -1534,8 +1538,8 @@ const AppContent: React.FC = () => {
                 
                 <div className="hidden md:flex flex-col text-right font-sans">
                   <span className="text-xs font-bold text-slate-900 leading-none group-hover:text-indigo-600 transition-colors">{currentUser.name || currentUser.username}</span>
-                  <span className="text-[10px] font-medium text-slate-500 mt-1 leading-none">
-                    {currentUser.role === "STUDENT" ? "Sinh viên" : currentUser.role === "ORGANIZER" ? "Ban chủ nhiệm" : "Ban giám sát"}
+                  <span className="text-xs font-medium text-slate-500 mt-1 leading-none">
+                    {getFriendlyRoleName(currentUser.role)}
                   </span>
                 </div>
                 
@@ -1545,7 +1549,7 @@ const AppContent: React.FC = () => {
               {showProfileDropdown && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShowProfileDropdown(false)} />
-                  <div className="fixed md:absolute top-20 md:top-12 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-auto md:right-0 mt-2 bg-white border border-slate-200/90 shadow-2xl rounded-2xl w-[92vw] max-w-[340px] md:w-80 overflow-hidden z-200 animate-fade-in text-left divide-y divide-slate-100 shrink-0 ring-1 ring-slate-900/10">
+                  <div className="fixed md:absolute top-20 md:top-12 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-auto md:right-0 mt-2 bg-white border border-slate-200/90 shadow-2xl rounded-2xl w-[92vw] max-w-[340px] md:w-80 overflow-hidden z-[200] animate-fade-in text-left divide-y divide-slate-100 shrink-0 ring-1 ring-slate-900/10">
                     <div className="p-4 bg-slate-50/80 flex items-center gap-3.5">
                       <div>
                         {studentObj?.avatar || isStudentOrMonitor ? (
@@ -1564,8 +1568,8 @@ const AppContent: React.FC = () => {
                       <div className="space-y-0.5 min-w-0 flex-1">
                         <h4 className="text-sm font-bold text-slate-900 leading-tight truncate">{currentUser.name}</h4>
                         <p className="text-xs font-mono text-slate-500 font-medium leading-none">{currentUser.username}</p>
-                        <span className="inline-block text-[11px] font-semibold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md mt-1 ring-1 ring-indigo-600/10">
-                          {currentUser.role === "STUDENT" ? "Sinh viên chính quy" : currentUser.role === "ORGANIZER" ? "Ban chủ nhiệm" : `Vai trò: ${currentUser.role}`}
+                        <span className="inline-block text-xs font-semibold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md mt-1 ring-1 ring-indigo-600/10">
+                          {currentUser.role === "STUDENT" ? "Sinh viên chính quy" : getFriendlyRoleName(currentUser.role)}
                         </span>
                       </div>
                     </div>
@@ -1575,18 +1579,18 @@ const AppContent: React.FC = () => {
                         {currentUser.role === "STUDENT" && studentObj && (
                           <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 text-left">
                             <div>
-                              <span className="text-[10px] text-slate-400 block font-medium">Lớp</span>
+                              <span className="text-xs text-slate-400 block font-medium">Lớp</span>
                               <span className="font-semibold text-slate-900">{studentObj.classId}</span>
                             </div>
                             <div>
-                              <span className="text-[10px] text-slate-400 block font-medium">Khoa</span>
+                              <span className="text-xs text-slate-400 block font-medium">Khoa</span>
                               <span className="font-semibold text-slate-900 truncate block">{formatFacultyName(studentObj.facultyInCharge || studentObj.facultyId) || studentObj.facultyId}</span>
                             </div>
                           </div>
                         )}
                       
                         <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-slate-600 flex items-center gap-1.5 text-left">
+                          <label className="text-xs font-medium text-slate-600 flex items-center gap-1.5 text-left">
                             <Calendar size={13} className="text-slate-400" />
                             <span>Học kỳ truy vấn:</span>
                           </label>
@@ -1641,21 +1645,29 @@ const AppContent: React.FC = () => {
                           <span>Đăng xuất tài khoản</span>
                         </button>
 
-                        <div className="pt-1 border-t border-slate-100">
-                          <button 
-                            onClick={() => {
-                              if (confirm("Hành động này sẽ tải lại toàn bộ hạt giáo dữ liệu rèn luyện mẫu, xóa sạch các lịch sử kiểm định học kỳ của bạn. Bạn có muốn khôi phục không?")) {
-                                resetToSeeds();
-                                alert("Đã phục hồi hoàn chỉnh dữ liệu mẫu!");
-                                window.location.reload();
-                              }
-                            }}
-                            className="w-full text-left font-normal text-[11px] text-slate-400 hover:text-amber-700 hover:bg-amber-50/50 px-3 py-1.5 rounded-lg transition-all flex items-center gap-2 cursor-pointer"
-                          >
-                            <RefreshCw size={12} className="text-slate-400 shrink-0" />
-                            <span>Khôi phục dữ liệu mẫu</span>
-                          </button>
-                        </div>
+                        {currentUser.role === UserRole.ADMIN && (
+                          <div className="pt-1 border-t border-slate-100">
+                            <button 
+                              onClick={async () => {
+                                const confirmed = await requestConfirm({
+                                  title: "Khôi phục dữ liệu mẫu ban đầu",
+                                  message: "Thao tác này sẽ tải lại toàn bộ dữ liệu mẫu ban đầu và đặt lại dữ liệu đánh giá học kỳ cục bộ. Bạn có muốn tiếp tục không?",
+                                  confirmText: "Khôi phục dữ liệu",
+                                  tone: "warning"
+                                });
+                                if (confirmed) {
+                                  resetToSeeds();
+                                  notifyToast("Đã khôi phục dữ liệu mẫu ban đầu thành công!", "success");
+                                  setTimeout(() => window.location.reload(), 600);
+                                }
+                              }}
+                              className="w-full text-left font-medium text-xs text-slate-500 hover:text-amber-700 hover:bg-amber-50/70 px-3 py-2 rounded-lg transition-all flex items-center gap-2 cursor-pointer min-h-[40px]"
+                            >
+                              <RefreshCw size={14} className="text-slate-400 shrink-0" />
+                              <span>Khôi phục dữ liệu mẫu</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1668,14 +1680,14 @@ const AppContent: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowNotificationsDropdown(!showNotificationsDropdown)}
-                className={`relative p-2.5 hover:bg-slate-50 border border-slate-150/85 hover:border-slate-350 rounded-xl text-slate-500 hover:text-indigo-600 transition-all cursor-pointer flex items-center justify-center ${
-                  showNotificationsDropdown ? "bg-slate-55 border-slate-300 text-indigo-600" : "bg-white"
+                className={`relative p-2.5 hover:bg-slate-50 border border-slate-200/85 hover:border-slate-300 rounded-xl text-slate-500 hover:text-indigo-600 transition-all cursor-pointer flex items-center justify-center ${
+                  showNotificationsDropdown ? "bg-slate-50 border-slate-300 text-indigo-600" : "bg-white"
                 }`}
                 title="Thông báo cá nhân"
               >
                 <Bell size={16} className={unreadCount > 0 ? "animate-swing" : ""} />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 h-4.5 w-4.5 bg-rose-500 text-white rounded-full flex items-center justify-center text-[9px] font-black shadow-sm ring-1 ring-white animate-pulse">
+                  <span className="absolute -top-1 -right-1 h-4.5 w-4.5 bg-rose-500 text-white rounded-full flex items-center justify-center text-xs font-black shadow-sm ring-1 ring-white animate-pulse">
                     {unreadCount}
                   </span>
                 )}
@@ -1692,19 +1704,19 @@ const AppContent: React.FC = () => {
                     <div className="px-4 py-3 bg-indigo-50/50 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <Bell size={13} className="text-indigo-600" />
-                        <span className="text-[10px] font-black text-slate-700 uppercase tracking-wider">Thông báo ({unreadCount})</span>
+                        <span className="text-xs font-black text-slate-700 uppercase tracking-wider">Thông báo ({unreadCount})</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <button 
                           onClick={handleMarkAllAsRead} 
-                          className="text-[9px] text-indigo-600 hover:text-indigo-850 font-extrabold px-1.5 py-0.5 rounded hover:bg-indigo-100/60 transition-colors cursor-pointer"
+                          className="text-xs text-indigo-600 hover:text-indigo-800 font-extrabold px-1.5 py-0.5 rounded hover:bg-indigo-100/60 transition-colors cursor-pointer"
                         >
                           Đọc hết
                         </button>
                         <span className="text-slate-300">|</span>
                         <button 
                           onClick={handleClearAll}
-                          className="text-[9px] text-rose-600 hover:text-rose-800 font-extrabold px-1.5 py-0.5 rounded hover:bg-rose-50 transition-colors cursor-pointer"
+                          className="text-xs text-rose-600 hover:text-rose-800 font-extrabold px-1.5 py-0.5 rounded hover:bg-rose-50 transition-colors cursor-pointer"
                         >
                           Xóa hết
                         </button>
@@ -1712,16 +1724,16 @@ const AppContent: React.FC = () => {
                     </div>
 
                     {/* Scroll Body */}
-                    <div className="max-h-[300px] overflow-y-auto divide-y divide-slate-100/60 custom-scrollbar text-slate-850 text-slate-800">
+                    <div className="max-h-[300px] overflow-y-auto divide-y divide-slate-100/60 custom-scrollbar text-slate-800 text-slate-800">
                       {notifications.length === 0 ? (
                         <div className="p-8 text-center flex flex-col items-center justify-center text-slate-400 gap-2">
                           <Inbox size={22} className="text-slate-300" />
-                          <p className="text-[11px] font-bold text-slate-500">Bạn đã xem hết thông báo!</p>
-                          <p className="text-[9px] text-slate-400 max-w-[240px] leading-relaxed mx-auto">Tất cả thông báo phê duyệt, phản hồi, cập nhật dữ liệu của bạn sẽ nằm gọn ở đây.</p>
+                          <p className="text-xs font-bold text-slate-500">Bạn đã xem hết thông báo!</p>
+                          <p className="text-xs text-slate-400 max-w-[240px] leading-relaxed mx-auto">Tất cả thông báo phê duyệt, phản hồi, cập nhật dữ liệu của bạn sẽ nằm gọn ở đây.</p>
                         </div>
                       ) : (
                         notifications.map((n: any) => {
-                          let typeColorBg = "bg-blue-50/60 text-blue-600 border-blue-105 border-blue-100";
+                          let typeColorBg = "bg-blue-50/60 text-blue-600 border-blue-100 border-blue-100";
                           let TypeIcon = Info;
                           if (n.type === "success") {
                             typeColorBg = "bg-emerald-50/60 text-emerald-600 border-emerald-100";
@@ -1733,7 +1745,7 @@ const AppContent: React.FC = () => {
                             typeColorBg = "bg-rose-50/60 text-rose-600 border-rose-100";
                             TypeIcon = AlertCircle;
                           } else if (n.isClubAnnouncement) {
-                            typeColorBg = "bg-amber-50/60 text-amber-700 border-amber-150";
+                            typeColorBg = "bg-amber-50/60 text-amber-700 border-amber-200";
                             TypeIcon = Megaphone;
                           }
 
@@ -1755,16 +1767,16 @@ const AppContent: React.FC = () => {
 
                               <div className="flex-1 space-y-0.5">
                                 <div className="flex justify-between items-start gap-2">
-                                  <h5 className={`text-[11px] leading-snug text-left ${!n.isRead ? "font-black text-slate-900" : "font-bold text-slate-700"}`}>
+                                  <h5 className={`text-xs leading-snug text-left ${!n.isRead ? "font-black text-slate-900" : "font-bold text-slate-700"}`}>
                                     {n.title}
                                   </h5>
-                                  <span className="text-[8px] font-mono font-medium text-slate-400 shrink-0 mt-0.5">{n.time}</span>
+                                  <span className="text-xs font-mono font-medium text-slate-400 shrink-0 mt-0.5">{n.time}</span>
                                 </div>
-                                <p className="text-[10px] text-slate-500 text-left font-sans">
+                                <p className="text-xs text-slate-500 text-left font-sans">
                                   {n.message}
                                 </p>
                                 {((n.linkTab && !n.isClubAnnouncement) || (n.isClubAnnouncement && n.activityId)) && (
-                                  <span className="inline-block text-[8px] font-black text-indigo-600 bg-indigo-55 px-1.5 py-0.5 rounded border border-indigo-150 uppercase tracking-tight mt-1.5">
+                                  <span className="inline-block text-xs font-black text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200 uppercase tracking-tight mt-1.5">
                                     {n.isClubAnnouncement ? "Xem & Đăng ký sự kiện" : "Bấm để giải quyết ngay"}
                                   </span>
                                 )}
@@ -1783,8 +1795,8 @@ const AppContent: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="px-3.5 py-2 bg-slate-50/80 text-center text-[8.5px] text-slate-400 font-mono flex justify-between items-center">
-                      <span>Thông báo tích kiểm liên thông</span>
+                    <div className="px-3.5 py-2 bg-slate-50/80 text-center text-xs text-slate-500 font-mono flex justify-between items-center">
+                      <span>Trung tâm thông báo hệ thống</span>
                       <span>Hà Giang © 2026</span>
                     </div>
                   </div>
@@ -1820,7 +1832,7 @@ const AppContent: React.FC = () => {
                         onClick={() => handleTabClick(tab.id)}
                         className={`px-3.5 py-2.5 rounded-xl transition-all relative group flex items-center gap-3 cursor-pointer w-full text-left border ${
                           isActive 
-                            ? "bg-indigo-50 text-indigo-600 border-indigo-150/80 shadow-2xs font-extrabold" 
+                            ? "bg-indigo-50 text-indigo-600 border-indigo-200/80 shadow-2xs font-extrabold" 
                             : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-transparent font-medium"
                         }`}
                       >
@@ -1829,7 +1841,7 @@ const AppContent: React.FC = () => {
                           {tab.label}
                         </span>
                         {badgeCount > 0 && (
-                          <span className="ml-auto bg-rose-500 text-white text-[9px] font-black h-4.5 min-w-4.5 px-1 rounded-full flex items-center justify-center shadow-xs ring-1 ring-white">
+                          <span className="ml-auto bg-rose-500 text-white text-xs font-black h-4.5 min-w-4.5 px-1 rounded-full flex items-center justify-center shadow-xs ring-1 ring-white">
                             {badgeCount}
                           </span>
                         )}
@@ -1843,18 +1855,18 @@ const AppContent: React.FC = () => {
                       onClick={() => handleTabClick(tab.id)}
                       className={`p-3 rounded-xl transition-all relative group flex items-center justify-center cursor-pointer border ${
                         isActive 
-                          ? "bg-indigo-50 text-indigo-600 border-indigo-150/80 shadow-xs scale-102" 
-                          : "text-slate-405 hover:text-slate-700 hover:bg-slate-50 border-transparent"
+                          ? "bg-indigo-50 text-indigo-600 border-indigo-200/80 shadow-xs scale-[1.02]" 
+                          : "text-slate-400 hover:text-slate-700 hover:bg-slate-50 border-transparent"
                       }`}
                       title={tab.label}
                     >
                       <TabIcon size={18} />
                       {badgeCount > 0 && (
-                        <span className="absolute top-1 right-1 bg-rose-500 text-white text-[9px] font-black h-4.5 min-w-4.5 px-1 rounded-full flex items-center justify-center shadow-xs ring-1 ring-white animate-pulse">
+                        <span className="absolute top-1 right-1 bg-rose-500 text-white text-xs font-black h-4.5 min-w-4.5 px-1 rounded-full flex items-center justify-center shadow-xs ring-1 ring-white animate-pulse">
                           {badgeCount}
                         </span>
                       )}
-                      <span className="absolute left-[78px] bg-slate-900 border border-slate-800 text-white text-[10px] font-bold px-2 py-1.5 rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                      <span className="absolute left-[78px] bg-slate-900 border border-slate-800 text-white text-xs font-bold px-2 py-1.5 rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
                         {tab.label}
                       </span>
                     </button>
@@ -1872,13 +1884,13 @@ const AppContent: React.FC = () => {
             </main>
 
             {/* Clean Bottom Footer */}
-            <footer className="bg-white border-t border-slate-200 py-5 px-6 lg:px-8 text-center text-xs text-slate-450 shrink-0 pb-20 md:pb-5">
+            <footer className="bg-white border-t border-slate-200 py-5 px-6 lg:px-8 text-center text-xs text-slate-500 shrink-0 pb-20 md:pb-5">
               <div className="flex flex-col md:flex-row justify-between items-center gap-4">
                 <div>
                   UniHub Rèn luyện © 2026. Công cụ quản lý tự động hoá thuộc Phân hiệu ĐHTN tại Hà Giang UniHubHG.
                 </div>
-                <div className="font-mono text-[10px] text-slate-400 flex items-center gap-1">
-                  <Cpu size={12} className="text-slate-350" />
+                <div className="font-mono text-xs text-slate-400 flex items-center gap-1">
+                  <Cpu size={12} className="text-slate-300" />
                   <span>Xử lý và tính điểm tự động từ minh chứng thực tế</span>
                 </div>
               </div>
@@ -1888,14 +1900,14 @@ const AppContent: React.FC = () => {
         </div>
 
       {selectedAnnForModal && (
-        <div className="fixed inset-0 z-55 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in font-sans">
+        <div className="fixed inset-0 z-[55] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in font-sans">
           <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl max-w-lg w-full overflow-hidden transform transition-all scale-100 flex flex-col max-h-[90vh] max-h-[90dvh]">
             <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <div className="flex items-center gap-2">
-                <span className="text-xs bg-indigo-50 border border-indigo-150 text-indigo-700 px-2 py-0.5 rounded-md font-black">
+                <span className="text-xs bg-indigo-50 border border-indigo-200 text-indigo-700 px-2 py-0.5 rounded-md font-black">
                   {selectedAnnForModal.clubName}
                 </span>
-                <span className="text-[10px] font-mono text-slate-400">
+                <span className="text-xs font-mono text-slate-400">
                   {selectedAnnForModal.time}
                 </span>
               </div>
@@ -1908,10 +1920,10 @@ const AppContent: React.FC = () => {
               </button>
             </div>
             <div className="p-6 overflow-y-auto space-y-4 text-left">
-              <h3 className="text-base font-black text-slate-905 leading-snug">
+              <h3 className="text-base font-black text-slate-900 leading-snug">
                 {selectedAnnForModal.title}
               </h3>
-              <div className="text-xs text-slate-655 whitespace-pre-wrap leading-relaxed">
+              <div className="text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">
                 {selectedAnnForModal.fullContent}
               </div>
             </div>
@@ -1929,8 +1941,8 @@ const AppContent: React.FC = () => {
       )}
 
       {showProfileModal && (
-        <div className="fixed inset-0 z-55 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in font-sans">
-          <div className={`bg-white rounded-2xl border border-slate-105 border-slate-200 shadow-2xl ${currentUser?.role === UserRole.STUDENT ? 'max-w-2xl' : 'max-w-md'} w-full overflow-hidden transform transition-all scale-100 flex flex-col max-h-[90vh] max-h-[90dvh] animate-fade-in-up`}>
+        <div className="fixed inset-0 z-[55] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in font-sans">
+          <div className={`bg-white rounded-2xl border border-slate-100 border-slate-200 shadow-2xl ${currentUser?.role === UserRole.STUDENT ? 'max-w-2xl' : 'max-w-md'} w-full overflow-hidden transform transition-all scale-100 flex flex-col max-h-[90vh] max-h-[90dvh] animate-fade-in-up`}>
             
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-white shrink-0">
@@ -1983,7 +1995,7 @@ const AppContent: React.FC = () => {
             {/* Form Content */}
             <div className="p-6 overflow-y-auto flex-1 text-left">
               {profileSuccessMsg && (
-                <div className="p-3 mb-4 bg-emerald-50 border border-emerald-150 rounded-xl text-emerald-700 text-xs font-bold flex items-center gap-2">
+                <div className="p-3 mb-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs font-bold flex items-center gap-2">
                   <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
                   <span>{profileSuccessMsg}</span>
                 </div>
@@ -1998,9 +2010,9 @@ const AppContent: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setActiveSubProfileTab("personal")}
-                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                             activeSubProfileTab === "personal"
-                              ? "bg-indigo-650 text-white shadow-xs"
+                              ? "bg-indigo-600 text-white shadow-xs"
                               : "text-slate-500 hover:bg-slate-100"
                           }`}
                         >
@@ -2009,9 +2021,9 @@ const AppContent: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setActiveSubProfileTab("family")}
-                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                             activeSubProfileTab === "family"
-                              ? "bg-indigo-650 text-white shadow-xs"
+                              ? "bg-indigo-600 text-white shadow-xs"
                               : "text-slate-500 hover:bg-slate-100"
                           }`}
                         >
@@ -2020,9 +2032,9 @@ const AppContent: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setActiveSubProfileTab("education")}
-                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                             activeSubProfileTab === "education"
-                              ? "bg-indigo-650 text-white shadow-xs"
+                              ? "bg-indigo-600 text-white shadow-xs"
                               : "text-slate-500 hover:bg-slate-100"
                           }`}
                         >
@@ -2031,9 +2043,9 @@ const AppContent: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setActiveSubProfileTab("account")}
-                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                             activeSubProfileTab === "account"
-                              ? "bg-indigo-650 text-white shadow-xs"
+                              ? "bg-indigo-600 text-white shadow-xs"
                               : "text-slate-500 hover:bg-slate-100"
                           }`}
                         >
@@ -2050,7 +2062,7 @@ const AppContent: React.FC = () => {
                               <img
                                 src={editAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${editName || 'avatar'}`}
                                 alt="Avatar Preview"
-                                className="w-20 h-20 rounded-2xl object-cover border-2 border-indigo-150 shadow-md group-hover:scale-105 transition-transform"
+                                className="w-20 h-20 rounded-2xl object-cover border-2 border-indigo-200 shadow-md group-hover:scale-105 transition-transform"
                                 onError={(e) => {
                                   e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=fallback`;
                                 }}
@@ -2063,18 +2075,18 @@ const AppContent: React.FC = () => {
                                   setEditAvatar(seedUrl);
                                   setProfileFields(prev => ({ ...prev, avatar: seedUrl }));
                                 }}
-                                className="absolute -bottom-1 -right-1 p-1.5 bg-indigo-650 text-white rounded-lg hover:bg-indigo-700 shadow-md transition-colors cursor-pointer"
+                                className="absolute -bottom-1 -right-1 p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-md transition-colors cursor-pointer"
                                 title="Đổi avatar ngẫu nhiên"
                               >
                                 <RefreshCw size={12} />
                               </button>
                             </div>
-                            <span className="text-[10px] text-slate-400 font-mono">Nhập hoặc click đổi ngẫu nhiên</span>
+                            <span className="text-xs text-slate-400 font-mono">Nhập hoặc click đổi ngẫu nhiên</span>
                           </div>
 
                           {/* Name Input */}
                           <div className="space-y-1.5">
-                            <label className="block text-[10px] font-black uppercase text-slate-450 tracking-wider">Họ và tên</label>
+                            <label className="block text-xs font-black uppercase text-slate-500 tracking-wider">Họ và tên</label>
                             <input
                               type="text"
                               value={editName}
@@ -2083,13 +2095,13 @@ const AppContent: React.FC = () => {
                                 setProfileFields(prev => ({ ...prev, name: e.target.value }));
                               }}
                               placeholder="Nhập họ và tên..."
-                              className="w-full bg-white border border-slate-250 text-xs font-bold rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 text-slate-800 focus:border-indigo-500 transition-all placeholder-slate-350"
+                              className="w-full bg-white border border-slate-200 text-xs font-bold rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 text-slate-800 focus:border-indigo-500 transition-all placeholder-slate-350"
                               required
                             />
                           </div>
                           {/* Avatar URL/Seed Input & File Uploader */}
                           <div className="space-y-1.5">
-                            <label className="block text-[10px] font-black uppercase text-slate-450 tracking-wider">Ảnh đại diện (URL hoặc tải từ máy)</label>
+                            <label className="block text-xs font-black uppercase text-slate-500 tracking-wider">Ảnh đại diện (URL hoặc tải từ máy)</label>
                             <div className="flex gap-2">
                               <input
                                 type="text"
@@ -2099,7 +2111,7 @@ const AppContent: React.FC = () => {
                                   setProfileFields(prev => ({ ...prev, avatar: e.target.value }));
                                 }}
                                 placeholder="Đường dẫn ảnh hoặc mã seed..."
-                                className="flex-1 bg-white border border-slate-250 text-xs font-mono rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 text-slate-800 focus:border-indigo-500 transition-all placeholder-slate-350"
+                                className="flex-1 bg-white border border-slate-200 text-xs font-mono rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 text-slate-800 focus:border-indigo-500 transition-all placeholder-slate-350"
                               />
                               <label className="cursor-pointer shrink-0">
                                 <div className="px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 h-full">
@@ -2155,7 +2167,7 @@ const AppContent: React.FC = () => {
                             
                             return (
                               <div key={meta.key} className={meta.key === "permanentAddress" || meta.key === "temporaryAddress" ? "sm:col-span-2" : ""}>
-                                <label className="block text-[10px] font-black uppercase text-slate-455 tracking-wider mb-1">{meta.label}</label>
+                                <label className="block text-xs font-black uppercase text-slate-500 tracking-wider mb-1">{meta.label}</label>
                                 {meta.type === "select" ? (
                                   <select
                                     value={value}
@@ -2168,7 +2180,7 @@ const AppContent: React.FC = () => {
                                       }
                                     }}
                                     className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none text-slate-800 bg-white ${
-                                      isReadOnly ? "bg-slate-50 cursor-not-allowed border-slate-200 text-slate-400" : "border-slate-200 focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-650"
+                                      isReadOnly ? "bg-slate-50 cursor-not-allowed border-slate-200 text-slate-400" : "border-slate-200 focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-600"
                                     }`}
                                   >
                                     <option value="">-- Chọn {meta.label} --</option>
@@ -2189,7 +2201,7 @@ const AppContent: React.FC = () => {
                                       }
                                     }}
                                     className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none text-slate-800 bg-white ${
-                                      isReadOnly ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed font-semibold animate-none" : "border-slate-200 focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-650"
+                                      isReadOnly ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed font-semibold animate-none" : "border-slate-200 focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-600"
                                     }`}
                                   />
                                 )}
@@ -2205,12 +2217,12 @@ const AppContent: React.FC = () => {
                             const value = (profileFields as any)[meta.key] ?? "";
                             return (
                               <div key={meta.key}>
-                                <label className="block text-[10px] font-black uppercase text-slate-455 tracking-wider mb-1">{meta.label}</label>
+                                <label className="block text-xs font-black uppercase text-slate-500 tracking-wider mb-1">{meta.label}</label>
                                 <input
                                   type="text"
                                   value={value}
                                   onChange={(e) => setProfileFields(prev => ({ ...prev, [meta.key]: e.target.value }))}
-                                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-650 text-slate-800 bg-white"
+                                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-600 text-slate-800 bg-white"
                                 />
                               </div>
                             );
@@ -2225,14 +2237,14 @@ const AppContent: React.FC = () => {
                             const value = (profileFields as any)[meta.key] ?? "";
                             return (
                               <div key={meta.key} className={meta.key === "creditClassesList" || meta.key === "enrollmentNotes" ? "sm:col-span-2" : ""}>
-                                <label className="block text-[10px] font-black uppercase text-slate-455 tracking-wider mb-1">{meta.label}</label>
+                                <label className="block text-xs font-black uppercase text-slate-500 tracking-wider mb-1">{meta.label}</label>
                                 <input
                                   type={meta.type === "number" ? "number" : "text"}
                                   value={value}
                                   disabled={isReadOnly}
                                   onChange={(e) => setProfileFields(prev => ({ ...prev, [meta.key]: meta.type === "number" ? (e.target.value === "" ? "" : Number(e.target.value)) : e.target.value }))}
                                   className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none text-slate-800 bg-white ${
-                                    isReadOnly ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed font-semibold" : "border-slate-200 focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-650"
+                                    isReadOnly ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed font-semibold" : "border-slate-200 focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-600"
                                   }`}
                                 />
                               </div>
@@ -2250,7 +2262,7 @@ const AppContent: React.FC = () => {
                           <img
                             src={editAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${editName || 'avatar'}`}
                             alt="Avatar Preview"
-                            className="w-20 h-20 rounded-2xl object-cover border-2 border-indigo-150 shadow-md group-hover:scale-105 transition-transform"
+                            className="w-20 h-20 rounded-2xl object-cover border-2 border-indigo-200 shadow-md group-hover:scale-105 transition-transform"
                             onError={(e) => {
                               e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=fallback`;
                             }}
@@ -2261,25 +2273,25 @@ const AppContent: React.FC = () => {
                               const randomSeed = Math.random().toString(36).substring(7);
                               setEditAvatar(`https://api.dicebear.com/7.x/avataaars/svg?seed=${randomSeed}`);
                             }}
-                            className="absolute -bottom-1 -right-1 p-1.5 bg-indigo-650 text-white rounded-lg hover:bg-indigo-700 shadow-md transition-colors cursor-pointer"
+                            className="absolute -bottom-1 -right-1 p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-md transition-colors cursor-pointer"
                             title="Đổi avatar ngẫu nhiên"
                           >
                             <RefreshCw size={12} />
                           </button>
                         </div>
-                        <span className="text-[10px] text-slate-400 font-mono">Nhập hoặc click đổi ngẫu nhiên</span>
+                        <span className="text-xs text-slate-400 font-mono">Nhập hoặc click đổi ngẫu nhiên</span>
                       </div>
 
                       {/* Avatar URL/Seed Input & File Uploader */}
                       <div className="space-y-1.5">
-                        <label className="block text-[10px] font-black uppercase text-slate-450 tracking-wider">Ảnh đại diện (URL hoặc tải từ máy)</label>
+                        <label className="block text-xs font-black uppercase text-slate-500 tracking-wider">Ảnh đại diện (URL hoặc tải từ máy)</label>
                         <div className="flex gap-2">
                           <input
                             type="text"
                             value={editAvatar}
                             onChange={(e) => setEditAvatar(e.target.value)}
                             placeholder="Đường dẫn ảnh hoặc mã seed..."
-                            className="flex-1 bg-white border border-slate-250 text-xs font-mono rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 text-slate-800 focus:border-indigo-500 transition-all placeholder-slate-350"
+                            className="flex-1 bg-white border border-slate-200 text-xs font-mono rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 text-slate-800 focus:border-indigo-500 transition-all placeholder-slate-350"
                           />
                           <label className="cursor-pointer shrink-0">
                             <div className="px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 h-full">
@@ -2494,7 +2506,7 @@ const AppContent: React.FC = () => {
                 {/* Họ tên: sits immediately after colon (34.60% colon right) -> 35.4%, mid 39.5% */}
                 <div 
                   style={{ position: 'absolute', top: '39.5%', left: '35.4%', width: '38.5%', transform: 'translateY(-50%)' }} 
-                  className="z-30 text-slate-900 font-extrabold text-[11px] sm:text-[13px] md:text-[15.5px] truncate leading-snug pointer-events-none tracking-wide py-0.5"
+                  className="z-30 text-slate-900 font-extrabold text-xs sm:text-[13px] md:text-[15.5px] truncate leading-snug pointer-events-none tracking-wide py-0.5"
                 >
                   {cardName}
                 </div>
@@ -2502,7 +2514,7 @@ const AppContent: React.FC = () => {
                 {/* Ngày sinh: sits immediately after colon (39.09% colon right) -> 39.9%, mid 45.1% */}
                 <div 
                   style={{ position: 'absolute', top: '45.1%', left: '39.9%', width: '34.0%', transform: 'translateY(-50%)' }} 
-                  className="z-30 text-slate-900 font-extrabold text-[11px] sm:text-[13px] md:text-[15.5px] truncate leading-none pointer-events-none"
+                  className="z-30 text-slate-900 font-extrabold text-xs sm:text-[13px] md:text-[15.5px] truncate leading-none pointer-events-none"
                 >
                   {cardDob}
                 </div>
@@ -2510,7 +2522,7 @@ const AppContent: React.FC = () => {
                 {/* Lớp: sits immediately after colon (31.15% colon right) -> 32.0%, mid 50.8% */}
                 <div 
                   style={{ position: 'absolute', top: '50.8%', left: '32.0%', width: '42.0%', transform: 'translateY(-50%)' }} 
-                  className="z-30 text-slate-900 font-extrabold text-[11px] sm:text-[13px] md:text-[15.5px] truncate leading-none pointer-events-none"
+                  className="z-30 text-slate-900 font-extrabold text-xs sm:text-[13px] md:text-[15.5px] truncate leading-none pointer-events-none"
                 >
                   {cardClass}
                 </div>
@@ -2518,7 +2530,7 @@ const AppContent: React.FC = () => {
                 {/* Khoa: sits immediately after colon (32.94% colon right) -> 33.8%, mid 56.1% */}
                 <div 
                   style={{ position: 'absolute', top: '56.1%', left: '33.8%', width: '40.0%', transform: 'translateY(-50%)' }} 
-                  className="z-30 text-slate-900 font-extrabold text-[11px] sm:text-[13px] md:text-[15.5px] truncate leading-none pointer-events-none"
+                  className="z-30 text-slate-900 font-extrabold text-xs sm:text-[13px] md:text-[15.5px] truncate leading-none pointer-events-none"
                 >
                   {cardFaculty}
                 </div>
@@ -2526,7 +2538,7 @@ const AppContent: React.FC = () => {
                 {/* Khóa học: sits immediately after colon (38.60% colon right) -> 39.4%, mid 61.7% */}
                 <div 
                   style={{ position: 'absolute', top: '61.7%', left: '39.4%', width: '34.5%', transform: 'translateY(-50%)' }} 
-                  className="z-30 text-slate-900 font-extrabold text-[11px] sm:text-[13px] md:text-[15.5px] truncate leading-none pointer-events-none"
+                  className="z-30 text-slate-900 font-extrabold text-xs sm:text-[13px] md:text-[15.5px] truncate leading-none pointer-events-none"
                 >
                   {cardCourse}
                 </div>
@@ -2534,7 +2546,7 @@ const AppContent: React.FC = () => {
                 {/* MSSV: sits immediately after colon (33.84% colon right) -> 34.7%, mid 67.4% */}
                 <div 
                   style={{ position: 'absolute', top: '67.4%', left: '34.7%', width: '39.0%', transform: 'translateY(-50%)' }} 
-                  className="z-30 text-slate-900 font-extrabold text-[11px] sm:text-[13px] md:text-[15.5px] truncate leading-none pointer-events-none"
+                  className="z-30 text-slate-900 font-extrabold text-xs sm:text-[13px] md:text-[15.5px] truncate leading-none pointer-events-none"
                 >
                   {cardId}
                 </div>
@@ -2542,7 +2554,7 @@ const AppContent: React.FC = () => {
                 {/* 5. Dates Overlay (Start date & Expiry date after 6 years: 01/25  01/31) */}
                 <div 
                   style={{ position: 'absolute', top: '81.8%', left: '17.0%', width: '23.4%', height: '5.8%', transform: 'translateY(-50%)' }} 
-                  className="z-30 bg-[#eff8fe]/95 flex items-center justify-between px-0.5 text-slate-900 font-extrabold font-mono text-[11px] sm:text-[13px] md:text-[15.5px] tracking-wider pointer-events-none"
+                  className="z-30 bg-[#eff8fe]/95 flex items-center justify-between px-0.5 text-slate-900 font-extrabold font-mono text-xs sm:text-[13px] md:text-[15.5px] tracking-wider pointer-events-none"
                 >
                   <span>{startDateStr}</span>
                   <span>{expiryDateStr}</span>
@@ -2592,19 +2604,19 @@ const AppContent: React.FC = () => {
                     isScrollableNav ? "shrink-0 min-w-[70px]" : ""
                   } ${
                     isActive 
-                      ? "text-indigo-600 font-extrabold scale-102" 
+                      ? "text-indigo-600 font-extrabold scale-[1.02]" 
                       : "text-slate-600 hover:text-slate-800"
                   }`}
                 >
                   <div className="relative">
                     <TabIcon size={18} className={isActive ? "text-indigo-600" : "text-slate-400"} />
                     {badgeCount > 0 && (
-                      <span className="absolute -top-1.5 -right-2 bg-rose-500 text-white text-[8px] font-black h-4 min-w-4 px-1 rounded-full flex items-center justify-center shadow-xs ring-1 ring-white">
+                      <span className="absolute -top-1.5 -right-2 bg-rose-500 text-white text-xs font-black h-4 min-w-4 px-1 rounded-full flex items-center justify-center shadow-xs ring-1 ring-white">
                         {badgeCount}
                       </span>
                     )}
                   </div>
-                  <span className="text-[9px] font-bold tracking-tight truncate max-w-[76px]">
+                  <span className="text-xs font-bold tracking-tight truncate max-w-[76px]">
                     {tab.label.split(" & ")[0].split(" / ")[0]}
                   </span>
                 </button>
@@ -2622,7 +2634,7 @@ const AppContent: React.FC = () => {
           title="Góp ý & Báo lỗi hệ thống"
         >
           <MessageSquare size={20} className="group-hover:rotate-6 transition-transform" />
-          <span className="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-500 ease-in-out font-bold text-[11px] uppercase tracking-wider pl-0 group-hover:pl-2 whitespace-nowrap">
+          <span className="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-500 ease-in-out font-bold text-xs uppercase tracking-wider pl-0 group-hover:pl-2 whitespace-nowrap">
             Góp ý hệ thống
           </span>
         </button>
@@ -2633,19 +2645,19 @@ const AppContent: React.FC = () => {
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in animate-duration-200">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden flex flex-col justify-between transform transition-all duration-300 text-left">
             {/* Header */}
-            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-150 flex justify-between items-center shrink-0">
+            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-200 flex justify-between items-center shrink-0">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
                   <MessageSquare size={16} />
                 </div>
                 <div>
                   <h3 className="text-xs font-black text-slate-800 uppercase tracking-wide font-mono">Hòm Thư Góp Ý Phát Triển</h3>
-                  <p className="text-[10px] text-slate-400 font-semibold mt-0.5">Ý kiến đóng góp giúp UniHub hoàn thiện hơn</p>
+                  <p className="text-xs text-slate-400 font-semibold mt-0.5">Ý kiến đóng góp giúp UniHub hoàn thiện hơn</p>
                 </div>
               </div>
               <button 
                 onClick={() => setShowFeedbackModal(false)}
-                className="text-slate-400 hover:text-slate-650 transition-colors p-1 rounded-lg hover:bg-slate-100 cursor-pointer border-0 bg-transparent flex items-center justify-center"
+                className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100 cursor-pointer border-0 bg-transparent flex items-center justify-center"
               >
                 <X size={16} />
               </button>
@@ -2654,14 +2666,14 @@ const AppContent: React.FC = () => {
             {/* Form */}
             <form onSubmit={handleSendFeedback} className="p-5 space-y-4">
               {/* Sender Info (read-only info card) */}
-              <div className="bg-slate-50 border border-slate-150 rounded-xl p-3 flex items-center justify-between text-[11px]">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs">
                 <div className="space-y-0.5">
-                  <span className="text-slate-400 block font-semibold text-[10px] uppercase tracking-wider">Người gửi</span>
+                  <span className="text-slate-400 block font-semibold text-xs uppercase tracking-wider">Người gửi</span>
                   <span className="font-extrabold text-slate-800">{currentUser.name}</span>
                 </div>
                 <div className="text-right space-y-0.5">
-                  <span className="text-slate-400 block font-semibold text-[10px] uppercase tracking-wider">Vai trò</span>
-                  <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-150 text-indigo-650 font-black rounded-lg text-[9px]">
+                  <span className="text-slate-400 block font-semibold text-xs uppercase tracking-wider">Vai trò</span>
+                  <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-600 font-black rounded-lg text-xs">
                     {currentUser.role === UserRole.STUDENT ? "Sinh viên" : 
                      currentUser.role === UserRole.CLASS_MONITOR ? (currentUser.isGroupLeader ? "Tổ trưởng" : "Ban Cán sự") : 
                      currentUser.role === UserRole.ADVISER ? "Cố vấn học tập (CVHT)" : 
@@ -2677,7 +2689,7 @@ const AppContent: React.FC = () => {
 
               {/* Category Dropdown */}
               <div className="space-y-1.5">
-                <label className="block text-[10px] font-black uppercase text-slate-450 tracking-wider">Phân loại góp ý</label>
+                <label className="block text-xs font-black uppercase text-slate-500 tracking-wider">Phân loại góp ý</label>
                 <select
                   value={feedbackCategory}
                   onChange={(e) => setFeedbackCategory(e.target.value)}
@@ -2692,7 +2704,7 @@ const AppContent: React.FC = () => {
 
               {/* Title Input */}
               <div className="space-y-1.5">
-                <label className="block text-[10px] font-black uppercase text-slate-450 tracking-wider">Tiêu đề góp ý</label>
+                <label className="block text-xs font-black uppercase text-slate-500 tracking-wider">Tiêu đề góp ý</label>
                 <input
                   type="text"
                   value={feedbackTitle}
@@ -2705,19 +2717,19 @@ const AppContent: React.FC = () => {
 
               {/* Content Textarea */}
               <div className="space-y-1.5">
-                <label className="block text-[10px] font-black uppercase text-slate-450 tracking-wider">Nội dung chi tiết</label>
+                <label className="block text-xs font-black uppercase text-slate-500 tracking-wider">Nội dung chi tiết</label>
                 <textarea
                   value={feedbackContent}
                   onChange={(e) => setFeedbackContent(e.target.value)}
                   placeholder="Mô tả ý kiến hoặc lỗi bạn gặp phải..."
                   rows={4}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-805 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:bg-white transition-all placeholder-slate-400 resize-none"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:bg-white transition-all placeholder-slate-400 resize-none"
                   required
                 ></textarea>
               </div>
 
               {/* Submit Buttons */}
-              <div className="pt-3 border-t border-slate-150 flex justify-end gap-2.5 shrink-0">
+              <div className="pt-3 border-t border-slate-200 flex justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowFeedbackModal(false)}
@@ -2728,7 +2740,7 @@ const AppContent: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSendingFeedback}
-                  className="px-4 py-2 bg-indigo-650 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-md shadow-indigo-100 border-0 flex items-center gap-1.5"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-md shadow-indigo-100 border-0 flex items-center gap-1.5"
                 >
                   {isSendingFeedback ? (
                     <>
@@ -2820,7 +2832,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
             </div>
 
             {this.state.error && (
-              <div className="p-3 bg-slate-900/80 rounded-xl text-left border border-slate-700/60 overflow-x-auto text-[11px] font-mono text-rose-300">
+              <div className="p-3 bg-slate-900/80 rounded-xl text-left border border-slate-700/60 overflow-x-auto text-xs font-mono text-rose-300">
                 {this.state.error.toString()}
               </div>
             )}
@@ -2854,6 +2866,7 @@ export default function App() {
       <UniHubProvider>
         <ErrorBoundary>
           <AppContent />
+          <UiFeedbackHost />
         </ErrorBoundary>
       </UniHubProvider>
     </ErrorBoundary>

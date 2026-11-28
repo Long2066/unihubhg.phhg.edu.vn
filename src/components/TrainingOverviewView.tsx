@@ -189,11 +189,11 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 Firebase Cloud Trực Tuyến
               </span>
-              <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                 Phòng Đào Tạo & Khảo Thí
               </span>
             </div>
@@ -209,14 +209,14 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
           {/* Semester Selector Card on Header */}
           <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15 flex flex-col gap-2.5 shrink-0 min-w-[280px]">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
                 <Calendar size={13} className="text-amber-400" />
                 Học kỳ đang chọn:
               </span>
               <button
                 type="button"
                 onClick={onOpenAddSemesterModal}
-                className="text-[11px] font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-xs font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1 cursor-pointer transition-colors"
                 title="Tạo học kỳ mới tùy chỉnh"
               >
                 <Plus size={13} />
@@ -236,7 +236,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               ))}
             </select>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-300 pt-1 border-t border-white/10">
+            <div className="flex items-center justify-between text-xs text-slate-300 pt-1 border-t border-white/10">
               <span>Số phân công HK này:</span>
               <span className="font-mono font-bold text-amber-300 tabular-nums">{totalAssignmentsCount} lớp HP</span>
             </div>
@@ -249,13 +249,13 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
         {/* KPI 1: Tiến độ nộp điểm */}
         <div 
           onClick={() => onNavigateTab("IMPORT")}
-          className="bg-white p-5 rounded-2xl border border-slate-150 shadow-xs hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer group flex flex-col justify-between"
+          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer group flex flex-col justify-between"
         >
           <div className="flex items-start justify-between">
             <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition-transform">
               <FileSpreadsheet size={22} />
             </div>
-            <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full ${
+            <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full ${
               submissionRate >= 80 ? "bg-emerald-100 text-emerald-800" :
               submissionRate >= 50 ? "bg-amber-100 text-amber-800" :
               "bg-slate-100 text-slate-700"
@@ -265,7 +265,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
           </div>
 
           <div className="mt-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-450 block">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
               Tiến Độ Nộp Điểm Giảng Viên
             </span>
             <div className="flex items-baseline gap-2 mt-1">
@@ -283,7 +283,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               />
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-500 mt-2 font-medium">
+            <div className="flex items-center justify-between text-xs text-slate-500 mt-2 font-medium">
               <span>Chưa nộp: <strong className="text-slate-700">{pendingSubmissionCount}</strong></span>
               <span className="text-emerald-700 font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
                 Nạp điểm <ChevronRight size={13} />
@@ -295,19 +295,19 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
         {/* KPI 2: Sinh viên & Cảnh báo */}
         <div 
           onClick={() => onNavigateTab("LIST")}
-          className="bg-white p-5 rounded-2xl border border-slate-150 shadow-xs hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer group flex flex-col justify-between"
+          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer group flex flex-col justify-between"
         >
           <div className="flex items-start justify-between">
             <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform">
               <Users size={22} />
             </div>
-            <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-150">
+            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
               {uniqueClassIds.length} Lớp
             </span>
           </div>
 
           <div className="mt-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-450 block">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
               Sinh Viên & Học Vụ Toàn Trường
             </span>
             <div className="flex items-baseline gap-2 mt-1">
@@ -317,7 +317,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               <span className="text-xs text-slate-400 font-medium">sinh viên</span>
             </div>
 
-            <div className="flex items-center gap-2 mt-3 text-[11px] font-bold">
+            <div className="flex items-center gap-2 mt-3 text-xs font-bold">
               <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                 {normalStudentsCount} Bình thường
               </span>
@@ -328,7 +328,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               )}
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-500 mt-2 font-medium">
+            <div className="flex items-center justify-between text-xs text-slate-500 mt-2 font-medium">
               <span>Đình chỉ: <strong className="text-rose-600">{suspendedStudentsCount}</strong></span>
               <span className="text-blue-700 font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
                 Xem DS học vụ <ChevronRight size={13} />
@@ -340,19 +340,19 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
         {/* KPI 3: Xét Học Bổng */}
         <div 
           onClick={() => onNavigateTab("XET_HOC_BONG")}
-          className="bg-white p-5 rounded-2xl border border-slate-150 shadow-xs hover:shadow-md hover:border-amber-300 transition-all cursor-pointer group flex flex-col justify-between"
+          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-amber-300 transition-all cursor-pointer group flex flex-col justify-between"
         >
           <div className="flex items-start justify-between">
             <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 group-hover:scale-105 transition-transform">
               <Award size={22} />
             </div>
-            <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
               GPA ≥ 2.5
             </span>
           </div>
 
           <div className="mt-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-450 block">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
               Ứng Viên Học Bổng KKHT
             </span>
             <div className="flex items-baseline gap-2 mt-1">
@@ -362,7 +362,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               <span className="text-xs text-slate-400 font-medium">SV đủ chuẩn xét</span>
             </div>
 
-            <div className="flex items-center gap-1.5 mt-3 text-[10px] font-bold">
+            <div className="flex items-center gap-1.5 mt-3 text-xs font-bold">
               <span className="px-1.5 py-0.5 rounded bg-amber-100/70 text-amber-800">
                 {gpaStats.excellent} Xuất sắc
               </span>
@@ -374,7 +374,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-500 mt-2 font-medium">
+            <div className="flex items-center justify-between text-xs text-slate-500 mt-2 font-medium">
               <span>Không có điểm F & kỷ luật</span>
               <span className="text-amber-700 font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
                 Xét ngay <ChevronRight size={13} />
@@ -386,7 +386,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
         {/* KPI 4: Yêu cầu chờ xử lý */}
         <div 
           onClick={() => onNavigateTab(pendingUnlockCount > 0 ? "UNLOCK_REQUESTS" : "GRADE_APPEALS")}
-          className="bg-white p-5 rounded-2xl border border-slate-150 shadow-xs hover:shadow-md hover:border-rose-300 transition-all cursor-pointer group flex flex-col justify-between"
+          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-rose-300 transition-all cursor-pointer group flex flex-col justify-between"
         >
           <div className="flex items-start justify-between">
             <div className={`w-11 h-11 rounded-2xl flex items-center justify-center group-hover:scale-105 transition-transform ${
@@ -397,18 +397,18 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               <Bell size={22} />
             </div>
             {totalPendingRequests > 0 ? (
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 animate-bounce">
+              <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 animate-bounce">
                 Cần xử lý
               </span>
             ) : (
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+              <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
                 Đã xử lý xong
               </span>
             )}
           </div>
 
           <div className="mt-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-450 block">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
               Yêu Cầu & Khiếu Nại Cần Phê Duyệt
             </span>
             <div className="flex items-baseline gap-2 mt-1">
@@ -420,7 +420,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               <span className="text-xs text-slate-400 font-medium">hồ sơ tồn đọng</span>
             </div>
 
-            <div className="flex items-center gap-2 mt-3 text-[11px] font-medium text-slate-600">
+            <div className="flex items-center gap-2 mt-3 text-xs font-medium text-slate-600">
               <span className="px-2 py-0.5 rounded bg-slate-100 font-bold">
                 Mở khóa: {pendingUnlockCount}
               </span>
@@ -429,7 +429,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-500 mt-2 font-medium">
+            <div className="flex items-center justify-between text-xs text-slate-500 mt-2 font-medium">
               <span>Được duyệt bởi Đào tạo</span>
               <span className="text-rose-600 font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
                 Xử lý hồ sơ <ChevronRight size={13} />
@@ -443,24 +443,24 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* CHART 1: Phân Phối Học Lực GPA Toàn Trường */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-xs space-y-5">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-800 uppercase flex items-center gap-2">
                 <TrendingUp size={16} className="text-indigo-600" />
                 Phân Phối Học Lực & GPA Toàn Phân Hiệu
               </h3>
-              <p className="text-[11px] text-slate-500">Phân bố sinh viên theo thang điểm 4.0 và xếp loại học vụ</p>
+              <p className="text-xs text-slate-500">Phân bố sinh viên theo thang điểm 4.0 và xếp loại học vụ</p>
             </div>
             <div className="text-right">
-              <span className="text-[10px] font-bold uppercase text-slate-450 block">GPA Trung Bình</span>
+              <span className="text-xs font-bold uppercase text-slate-500 block">GPA Trung Bình</span>
               <span className="text-xl font-black text-indigo-700 font-mono tabular-nums">{gpaStats.avg}</span>
             </div>
           </div>
 
           {/* Stacked Proportional Bar */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-600">
               <span>Tỷ lệ phân bổ học lực</span>
               <span>Tổng {gpaStats.total} SV có điểm</span>
             </div>
@@ -492,10 +492,10 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
                   <div className="flex justify-between items-center text-xs">
                     <span className="font-semibold text-slate-700">{tier.label}</span>
                     <div className="flex items-center gap-2 font-mono tabular-nums">
-                      <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${tier.bg} ${tier.text}`}>
+                      <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${tier.bg} ${tier.text}`}>
                         {tier.count} SV
                       </span>
-                      <span className="text-[11px] text-slate-400 font-bold w-10 text-right">{pct}%</span>
+                      <span className="text-xs text-slate-400 font-bold w-10 text-right">{pct}%</span>
                     </div>
                   </div>
                   <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
@@ -511,19 +511,19 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
         </div>
 
         {/* CHART 2: Radial Gauge Tiến Độ Nộp Điểm & Chỉ Số Khóa */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-xs flex flex-col justify-between space-y-5">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-800 uppercase flex items-center gap-2">
                 <BarChart2 size={16} className="text-emerald-600" />
                 Tiến Độ Thu Điểm & Hoàn Thiện Hồ Sơ
               </h3>
-              <p className="text-[11px] text-slate-500">Chỉ số hoàn thành nộp bảng điểm giảng viên và xử lý học vụ</p>
+              <p className="text-xs text-slate-500">Chỉ số hoàn thành nộp bảng điểm giảng viên và xử lý học vụ</p>
             </div>
             <button
               type="button"
               onClick={toggleLearningDataLock}
-              className="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
             >
               <Lock size={12} />
               <span>Khóa sổ học vụ</span>
@@ -557,7 +557,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               </svg>
               <div className="absolute text-center">
                 <span className="text-2xl font-black text-slate-900 font-mono tabular-nums">{submissionRate}%</span>
-                <span className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider">Đã Nộp Điểm</span>
+                <span className="block text-xs text-slate-400 font-bold uppercase tracking-wider">Đã Nộp Điểm</span>
               </div>
             </div>
 
@@ -618,14 +618,14 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
         </div>
 
         {/* CHART 3: Quy Mô Sinh Viên & Điểm GPA Theo Lớp */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-xs space-y-4">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-800 uppercase flex items-center gap-2">
                 <Users size={16} className="text-blue-600" />
                 Top Lớp Học Có Quy Mô Lớn Nhất
               </h3>
-              <p className="text-[11px] text-slate-500">Thống kê số lượng sinh viên và GPA trung bình từng lớp</p>
+              <p className="text-xs text-slate-500">Thống kê số lượng sinh viên và GPA trung bình từng lớp</p>
             </div>
             <button
               type="button"
@@ -645,7 +645,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
                 <div key={cls.classId} className="space-y-1">
                   <div className="flex justify-between items-center text-xs">
                     <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-black flex items-center justify-center font-mono">
+                      <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 text-xs font-black flex items-center justify-center font-mono">
                         {idx + 1}
                       </span>
                       <span className="font-bold text-slate-800 font-mono">{cls.classId}</span>
@@ -681,16 +681,16 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
         </div>
 
         {/* CHART 4: Tín Chỉ & Thời Khóa Biểu Lớp */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-xs space-y-4 flex flex-col justify-between">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4 flex flex-col justify-between">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-800 uppercase flex items-center gap-2">
                 <Clock size={16} className="text-amber-600" />
                 Đăng Ký Tín Chỉ & Thời Khóa Biểu
               </h3>
-              <p className="text-[11px] text-slate-500">Tình trạng mở đợt đăng ký môn và dữ liệu xếp lịch học</p>
+              <p className="text-xs text-slate-500">Tình trạng mở đợt đăng ký môn và dữ liệu xếp lịch học</p>
             </div>
-            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${
+            <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
               openCreditPeriodsCount > 0 
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200" 
                 : "bg-slate-50 text-slate-600 border-slate-200"
@@ -707,15 +707,15 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
             >
               <div className="flex items-center justify-between text-indigo-700 mb-1">
                 <BookOpen size={18} />
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-white px-2 py-0.5 rounded border border-indigo-100">
+                <span className="text-xs font-bold uppercase tracking-wider bg-white px-2 py-0.5 rounded border border-indigo-100">
                   Tín Chỉ
                 </span>
               </div>
               <div className="text-2xl font-black text-slate-900 font-mono tabular-nums mt-2">
                 {courseOfferings.length}
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Học phần mở tín chỉ</div>
-              <div className="text-[11px] text-indigo-700 font-bold mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+              <div className="text-xs text-slate-500 font-medium">Học phần mở tín chỉ</div>
+              <div className="text-xs text-indigo-700 font-bold mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                 <span>{creditEnrollments.length} lượt SV đăng ký</span>
                 <ChevronRight size={12} />
               </div>
@@ -728,15 +728,15 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
             >
               <div className="flex items-center justify-between text-amber-700 mb-1">
                 <Clock size={18} />
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-white px-2 py-0.5 rounded border border-amber-100">
+                <span className="text-xs font-bold uppercase tracking-wider bg-white px-2 py-0.5 rounded border border-amber-100">
                   TKB Lớp
                 </span>
               </div>
               <div className="text-2xl font-black text-slate-900 font-mono tabular-nums mt-2">
                 {schedules.length}
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Tiết / Ca học đã xếp</div>
-              <div className="text-[11px] text-amber-800 font-bold mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+              <div className="text-xs text-slate-500 font-medium">Tiết / Ca học đã xếp</div>
+              <div className="text-xs text-amber-800 font-bold mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                 <span>{scheduledClassesCount}/{uniqueClassIds.length} lớp có TKB</span>
                 <ChevronRight size={12} />
               </div>
@@ -765,14 +765,14 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
       </div>
 
       {/* ─── BOTTOM QUICK NAVIGATION LAUNCHPAD (9 MODULES) ────────────── */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-xs space-y-4">
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <h3 className="text-sm font-bold text-slate-800 uppercase flex items-center gap-2">
               <Sparkles size={16} className="text-amber-500" />
               Điều Hướng Nhanh Đến 9 Chức Năng Đào Tạo
             </h3>
-            <p className="text-[11px] text-slate-500">Truy cập tức thời đến mọi nghiệp vụ đào tạo, khảo thí và quản trị học sinh sinh viên</p>
+            <p className="text-xs text-slate-500">Truy cập tức thời đến mọi nghiệp vụ đào tạo, khảo thí và quản lý công tác sinh viên</p>
           </div>
         </div>
 
@@ -856,7 +856,7 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
               <div
                 key={module.id}
                 onClick={() => onNavigateTab(module.id)}
-                className="p-3.5 rounded-xl border border-slate-150 hover:border-indigo-300 hover:bg-slate-50/50 transition-all cursor-pointer group flex items-start gap-3"
+                className="p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-slate-50/50 transition-all cursor-pointer group flex items-start gap-3"
               >
                 <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${module.color} group-hover:scale-105 transition-transform`}>
                   <ModIcon size={18} />
@@ -866,11 +866,11 @@ export const TrainingOverviewView: React.FC<TrainingOverviewViewProps> = ({
                     <h4 className="text-xs font-bold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">
                       {module.label}
                     </h4>
-                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">
+                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">
                       {module.badge}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                  <p className="text-xs text-slate-400 truncate mt-0.5">
                     {module.desc}
                   </p>
                 </div>

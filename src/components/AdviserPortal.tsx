@@ -26,6 +26,7 @@ import {
   Megaphone,
   Filter
 } from "lucide-react";
+import { notifyToast, requestPrompt } from "./UiFeedback";
 
 export const AdviserPortal: React.FC = () => {
   const { 
@@ -96,13 +97,13 @@ export const AdviserPortal: React.FC = () => {
 
   const handleApproveAdviser = () => {
     approveAdviserScores(classId, adComment || "Đạt chuẩn nề nếp thi đua chung.");
-    alert(`Giáo viên chủ nhiệm lớp ${classId} đã chính thức phê duyệt xếp hạng rèn luyện học kỳ và gửi nộp lên Cấp Khoa thẩm thư!`);
+    notifyToast(`Cố vấn học tập lớp ${classId} đã phê duyệt kết quả rèn luyện học kỳ và chuyển lên Khoa thẩm định!`);
   };
 
-  const handleAuditEvidence = (evId: string, status: "APPROVED" | "REJECTED") => {
-    const comment = prompt("Nhập lời phê của thầy (Comment):", status === "APPROVED" ? "Giấy khen hợp lệ, duyệt điểm." : "Thiếu tài liệu gốc hoặc con dấu đối chiếu.");
+  const handleAuditEvidence = async (evId: string, status: "APPROVED" | "REJECTED") => {
+    const comment = (await requestPrompt("Nhập nhận xét phê duyệt của Cố vấn học tập:", status === "APPROVED" ? "Giấy khen hợp lệ, duyệt điểm." : "Thiếu tài liệu gốc hoặc con dấu đối chiếu."));
     reviewEvidence(evId, status, comment || undefined);
-    alert(`Đã duyệt kết quả minh chứng sinh viên.`);
+    notifyToast(`Đã duyệt kết quả minh chứng sinh viên.`);
   };
 
   // Bulk actions toggle
@@ -214,20 +215,20 @@ export const AdviserPortal: React.FC = () => {
   const handleBulkApprove = () => {
     if (selectedStudentIds.length === 0) return;
     bulkApproveScores(classId, selectedStudentIds, UserRole.ADVISER);
-    alert(`Đã ký duyệt điểm rèn luyện đồng loạt cho ${selectedStudentIds.length} sinh viên lớp ${classId}`);
+    notifyToast(`Đã ký duyệt điểm rèn luyện đồng loạt cho ${selectedStudentIds.length} sinh viên lớp ${classId}`);
     setSelectedStudentIds([]);
   };
 
   const handleApplyBulkScores = () => {
     if (!bulkReason.trim()) {
-      alert("Hãy nhập lý do cộng điểm tập thể.");
+      notifyToast("Hãy nhập lý do cộng điểm tập thể.");
       return;
     }
     const safeBulkPoints = Math.max(-30, Math.min(30, Number(bulkPoints) || 0));
     selectedStudentIds.forEach(sid => {
       adjustStudentScoreSpecific(sid, bulkCategory, safeBulkPoints, bulkReason.trim());
     });
-    alert(`Đã cộng/trừ điểm rèn luyện hàng loạt cho ${selectedStudentIds.length} sinh viên thành công!`);
+    notifyToast(`Đã cộng/trừ điểm rèn luyện hàng loạt cho ${selectedStudentIds.length} sinh viên thành công!`);
     setShowBulkScoreModal(false);
     setSelectedStudentIds([]);
     setBulkReason("");
@@ -290,7 +291,7 @@ export const AdviserPortal: React.FC = () => {
   const applyScoreOverride = () => {
     if (!selectedDetailStudentId) return;
     if (!adjustReason.trim()) {
-      alert("Hãy nhập lý do điều chỉnh ngoại lệ cho sinh viên.");
+      notifyToast("Hãy nhập lý do điều chỉnh ngoại lệ cho sinh viên.");
       return;
     }
 
@@ -302,7 +303,7 @@ export const AdviserPortal: React.FC = () => {
       adjustReason.trim()
     );
 
-    alert("Đã áp dụng bản ghi can thiệp rèn luyện của Giáo viên Chủ nhiệm.");
+    notifyToast("Đã lưu phiếu điều chỉnh điểm rèn luyện của Cố vấn học tập.");
     setAdjustReason("");
   };
 
@@ -316,33 +317,33 @@ export const AdviserPortal: React.FC = () => {
       selectedDetailStudentId || undefined
     );
     setFbComment("");
-    alert("Đã gửi thông báo điều chỉnh chỉ thị cấp lớp.");
+    notifyToast("Đã gửi phản hồi điều chỉnh tới lớp hành chính.");
   };
 
   const isApprovedByAdviser = !!classReviewInfo?.adviserApproved;
 
   const getRankColorLight = (points: number) => {
-    if (points >= 90) return "bg-emerald-50 text-emerald-805 border-emerald-100";
-    if (points >= 80) return "bg-blue-50 text-blue-805 border-blue-100";
-    if (points >= 70) return "bg-purple-50 text-purple-855 border-purple-100";
-    if (points >= 50) return "bg-amber-50 text-amber-855 border-amber-100";
-    return "bg-rose-50 text-rose-855 border-rose-100";
+    if (points >= 90) return "bg-emerald-50 text-emerald-800 border-emerald-200";
+    if (points >= 80) return "bg-blue-50 text-blue-800 border-blue-200";
+    if (points >= 65) return "bg-purple-50 text-purple-800 border-purple-200";
+    if (points >= 50) return "bg-amber-50 text-amber-800 border-amber-200";
+    return "bg-rose-50 text-rose-800 border-rose-200";
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "DRAFT":
-        return <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-bold">Bản nháp tự động</span>;
+        return <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 text-xs font-bold">Bản nháp tự động</span>;
       case "APPROVED_CLASS":
-        return <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">BCS Đã Duyệt</span>;
+        return <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">BCS Đã Duyệt</span>;
       case "APPROVED_ADVISER":
-        return <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">CVHT Đã Duyệt</span>;
+        return <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">CVHT Đã Duyệt</span>;
       case "APPROVED_FACULTY":
-        return <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-605 border border-amber-200 text-[10px] font-bold font-mono">Chờ Phân hiệu khóa</span>;
+        return <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-200 text-xs font-bold font-mono">Chờ Phân hiệu khóa</span>;
       case "APPROVED_FINAL":
-        return <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-250 text-[10px] font-bold">Điểm chính thức</span>;
+        return <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Điểm chính thức</span>;
       default:
-        return <span className="px-2 py-0.5 rounded bg-slate-50 text-slate-500 border text-[10px]">{status}</span>;
+        return <span className="px-2 py-0.5 rounded bg-slate-50 text-slate-500 border text-xs">{status}</span>;
     }
   };
 
@@ -361,7 +362,7 @@ export const AdviserPortal: React.FC = () => {
             title="Mở PDF minh chứng"
           >
             <FileText size={14} />
-            <span className="text-[6.5px] font-black uppercase tracking-tight mt-0.5">PDF</span>
+            <span className="text-xs font-black uppercase tracking-tight mt-0.5">PDF</span>
           </div>
         );
       }
@@ -380,16 +381,16 @@ export const AdviserPortal: React.FC = () => {
     const isPdf = proofUrl.toLowerCase().endsWith(".pdf");
     return (
       <div 
-        className={`w-10 h-10 rounded border flex flex-col items-center justify-center shrink-0 cursor-pointer transition-all hover:scale-102 ${
+        className={`w-10 h-10 rounded border flex flex-col items-center justify-center shrink-0 cursor-pointer transition-all hover:scale-[1.02] ${
           isPdf 
             ? "bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100" 
-            : "bg-emerald-50 border-emerald-250 text-emerald-700 hover:bg-emerald-100"
+            : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
         }`} 
         onClick={() => window.open(proofUrl.startsWith("/") ? proofUrl : `/${proofUrl}`, "_blank")}
         title={`Xem tệp: ${proofUrl}`}
       >
         <FileText size={14} />
-        <span className="text-[6.5px] font-black uppercase tracking-tight text-center truncate max-w-full px-1 mt-0.5">
+        <span className="text-xs font-black uppercase tracking-tight text-center truncate max-w-full px-1 mt-0.5">
           {isPdf ? "PDF" : "ẢNH"}
         </span>
       </div>
@@ -402,15 +403,15 @@ export const AdviserPortal: React.FC = () => {
     
     return (
       <div className="mt-2 pl-3 border-l-2 border-rose-500 space-y-2 text-left">
-        <span className="text-[9px] font-bold text-slate-400 uppercase block tracking-wider">Minh chứng đính kèm:</span>
+        <span className="text-xs font-bold text-slate-400 uppercase block tracking-wider">Minh chứng đính kèm:</span>
         {categoryEvidences.map(ev => (
-          <div key={ev.id} className="bg-slate-50 p-2 rounded-lg border border-slate-150 text-[11px] flex justify-between items-center gap-3">
+          <div key={ev.id} className="bg-slate-50 p-2 rounded-lg border border-slate-200 text-xs flex justify-between items-center gap-3">
             <div className="flex items-center gap-2.5 text-left min-w-0">
               {renderProofPreview(ev.proofUrl)}
               <div className="min-w-0">
                 <span className="font-bold text-slate-800 block leading-tight">{ev.activityName || ev.title}</span>
-                {ev.description && <p className="text-[9.5px] text-slate-505 mt-0.5 leading-normal">{ev.description}</p>}
-                <span className="text-[9px] text-slate-400 font-mono mt-1 block">
+                {ev.description && <p className="text-xs text-slate-500 mt-0.5 leading-normal">{ev.description}</p>}
+                <span className="text-xs text-slate-400 font-mono mt-1 block">
                   Mục: {ev.criteriaId} | Yêu cầu: +{ev.pointsRequested}đ | Trạng thái: 
                   <span className={`ml-1 font-bold ${ev.status === "APPROVED" ? "text-emerald-600" : ev.status === "REJECTED" ? "text-rose-600" : "text-yellow-600"}`}>
                     {ev.status === "APPROVED" ? "Đã duyệt" : ev.status === "REJECTED" ? "Bị từ chối" : "Đang chờ"}
@@ -424,7 +425,7 @@ export const AdviserPortal: React.FC = () => {
                 href={ev.proofUrl} 
                 target="_blank" 
                 rel="noreferrer"
-                className="text-rose-600 hover:text-rose-700 hover:underline font-semibold text-[10px] whitespace-nowrap"
+                className="text-rose-600 hover:text-rose-700 hover:underline font-semibold text-xs whitespace-nowrap"
               >
                 File gốc
               </a>
@@ -567,13 +568,13 @@ export const AdviserPortal: React.FC = () => {
     <div className="space-y-6" id="adviser-portal-container">
       
       {/* Top Header */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <span className="text-[10px] font-mono font-bold px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full border border-rose-200 uppercase tracking-wider">
+          <span className="text-xs font-mono font-bold px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full border border-rose-200 uppercase tracking-wider">
             GIÁO VIÊN CHỦ NHIỆM / CỐ VẤN HỌC TẬP
           </span>
           <h2 className="text-xl font-extrabold text-slate-900 mt-2">Cổng Quản Lý Cố Vấn Lớp {classId}</h2>
-          <p className="text-xs text-slate-505 mt-1 italic">
+          <p className="text-xs text-slate-500 mt-1 italic">
             Người ký duyệt điểm, rà soát văn bản minh chứng ngoại khóa, giải quyết khiếu nại chất lượng rèn luyện sinh viên, ban hành sửa đổi thi đua.
           </p>
         </div>
@@ -590,7 +591,7 @@ export const AdviserPortal: React.FC = () => {
               placeholder="Ghi chú thẩm duyệt thi đua..."
               value={adComment}
               onChange={(e) => setAdComment(e.target.value)}
-              className="px-3 py-2 text-xs border border-slate-250 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/10 text-slate-800 bg-white"
+              className="px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/10 text-slate-800 bg-white"
             />
             <button 
               onClick={handleApproveAdviser}
@@ -604,7 +605,7 @@ export const AdviserPortal: React.FC = () => {
       </div>
 
       {/* Viewport content - Full Width layout */}
-      <div className="w-full bg-white p-6 rounded-xl border border-slate-150 shadow-sm min-h-[460px] flex flex-col justify-between">
+      <div className="w-full bg-white p-6 rounded-xl border border-slate-200 shadow-sm min-h-[460px] flex flex-col justify-between">
         
         {/* TAB 1: Score Sheet and Checker Table */}
         {activeTab === "DUYETDEM" && (
@@ -614,7 +615,7 @@ export const AdviserPortal: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               
               {/* Cột 1: Phân bố Rèn luyện */}
-              <div className="bg-slate-50/50 p-5 rounded-2xl border border-slate-205 space-y-4">
+              <div className="bg-slate-50/50 p-5 rounded-2xl border border-slate-200 space-y-4">
                 <div className="flex items-center gap-2 text-rose-800 font-extrabold text-xs uppercase tracking-wider border-b pb-2">
                   <Award size={15} className="text-rose-600" />
                   <span>Phân bố Kết quả Rèn luyện</span>
@@ -623,17 +624,17 @@ export const AdviserPortal: React.FC = () => {
                   {[
                     { label: "Xuất sắc", count: gradeCounts["XUẤT SẮC"], color: "from-emerald-500 to-teal-600" },
                     { label: "Tốt", count: gradeCounts["TỐT"], color: "from-blue-500 to-indigo-600" },
-                    { label: "Khá", count: gradeCounts["KHÁ"], color: "from-purple-500 to-deeppurple-600" },
+                    { label: "Khá", count: gradeCounts["KHÁ"], color: "from-purple-500 to-violet-600" },
                     { label: "Trung bình", count: gradeCounts["TRUNG BÌNH"], color: "from-amber-500 to-orange-600" },
-                    { label: "Yếu", count: gradeCounts["YỀU"], color: "from-rose-500 to-pink-600" },
+                    { label: "Yếu", count: gradeCounts["YẾU"], color: "from-rose-500 to-pink-600" },
                     { label: "Kém", count: gradeCounts["KÉM"], color: "from-slate-500 to-slate-700" },
                   ].map((item, idx) => (
-                    <div key={idx} className="bg-white p-3 rounded-xl border border-slate-150 shadow-2xs flex flex-col justify-between relative overflow-hidden group hover:shadow-xs transition-all">
+                    <div key={idx} className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between relative overflow-hidden group hover:shadow-xs transition-all">
                       <div className={`absolute top-0 left-0 w-1 h-full bg-gradient-to-b ${item.color}`} />
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pl-1">{item.label}</span>
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider pl-1">{item.label}</span>
                       <div className="flex items-baseline gap-1 mt-1.5 pl-1">
                         <span className="text-lg font-black text-slate-800 leading-none">{item.count}</span>
-                        <span className="text-[8px] text-slate-400 font-semibold">SV</span>
+                        <span className="text-xs text-slate-400 font-semibold">SV</span>
                       </div>
                       <div className="w-full bg-slate-100 h-1 rounded-full mt-2 overflow-hidden mx-1">
                         <div 
@@ -647,7 +648,7 @@ export const AdviserPortal: React.FC = () => {
               </div>
 
               {/* Cột 2: Phân bố Học tập */}
-              <div className="bg-slate-50/50 p-5 rounded-2xl border border-slate-205 space-y-4">
+              <div className="bg-slate-50/50 p-5 rounded-2xl border border-slate-200 space-y-4">
                 <div className="flex items-center gap-2 text-indigo-800 font-extrabold text-xs uppercase tracking-wider border-b pb-2">
                   <BookOpen size={15} className="text-indigo-600" />
                   <span>Phân bố Kết quả Học tập</span>
@@ -656,17 +657,17 @@ export const AdviserPortal: React.FC = () => {
                   {[
                     { label: "Xuất sắc", count: academicCounts["XUẤT SẮC"], color: "from-emerald-500 to-teal-600" },
                     { label: "Giỏi", count: academicCounts["GIỎI"], color: "from-blue-500 to-indigo-600" },
-                    { label: "Khá", count: academicCounts["KHÁ"], color: "from-purple-500 to-deeppurple-600" },
+                    { label: "Khá", count: academicCounts["KHÁ"], color: "from-purple-500 to-violet-600" },
                     { label: "Trung bình", count: academicCounts["TRUNG BÌNH"], color: "from-amber-500 to-orange-600" },
                     { label: "Yếu", count: academicCounts["YẾU"], color: "from-rose-500 to-pink-600" },
                     { label: "Kém", count: academicCounts["KÉM"], color: "from-slate-500 to-slate-700" },
                   ].map((item, idx) => (
-                    <div key={idx} className="bg-white p-3 rounded-xl border border-slate-150 shadow-2xs flex flex-col justify-between relative overflow-hidden group hover:shadow-xs transition-all">
+                    <div key={idx} className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between relative overflow-hidden group hover:shadow-xs transition-all">
                       <div className={`absolute top-0 left-0 w-1 h-full bg-gradient-to-b ${item.color}`} />
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pl-1">{item.label}</span>
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider pl-1">{item.label}</span>
                       <div className="flex items-baseline gap-1 mt-1.5 pl-1">
                         <span className="text-lg font-black text-slate-800 leading-none">{item.count}</span>
-                        <span className="text-[8px] text-slate-400 font-semibold">SV</span>
+                        <span className="text-xs text-slate-400 font-semibold">SV</span>
                       </div>
                       <div className="w-full bg-slate-100 h-1 rounded-full mt-2 overflow-hidden mx-1">
                         <div 
@@ -695,12 +696,12 @@ export const AdviserPortal: React.FC = () => {
                       <div className="space-y-1.5">
                         <div className="flex justify-between items-center">
                           <span className="font-extrabold text-slate-900">{warn.studentName}</span>
-                          <span className="font-mono text-[10px] text-slate-400 font-semibold">{warn.studentId}</span>
+                          <span className="font-mono text-xs text-slate-400 font-semibold">{warn.studentId}</span>
                         </div>
                         
                         <div className="flex flex-wrap gap-1">
                           {warn.reasons.map((r, i) => (
-                            <span key={i} className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold text-[9px] border border-rose-100 uppercase tracking-tight">
+                            <span key={i} className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold text-xs border border-rose-100 uppercase tracking-tight">
                               {r}
                             </span>
                           ))}
@@ -708,14 +709,14 @@ export const AdviserPortal: React.FC = () => {
                       </div>
 
                       <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                        <label className="text-[9px] font-bold text-slate-450 uppercase block">Nhật ký can thiệp của CVHT</label>
+                        <label className="text-xs font-bold text-slate-500 uppercase block">Nhật ký can thiệp của CVHT</label>
                         <div className="flex gap-2">
                           <input 
                             type="text"
                             defaultValue={warn.notes || ""}
                             placeholder="Nhập ghi chú can thiệp (ví dụ: Gọi điện gia đình...)"
                             id={`notes-input-${warn.studentId}`}
-                            className="flex-1 text-[11px] p-2 border border-slate-200 rounded-lg bg-slate-50 hover:bg-white focus:bg-white focus:outline-rose-500"
+                            className="flex-1 text-xs p-2 border border-slate-200 rounded-lg bg-slate-50 hover:bg-white focus:bg-white focus:outline-rose-500"
                           />
                           <button
                             onClick={() => {
@@ -725,11 +726,11 @@ export const AdviserPortal: React.FC = () => {
                                 const sObj = myClassmatesArr.find(s => s.id === warn.studentId);
                                 if (sObj) {
                                   updateStudentProfile(warn.studentId, sObj.name, sObj.avatar || "", undefined, { notes: val });
-                                  alert(`Đã cập nhật nhật ký can thiệp của sinh viên ${sObj.name}`);
+                                  notifyToast(`Đã cập nhật nhật ký can thiệp của sinh viên ${sObj.name}`);
                                 }
                               }
                             }}
-                            className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] rounded-lg cursor-pointer shrink-0 transition-colors"
+                            className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg cursor-pointer shrink-0 transition-colors"
                           >
                             Lưu
                           </button>
@@ -742,7 +743,7 @@ export const AdviserPortal: React.FC = () => {
             )}
 
             {/* Controls Toolbar */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-205 mb-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-4">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 max-w-2xl">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-2.5 text-slate-400" size={14} />
@@ -751,14 +752,14 @@ export const AdviserPortal: React.FC = () => {
                     placeholder="Tìm tên hoặc mã số sinh viên..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs border border-slate-250 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/10 text-slate-800"
+                    className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/10 text-slate-800"
                   />
                 </div>
 
                 <select
                   value={evalStatusFilter}
                   onChange={(e) => setEvalStatusFilter(e.target.value)}
-                  className="px-3 py-2 text-xs border border-slate-250 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/10 text-slate-800 font-bold"
+                  className="px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/10 text-slate-800 font-bold"
                 >
                   <option value="ALL">Tất cả trạng thái</option>
                   <option value="SELF_SUBMITTED">Đã nộp tự đánh giá</option>
@@ -808,9 +809,9 @@ export const AdviserPortal: React.FC = () => {
             )}
 
             {/* Table */}
-            <div className="border border-slate-205 rounded-xl overflow-x-auto text-xs">
-              <table className="w-full text-left text-slate-650">
-                <thead className="bg-slate-50 uppercase tracking-wider text-[9px] text-slate-450 border-b">
+            <div className="border border-slate-200 rounded-xl overflow-x-auto text-xs">
+              <table className="w-full text-left text-slate-600">
+                <thead className="bg-slate-50 uppercase tracking-wider text-xs text-slate-500 border-b">
                   <tr>
                     <th className="p-3 text-center w-[50px]">
                       <input 
@@ -851,12 +852,12 @@ export const AdviserPortal: React.FC = () => {
                               className="rounded cursor-pointer"
                             />
                           </td>
-                          <td className="p-3 font-mono text-slate-550 font-semibold">{res.studentId}</td>
+                          <td className="p-3 font-mono text-slate-500 font-semibold">{res.studentId}</td>
                           <td className="p-3 font-extrabold text-slate-900">{res.studentName}</td>
                           <td className="p-3 text-center font-mono text-slate-500">{origStudent?.academicDataByPeriod?.[selectedSemesterId]?.gpa?.toFixed(2) || origStudent?.gpa?.toFixed(2) || "Chưa nhập"}</td>
                           <td className="p-3 text-center font-black text-slate-900 text-sm font-mono">{res.totalPoints}đ</td>
                           <td className="p-3 text-center">
-                            <span className={`px-2 py-0.5 rounded text-[9px] font-black tracking-wide border ${getRankColorLight(res.totalPoints)}`}>
+                            <span className={`px-2 py-0.5 rounded text-xs font-black tracking-wide border ${getRankColorLight(res.totalPoints)}`}>
                               {res.grade}
                             </span>
                           </td>
@@ -866,7 +867,7 @@ export const AdviserPortal: React.FC = () => {
                           <td className="p-3 text-center">
                             <button
                               onClick={() => setSelectedDetailStudentId(res.studentId)}
-                              className="p-1 px-3 bg-slate-100 hover:bg-slate-200 rounded-lg text-[10px] font-extrabold text-slate-705 flex items-center gap-1 mx-auto cursor-pointer transition-colors"
+                              className="p-1 px-3 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-extrabold text-slate-700 flex items-center gap-1 mx-auto cursor-pointer transition-colors"
                             >
                               <Eye size={12} />
                               <span>Sửa chi tiết / Minh chứng</span>
@@ -887,7 +888,7 @@ export const AdviserPortal: React.FC = () => {
           <div className="space-y-4 text-left">
             <div>
               <h3 className="text-xs font-black text-slate-800 uppercase mb-1">Kiểm toán Văn kiện & Bằng chứng rèn luyện</h3>
-              <p className="text-[10px] text-slate-450">Các tệp ảnh chụp, văn bản, chứng nhận thi đấu khen thưởng sinh viên tải lên phục vụ châm điều kiện.</p>
+              <p className="text-xs text-slate-500">Các tệp ảnh chụp, văn bản, chứng nhận thi đấu khen thưởng sinh viên tải lên phục vụ đánh giá điểm rèn luyện.</p>
             </div>
 
             {classEvidence.length === 0 ? (
@@ -902,26 +903,26 @@ export const AdviserPortal: React.FC = () => {
                       <div>
                         <div className="flex justify-between items-start">
                           <span className="font-extrabold text-slate-900 uppercase truncate max-w-[170px]">{ev.title}</span>
-                          <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-tight ${ev.status === "APPROVED" ? "bg-emerald-50 text-emerald-700 border border-emerald-250" : ev.status === "REJECTED" ? "bg-rose-50 text-rose-700" : "bg-yellow-50 text-yellow-750 border border-yellow-250 animate-pulse"}`}>
+                          <span className={`px-2 py-0.5 rounded text-xs font-black uppercase tracking-tight ${ev.status === "APPROVED" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : ev.status === "REJECTED" ? "bg-rose-50 text-rose-700" : "bg-yellow-50 text-yellow-700 border border-yellow-200 animate-pulse"}`}>
                             {ev.status === "APPROVED" ? "Đã duyệt" : ev.status === "REJECTED" ? "Bị từ chối" : "Đang chờ"}
                           </span>
                         </div>
                         
-                        <p className="text-[11px] text-slate-550 italic mt-1">{ev.description}</p>
-                        <div className="text-[10px] font-mono text-slate-400 mt-2">
+                        <p className="text-xs text-slate-500 italic mt-1">{ev.description}</p>
+                        <div className="text-xs font-mono text-slate-400 mt-2">
                           Mã SV nộp: {ev.studentId} | Tên: {resInfo?.studentName}
                         </div>
                       </div>
 
-                      <div className="flex justify-between items-center pt-2.5 border-t border-slate-150 text-[11px]">
-                        <span className="font-mono text-[9px] text-indigo-700">Lĩnh vực: {ev.criteriaCategory}</span>
+                      <div className="flex justify-between items-center pt-2.5 border-t border-slate-200 text-xs">
+                        <span className="font-mono text-xs text-indigo-700">Lĩnh vực: {ev.criteriaCategory}</span>
                         
                         <div className="flex items-center gap-2">
                           <a 
                             href={ev.proofUrl} 
                             target="_blank" 
                             rel="noreferrer"
-                            className="text-slate-505 font-bold hover:underline"
+                            className="text-slate-500 font-bold hover:underline"
                           >
                             Tệp gốc.pdf
                           </a>
@@ -960,7 +961,7 @@ export const AdviserPortal: React.FC = () => {
           <div className="space-y-4 text-left">
             <div>
               <h3 className="text-xs font-black text-slate-800 uppercase mb-1">Dữ liệu Chuyên cần Sĩ số & Trao đổi Lớp</h3>
-              <p className="text-[10px] text-slate-400">Các ghi chép điểm danh chuyên cần của Ban cán sự lớp hằng ngày để rà soát trường hợp vắng không phép.</p>
+              <p className="text-xs text-slate-400">Các ghi chép điểm danh chuyên cần của Ban cán sự lớp hằng ngày để rà soát trường hợp vắng không phép.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -972,21 +973,21 @@ export const AdviserPortal: React.FC = () => {
                   Sổ chấm chuyên cần hằng ngày ({classAttendances.length})
                 </span>
                 {classAttendances.length === 0 ? (
-                  <p className="text-[10px] text-slate-450 italic font-medium pt-2 text-center">Ban cán sự lớp chưa lập báo cáo chuyên cần ngày học nào.</p>
+                  <p className="text-xs text-slate-500 italic font-medium pt-2 text-center">Ban cán sự lớp chưa lập báo cáo chuyên cần ngày học nào.</p>
                 ) : (
                   <div className="space-y-2 divide-y max-h-[250px] overflow-y-auto">
                     {classAttendances.map(ca => (
-                      <div key={ca.id} className="pt-2 first:pt-0 text-[11px] font-medium text-slate-700">
+                      <div key={ca.id} className="pt-2 first:pt-0 text-xs font-medium text-slate-700">
                         <div className="flex justify-between font-mono font-bold text-slate-800">
                           <span>{ca.date}</span>
                           <span className="text-emerald-700">Hiện diện: {ca.presentCount}/{ca.totalStudents}</span>
                         </div>
                         {ca.absentees.length > 0 && (
-                          <div className="mt-1 text-[10px] bg-white p-1.5 rounded border border-slate-100 font-normal">
+                          <div className="mt-1 text-xs bg-white p-1.5 rounded border border-slate-100 font-normal">
                             {ca.absentees.map((abs, idx) => (
                               <div key={idx} className="flex justify-between">
                                 <span>{abs.studentName}</span>
-                                <span className={abs.type === "KHÔNG_PHÉP" ? "text-red-650 font-bold" : "text-amber-600"}>{abs.type}</span>
+                                <span className={abs.type === "KHÔNG_PHÉP" ? "text-red-600 font-bold" : "text-amber-600"}>{abs.type}</span>
                               </div>
                             ))}
                           </div>
@@ -1001,18 +1002,18 @@ export const AdviserPortal: React.FC = () => {
               <div className="bg-slate-50/50 p-4 border rounded-xl space-y-3">
                 <span className="text-xs font-bold text-slate-700 uppercase flex items-center gap-1">
                   <MessageSquare size={13} className="text-indigo-600" />
-                  Giao thiệp Chỉ thị phản hồi của bạn ({classFeedbacks.length})
+                  Trao đổi & Phản hồi với lớp ({classFeedbacks.length})
                 </span>
                 
                 {classFeedbacks.length === 0 ? (
-                  <p className="text-[10px] text-slate-450 italic pt-2 text-center">Chưa có bản ghi trao đổi phản hồi nào.</p>
+                  <p className="text-xs text-slate-500 italic pt-2 text-center">Chưa có bản ghi trao đổi phản hồi nào.</p>
                 ) : (
                   <div className="space-y-2 divide-y max-h-[250px] overflow-y-auto">
                     {classFeedbacks.map(f => (
-                      <div key={f.id} className="pt-2 first:pt-0 text-[11px] space-y-1">
-                        <div className="flex justify-between font-bold text-slate-650">
+                      <div key={f.id} className="pt-2 first:pt-0 text-xs space-y-1">
+                        <div className="flex justify-between font-bold text-slate-600">
                           <span>{f.fromName} ({f.fromRole})</span>
-                          <span className="font-mono text-[9px] text-slate-400">{f.createdAt}</span>
+                          <span className="font-mono text-xs text-slate-400">{f.createdAt}</span>
                         </div>
                         <p className="text-slate-800 italic bg-amber-50/50 p-2 rounded-lg border border-amber-100">{f.comment}</p>
                       </div>
@@ -1025,8 +1026,8 @@ export const AdviserPortal: React.FC = () => {
           </div>
         )}
 
-        <div className="bg-slate-50 p-3 shadow-2xs border-t rounded-b-xl text-center text-[10px] text-slate-400 font-mono mt-4">
-          Đồng bộ dữ liệu Phòng đào tạo & Chi bộ. Cố vấn học tập có trách nhiệm thực hiện thẩm tra kỹ lưỡng các điều chỉnh tăng/giảm thi đua đặc biệt của sinh viên lớp mình phụ trách.
+        <div className="bg-slate-50 p-3 shadow-2xs border-t rounded-b-xl text-center text-xs text-slate-400 font-mono mt-4">
+          Đồng bộ dữ liệu Phòng Đào tạo & Văn phòng Khoa. Cố vấn học tập có trách nhiệm thực hiện thẩm tra kỹ lưỡng các điều chỉnh tăng/giảm thi đua đặc biệt của sinh viên lớp mình phụ trách.
         </div>
 
       </div>
@@ -1038,8 +1039,8 @@ export const AdviserPortal: React.FC = () => {
             
             <div className="bg-slate-50 px-6 py-4 border-b flex justify-between items-center">
               <div>
-                <h3 className="text-xs font-black text-slate-800 uppercase font-mono">Cổng hiệu chuẩn & Kiểm duyệt minh chứng của Giáo viên</h3>
-                <p className="text-[10px] text-slate-505 mt-1 font-semibold">SV: {selectedResult.studentName} | Mã SV: {selectedResult.studentId} | Điểm hiện thời: {selectedResult.totalPoints}đ</p>
+                <h3 className="text-xs font-black text-slate-800 uppercase font-mono">Điều chỉnh Điểm rèn luyện & Kiểm duyệt Minh chứng</h3>
+                <p className="text-xs text-slate-500 mt-1 font-semibold">SV: {selectedResult.studentName} | Mã SV: {selectedResult.studentId} | Điểm hiện thời: {selectedResult.totalPoints}đ</p>
               </div>
               <button 
                 onClick={() => setSelectedDetailStudentId(null)}
@@ -1056,7 +1057,7 @@ export const AdviserPortal: React.FC = () => {
                 
                 {/* 5 categories */}
                 <div className="bg-slate-50 p-4 rounded-xl border space-y-3 text-left">
-                  <span className="text-[10px] font-black text-slate-500 uppercase block mb-1">Thang điểm rèn luyện 5 tiêu chuẩn & Minh chứng</span>
+                  <span className="text-xs font-black text-slate-500 uppercase block mb-1">Thang điểm rèn luyện 5 tiêu chuẩn & Minh chứng</span>
                   <div className="space-y-3 text-xs">
                     
                     {/* Category TC1 */}
@@ -1110,17 +1111,17 @@ export const AdviserPortal: React.FC = () => {
                 {/* TIMELINE OF COMPUTED LOGS */}
                 <div className="space-y-2 text-left">
                   <h4 className="text-xs font-black text-slate-600 uppercase">Ghi nhận tiến trình xử lý tự động & thủ công</h4>
-                  <div className="p-2 border rounded-xl bg-white max-h-[150px] overflow-y-auto divide-y divide-slate-100 text-[10px] font-medium text-slate-700">
+                  <div className="p-2 border rounded-xl bg-white max-h-[150px] overflow-y-auto divide-y divide-slate-100 text-xs font-medium text-slate-700">
                     {selectedResult.logs.length === 0 ? (
-                      <p className="p-3 text-slate-400 italic text-center text-[10px]">Chưa ghi nhận xử lý rèn luyện liên đới.</p>
+                      <p className="p-3 text-slate-400 italic text-center text-xs">Chưa có lịch sử điều chỉnh điểm rèn luyện.</p>
                     ) : (
                       selectedResult.logs.map((lg, index) => (
                         <div key={index} className="py-2.5 flex justify-between items-start">
                           <div>
                             <span className="font-black text-slate-800">{lg.reason}</span>
-                            <p className="text-[8px] text-slate-400 mt-0.5 font-mono">Mã mục: {lg.criteriaId} | Tác nhân: {lg.source} | Ngày: {lg.timestamp}</p>
+                            <p className="text-xs text-slate-400 mt-0.5 font-mono">Mã mục: {lg.criteriaId} | Tác nhân: {lg.source} | Ngày: {lg.timestamp}</p>
                           </div>
-                          <span className={`px-1.5 rounded font-black font-mono ${lg.points >= 0 ? 'bg-emerald-50 text-emerald-850' : 'bg-rose-50 text-rose-850'}`}>
+                          <span className={`px-1.5 rounded font-black font-mono ${lg.points >= 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
                             {lg.points >= 0 ? `+${lg.points}` : lg.points}đ
                           </span>
                         </div>
@@ -1143,14 +1144,14 @@ export const AdviserPortal: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="text-[9px] font-bold text-slate-450 uppercase block mb-1">Mục tiêu chuẩn điều chế</label>
+                    <label className="text-xs font-bold text-slate-500 uppercase block mb-1">Nhóm tiêu chí điều chỉnh</label>
                     <select
                       value={adjustCategory}
                       onChange={(e) => setAdjustCategory(e.target.value)}
                       className="w-full text-xs p-2.5 border rounded-lg bg-white"
                     >
                       <option value="TC1">TC1 - Điểm học thuật GPA</option>
-                      <option value="TC2">TC2 - Nội qui, Chuyên cần sĩ số</option>
+                      <option value="TC2">TC2 - Ý thức chấp hành nội quy, chuyên cần</option>
                       <option value="TC3">TC3 - Tham gia CLB / Phong trào</option>
                       <option value="TC4">TC4 - Hoạt động tự quản, Công dân</option>
                       <option value="TC5">TC5 - Giấy khen thi đua đặc biệt</option>
@@ -1159,7 +1160,7 @@ export const AdviserPortal: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[9px] font-bold text-slate-455 block mb-1">ĐIỂM SỐ CỘNG / TRỪ</label>
+                      <label className="text-xs font-bold text-slate-500 block mb-1">ĐIỂM SỐ CỘNG / TRỪ</label>
                       <select
                         value={adjustPoints}
                         onChange={(e) => setAdjustPoints(Number(e.target.value))}
@@ -1168,19 +1169,19 @@ export const AdviserPortal: React.FC = () => {
                         <option value="-10">-10đ Vi phạm đặc thù nặng</option>
                         <option value="-5">-5đ Khấu trừ nề nếp thi đua</option>
                         <option value="-2">-2đ Vắng họp / Chuyên đề</option>
-                        <option value="2">+2đ Thẩm tra nề nếp hợp chuẩn</option>
+                        <option value="2">+2đ Ghi nhận nề nếp, kỷ luật tốt</option>
                         <option value="5">+5đ Chiến sĩ thi đua xuất sắc</option>
                         <option value="10">+10đ Phong trào gương sáng cấp trường</option>
                       </select>
                     </div>
 
                     <div>
-                      <label className="text-[9px] font-bold text-slate-455 block mb-1">QUẦY PHÊ DUYỆT</label>
+                      <label className="text-xs font-bold text-slate-500 block mb-1">PHÊ DUYỆT CỦA CỐ VẤN HỌC TẬP</label>
                       <button
                         type="button"
                         onClick={() => {
                           bulkApproveScores(classId, [selectedDetailStudentId!], UserRole.ADVISER);
-                          alert("Đã ký phê duyệt rèn luyện giáo viên cho sinh viên.");
+                          notifyToast("Đã ký phê duyệt rèn luyện giáo viên cho sinh viên.");
                         }}
                         className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-lg text-center text-xs hover:cursor-pointer shadow-sm transition-colors"
                       >
@@ -1190,20 +1191,20 @@ export const AdviserPortal: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="text-[9px] font-bold text-slate-455 block mb-1">LÝ DO LẬP PHIẾU ĐIỀU CHỈNH</label>
+                    <label className="text-xs font-bold text-slate-500 block mb-1">LÝ DO LẬP PHIẾU ĐIỀU CHỈNH</label>
                     <input 
                       type="text"
                       placeholder="Ghi rõ: Đạt giải chiến sĩ thi đua xanh,..."
                       value={adjustReason}
                       onChange={(e) => setAdjustReason(e.target.value)}
-                      className="w-full text-xs p-2.5 border border-slate-205 rounded-lg bg-white focus:outline-rose-500"
+                      className="w-full text-xs p-2.5 border border-slate-200 rounded-lg bg-white focus:outline-rose-500"
                     />
                   </div>
 
                   <button
                     type="button"
                     onClick={applyScoreOverride}
-                    className="w-full py-2.5 bg-rose-650 hover:bg-rose-700 text-white text-xs font-black rounded-lg transition-all shadow hover:cursor-pointer flex items-center justify-center gap-1"
+                    className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-lg transition-all shadow hover:cursor-pointer flex items-center justify-center gap-1"
                   >
                     <PlusCircle size={13} />
                     <span>Áp Dụng Bản Ghi Sửa Điểm</span>
@@ -1212,8 +1213,8 @@ export const AdviserPortal: React.FC = () => {
 
                 {/* Feedback thread loop */}
                 <div className="pt-4 border-t border-slate-200 space-y-2">
-                  <span className="text-[10px] uppercase font-bold text-slate-500 block text-left">Lịch sử hội thoại phản hồi</span>
-                  <div className="max-h-[160px] overflow-y-auto p-2 bg-white rounded-lg border border-slate-200 space-y-2 text-[11px] text-left">
+                  <span className="text-xs uppercase font-bold text-slate-500 block text-left">Lịch sử hội thoại phản hồi</span>
+                  <div className="max-h-[160px] overflow-y-auto p-2 bg-white rounded-lg border border-slate-200 space-y-2 text-xs text-left">
                     {studentFeedbacks.length === 0 ? (
                       <p className="text-slate-400 italic text-center py-2">Chưa có hội thoại trao đổi nào cho sinh viên này.</p>
                     ) : (
@@ -1221,7 +1222,7 @@ export const AdviserPortal: React.FC = () => {
                         const isMe = f.fromRole === UserRole.ADVISER;
                         return (
                           <div key={f.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
-                            <div className="flex items-center gap-1 text-[9px] text-slate-400 mb-0.5">
+                            <div className="flex items-center gap-1 text-xs text-slate-400 mb-0.5">
                               <span className="font-bold">{f.fromName} ({f.fromRole})</span>
                               <span>•</span>
                               <span>{f.createdAt}</span>
@@ -1238,7 +1239,7 @@ export const AdviserPortal: React.FC = () => {
 
                 {/* Feedback line back descending to Class Monitor */}
                 <div className="pt-2 space-y-2">
-                  <span className="text-[10px] uppercase font-bold text-slate-500 block text-left">Chỉ thị sửa đổi phản hồi xuống lớp trưởng</span>
+                  <span className="text-xs uppercase font-bold text-slate-500 block text-left">Chỉ thị sửa đổi phản hồi xuống lớp trưởng</span>
                   <div className="flex gap-2">
                     <input 
                       type="text"
@@ -1249,7 +1250,7 @@ export const AdviserPortal: React.FC = () => {
                     />
                     <button
                       onClick={submitSuperiorFeedBack}
-                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-[11px] rounded-lg cursor-pointer transition-colors"
+                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-lg cursor-pointer transition-colors"
                     >
                       Phản Hồi
                     </button>
@@ -1265,16 +1266,16 @@ export const AdviserPortal: React.FC = () => {
 
       {/* MODAL: BULK SCORE ADJUSTMENT */}
       {showBulkScoreModal && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-55 animate-fade-in">
-          <div className="bg-white rounded-2xl border border-slate-205 shadow-2xl max-w-md w-full p-6 text-left space-y-4">
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-[55] animate-fade-in">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 text-left space-y-4">
             <div className="flex justify-between items-center border-b pb-2">
-              <h3 className="text-sm font-black text-slate-805 uppercase flex items-center gap-1.5">
+              <h3 className="text-sm font-black text-slate-800 uppercase flex items-center gap-1.5">
                 <Award size={16} className="text-indigo-600" />
                 <span>Cộng điểm ngoại khóa tập thể</span>
               </h3>
               <button
                 onClick={() => setShowBulkScoreModal(false)}
-                className="text-slate-400 hover:text-slate-650 text-xs font-bold transition-colors"
+                className="text-slate-400 hover:text-slate-600 text-xs font-bold transition-colors"
               >
                 Đóng
               </button>
@@ -1286,14 +1287,14 @@ export const AdviserPortal: React.FC = () => {
 
             <div className="space-y-3.5 text-xs text-slate-700">
               <div>
-                <label className="text-[9px] font-bold text-slate-450 uppercase block mb-1">Mục tiêu chuẩn cộng</label>
+                <label className="text-xs font-bold text-slate-500 uppercase block mb-1">Mục tiêu chuẩn cộng</label>
                 <select
                   value={bulkCategory}
                   onChange={(e) => setBulkCategory(e.target.value)}
                   className="w-full text-xs p-2.5 border rounded-lg bg-white focus:ring-2 focus:ring-indigo-500/10 focus:outline-none"
                 >
                   <option value="TC1">TC1 - Điểm học thuật GPA</option>
-                  <option value="TC2">TC2 - Nội qui, Chuyên cần sĩ số</option>
+                  <option value="TC2">TC2 - Ý thức chấp hành nội quy, chuyên cần</option>
                   <option value="TC3">TC3 - Tham gia CLB / Phong trào</option>
                   <option value="TC4">TC4 - Hoạt động tự quản, Công dân</option>
                   <option value="TC5">TC5 - Giấy khen thi đua đặc biệt</option>
@@ -1301,14 +1302,14 @@ export const AdviserPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-[9px] font-bold text-slate-455 block mb-1">ĐIỂM SỐ CỘNG / TRỪ</label>
+                <label className="text-xs font-bold text-slate-500 block mb-1">ĐIỂM SỐ CỘNG / TRỪ</label>
                 <select
                   value={bulkPoints}
                   onChange={(e) => setBulkPoints(Number(e.target.value))}
                   className="w-full text-xs p-2.5 border rounded-lg bg-white font-mono font-bold focus:ring-2 focus:ring-indigo-500/10 focus:outline-none"
                 >
                   <option value="1">+1đ Tham gia sự kiện thông thường</option>
-                  <option value="2">+2đ Thẩm tra nề nếp hợp chuẩn (Mặc định)</option>
+                  <option value="2">+2đ Ghi nhận nề nếp, kỷ luật tốt (Mặc định)</option>
                   <option value="3">+3đ Hoạt động tình nguyện tích cực</option>
                   <option value="5">+5đ Chiến sĩ thi đua cấp trường</option>
                   <option value="10">+10đ Giải thưởng đặc biệt cấp khoa/trường</option>
@@ -1318,13 +1319,13 @@ export const AdviserPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-[9px] font-bold text-slate-455 block mb-1">LÝ DO CỘNG ĐIỂM TẬP THỂ</label>
+                <label className="text-xs font-bold text-slate-500 block mb-1">LÝ DO CỘNG ĐIỂM TẬP THỂ</label>
                 <input 
                   type="text"
                   placeholder="Ví dụ: Tham gia hiến máu nhân đạo hè 2026,..."
                   value={bulkReason}
                   onChange={(e) => setBulkReason(e.target.value)}
-                  className="w-full text-xs p-2.5 border border-slate-205 rounded-lg bg-white focus:outline-indigo-500"
+                  className="w-full text-xs p-2.5 border border-slate-200 rounded-lg bg-white focus:outline-indigo-500"
                 />
               </div>
 

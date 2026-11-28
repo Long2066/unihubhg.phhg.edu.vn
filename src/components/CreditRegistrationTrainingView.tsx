@@ -36,6 +36,7 @@ import {
   Sliders,
   Settings
 } from "lucide-react";
+import { requestConfirm } from "./UiFeedback";
 
 export const CreditRegistrationTrainingView: React.FC = () => {
   const {
@@ -647,7 +648,7 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                             {ens.length > 0 ? (
                               <div className="flex flex-wrap gap-1.5 max-w-md">
                                 {ens.map(en => (
-                                  <span key={en.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-medium border border-indigo-100">
+                                  <span key={en.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-medium border border-indigo-100">
                                     <strong>{en.subjectCode}</strong>: {en.subjectName} ({en.credits}TC)
                                   </span>
                                 ))}
@@ -658,14 +659,14 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                           </td>
                           <td className="py-3 px-4 text-center">
                             {totalTC === 0 ? (
-                              <span className="text-[11px] font-medium text-slate-400">Chưa nộp</span>
+                              <span className="text-xs font-medium text-slate-400">Chưa nộp</span>
                             ) : isQualified ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                                 Đạt chuẩn ({totalTC} TC)
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600">
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600">
                                 <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
                                 Thiếu ({totalTC}/{minTC} TC)
                               </span>
@@ -795,7 +796,7 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                           )}
                         </td>
                         <td className="py-3 px-4 text-center">
-                          <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${
                             off.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
                           }`}>
                             {off.isActive ? "Đang mở" : "Tạm khóa"}
@@ -815,8 +816,8 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
                             <button
-                              onClick={() => {
-                                if (window.confirm(`Xác nhận xóa môn học "${off.subjectName}" (${off.subjectCode})?`)) {
+                              onClick={async () => {
+                                if ((await requestConfirm(`Xác nhận xóa môn học "${off.subjectName}" (${off.subjectCode})?`))) {
                                   deleteCourseOffering(off.id);
                                   showFeedback(`Đã xóa môn học ${off.subjectCode}`);
                                 }
@@ -915,8 +916,8 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                     Chỉnh sửa
                   </button>
                   <button
-                    onClick={() => {
-                      if (window.confirm(`Xác nhận xóa đợt đăng ký "${p.name}"?`)) {
+                    onClick={async () => {
+                      if ((await requestConfirm(`Xác nhận xóa đợt đăng ký "${p.name}"?`))) {
                         deleteRegistrationPeriod(p.id);
                         showFeedback(`Đã xóa đợt đăng ký ${p.name}`);
                       }
@@ -974,7 +975,7 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                             setCustomPeriodSemesterName("");
                           }
                         }}
-                        className="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer"
+                        className="text-xs text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer"
                       >
                         {isCustomPeriodSemester ? "← Chọn có sẵn" : "+ Viết học kỳ mới"}
                       </button>
@@ -1270,7 +1271,7 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                   </span>
                 </div>
 
-                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Danh Sách Các Học Phần ({ens.length})</h4>
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-xs">Danh Sách Các Học Phần ({ens.length})</h4>
                 <div className="border border-slate-100 rounded-xl overflow-hidden divide-y divide-slate-100 max-h-64 overflow-y-auto">
                   {ens.map(en => (
                     <div key={en.id} className="p-3.5 flex items-center justify-between hover:bg-slate-50/50">
@@ -1278,17 +1279,17 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                         <div className="font-bold text-slate-900 text-xs flex items-center gap-2">
                           <span className="font-mono text-indigo-600">{en.subjectCode}</span>
                           <span>{en.subjectName}</span>
-                          <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-mono font-bold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-mono font-bold text-xs">
                             {en.credits} TC
                           </span>
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-xs text-slate-500 mt-0.5">
                           GV: {en.teacherName} • ĐK lúc: {new Date(en.registeredAt).toLocaleString("vi-VN")}
                         </div>
                       </div>
                       <button
                         onClick={async () => {
-                          if (window.confirm(`Xác nhận hủy môn "${en.subjectName}" (${en.subjectCode}) của sinh viên ${student?.name}?`)) {
+                          if ((await requestConfirm(`Xác nhận hủy môn "${en.subjectName}" (${en.subjectCode}) của sinh viên ${student?.name}?`))) {
                             await cancelCreditEnrollment(en.id);
                             showFeedback(`Đã hủy học phần ${en.subjectCode}`);
                           }
@@ -1388,7 +1389,7 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                     + Thêm mới
                   </button>
                 </div>
-                <p className="text-[11px] text-indigo-700/80">
+                <p className="text-xs text-indigo-700/80">
                   Mã học kỳ (ID) sẽ tự động tạo và lưu trữ đồng bộ lên CSDL đám mây cho cả sinh viên và phòng ban.
                 </p>
               </div>
@@ -1397,7 +1398,7 @@ export const CreditRegistrationTrainingView: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-slate-700 font-semibold">
                   <span>Danh sách tất cả học kỳ ({allSemesters.length})</span>
-                  <span className="text-[11px] text-slate-400">Gồm cố định & tùy chỉnh</span>
+                  <span className="text-xs text-slate-400">Gồm cố định & tùy chỉnh</span>
                 </div>
                 <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-60 overflow-y-auto">
                   {allSemesters.map(sem => (
@@ -1406,22 +1407,22 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                         <div className="font-semibold text-slate-900 text-xs flex items-center gap-2">
                           <span>{sem.name}</span>
                           {sem.isCustom ? (
-                            <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold border border-amber-200">
+                            <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200">
                               Tùy chỉnh
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-medium">
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-medium">
                               Cố định
                             </span>
                           )}
                         </div>
-                        <div className="font-mono text-[10px] text-slate-400 mt-0.5">ID: {sem.id}</div>
+                        <div className="font-mono text-xs text-slate-400 mt-0.5">ID: {sem.id}</div>
                       </div>
                       {sem.isCustom && (
                         <button
                           type="button"
                           onClick={async () => {
-                            if (window.confirm(`Xác nhận xóa học kỳ tùy chỉnh "${sem.name}"?`)) {
+                            if ((await requestConfirm(`Xác nhận xóa học kỳ tùy chỉnh "${sem.name}"?`))) {
                               try {
                                 setActionLoading(true);
                                 await deleteCustomSemester(sem.id);

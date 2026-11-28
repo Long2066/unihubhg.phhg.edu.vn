@@ -41,6 +41,7 @@ import {
 import { OrganizationMember, ExtracurricularActivity, UserRole, Organization, ClubAnnouncement } from "../types";
 import { compressImage } from "../utils/imageCompressor";
 import { SrcApplicationModal } from "./SrcApplicationModal";
+import { notifyToast, requestConfirm } from "./UiFeedback";
 
 export const OrganizerPortal: React.FC = () => {
   const { 
@@ -252,7 +253,7 @@ export const OrganizerPortal: React.FC = () => {
       if (compressed) setActImageUrl(compressed);
     } catch (err) {
       console.error("Lỗi nén ảnh hoạt động:", err);
-      alert("Không thể đọc tệp ảnh. Vui lòng thử lại.");
+      notifyToast("Không thể đọc tệp ảnh. Vui lòng thử lại.");
     } finally {
       e.target.value = "";
     }
@@ -266,7 +267,7 @@ export const OrganizerPortal: React.FC = () => {
       if (compressed) setAnnImageUrl(compressed);
     } catch (err) {
       console.error("Lỗi nén ảnh thông báo:", err);
-      alert("Không thể đọc tệp ảnh. Vui lòng thử lại.");
+      notifyToast("Không thể đọc tệp ảnh. Vui lòng thử lại.");
     } finally {
       e.target.value = "";
     }
@@ -306,7 +307,7 @@ export const OrganizerPortal: React.FC = () => {
       if (compressed) setEditActImageUrl(compressed);
     } catch (err) {
       console.error("Lỗi nén ảnh hoạt động:", err);
-      alert("Không thể đọc tệp ảnh. Vui lòng thử lại.");
+      notifyToast("Không thể đọc tệp ảnh. Vui lòng thử lại.");
     } finally {
       e.target.value = "";
     }
@@ -320,7 +321,7 @@ export const OrganizerPortal: React.FC = () => {
       if (compressed) setEditAnnImageUrl(compressed);
     } catch (err) {
       console.error("Lỗi nén ảnh thông báo:", err);
-      alert("Không thể đọc tệp ảnh. Vui lòng thử lại.");
+      notifyToast("Không thể đọc tệp ảnh. Vui lòng thử lại.");
     } finally {
       e.target.value = "";
     }
@@ -345,12 +346,12 @@ export const OrganizerPortal: React.FC = () => {
     e.preventDefault();
     if (!editingActivity) return;
     if (!editActTitle.trim() || !editActDate.trim() || !editActLoc.trim()) {
-      alert("Vui lòng điền đầy đủ Tên hoạt động, Ngày giờ và Địa điểm!");
+      notifyToast("Vui lòng điền đầy đủ Tên hoạt động, Ngày giờ và Địa điểm!");
       return;
     }
     const maxPart = editActMaxParticipants.trim() ? Number(editActMaxParticipants) : undefined;
     if (maxPart !== undefined && (isNaN(maxPart) || maxPart <= 0)) {
-      alert("Giới hạn số lượng đăng ký phải là số nguyên dương lớn hơn 0!");
+      notifyToast("Giới hạn số lượng đăng ký phải là số nguyên dương lớn hơn 0!");
       return;
     }
 
@@ -370,21 +371,21 @@ export const OrganizerPortal: React.FC = () => {
         scope: editActScope
       });
       setEditingActivity(null);
-      alert("Cập nhật thông tin sự kiện thành công!");
+      notifyToast("Cập nhật thông tin sự kiện thành công!");
     } catch (err: any) {
-      alert(err?.message || "Có lỗi xảy ra khi cập nhật sự kiện.");
+      notifyToast(err?.message || "Có lỗi xảy ra khi cập nhật sự kiện.");
     } finally {
       setIsSubmittingEditAct(false);
     }
   };
 
-  const handleDeleteActivity = (act: ExtracurricularActivity) => {
-    if (window.confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn sự kiện: "${act.title}"? Dữ liệu điểm danh liên quan cũng sẽ được dọn sạch.`)) {
+  const handleDeleteActivity = async (act: ExtracurricularActivity) => {
+    if ((await requestConfirm(`Bạn có chắc chắn muốn xóa vĩnh viễn sự kiện: "${act.title}"? Dữ liệu điểm danh liên quan cũng sẽ được dọn sạch.`))) {
       deleteActivity(act.id);
       if (selectedActId === act.id) {
         setSelectedActId(null);
       }
-      alert("Đã xóa sự kiện thành công!");
+      notifyToast("Đã xóa sự kiện thành công!");
     }
   };
 
@@ -401,11 +402,11 @@ export const OrganizerPortal: React.FC = () => {
     e.preventDefault();
     if (!editingAnnouncement) return;
     if (!editAnnTitle.trim()) {
-      alert("Tiêu đề thông báo không được để trống!");
+      notifyToast("Tiêu đề thông báo không được để trống!");
       return;
     }
     if (!editAnnContent.trim()) {
-      alert("Nội dung thông báo không được để trống!");
+      notifyToast("Nội dung thông báo không được để trống!");
       return;
     }
     try {
@@ -418,9 +419,9 @@ export const OrganizerPortal: React.FC = () => {
         scope: editAnnScope
       });
       setEditingAnnouncement(null);
-      alert("Cập nhật thông báo thành công!");
+      notifyToast("Cập nhật thông báo thành công!");
     } catch (err: any) {
-      alert(err?.message || "Có lỗi xảy ra khi cập nhật thông báo.");
+      notifyToast(err?.message || "Có lỗi xảy ra khi cập nhật thông báo.");
     } finally {
       setIsSubmittingEditAnn(false);
     }
@@ -527,7 +528,7 @@ export const OrganizerPortal: React.FC = () => {
   const handleAddNewManual = (e: React.FormEvent) => {
     e.preventDefault();
     if (!manualStudentId || !manualName || !manualClass) {
-      alert("Vui lòng nhập đầy đủ Mã SV, Họ tên và Lớp.");
+      notifyToast("Vui lòng nhập đầy đủ Mã SV, Họ tên và Lớp.");
       return;
     }
 
@@ -557,7 +558,7 @@ export const OrganizerPortal: React.FC = () => {
     setManualPhone("");
     setManualEmail("");
     setManualAttachment("");
-    alert("Thêm thành viên thủ công thành công!");
+    notifyToast("Thêm thành viên thủ công thành công!");
     setActiveSubTab("DS_THANHVIEN");
   };
 
@@ -595,7 +596,7 @@ export const OrganizerPortal: React.FC = () => {
     // Sync role with general assign role as well
     assignMemberRole(selectedMember.id, editRole);
 
-    alert("Cập nhật thông tin thành viên thành công!");
+    notifyToast("Cập nhật thông tin thành viên thành công!");
     setIsEditingMember(false);
     setSelectedMember(null);
   };
@@ -603,7 +604,7 @@ export const OrganizerPortal: React.FC = () => {
   // Export to Excel Standard (.xlsx format using SheetJS)
   const handleExportMembers = () => {
     if (orgMembers.length === 0) {
-      alert("Danh sách thành viên trống.");
+      notifyToast("Danh sách thành viên trống.");
       return;
     }
 
@@ -620,7 +621,7 @@ export const OrganizerPortal: React.FC = () => {
       "Chuyên ngành",
       "Chức danh nhiệm kỳ",
       "Ngày gia nhập",
-      "Tệp đính kèm học sinh"
+      "Tệp hồ sơ đính kèm"
     ];
 
     const rows = orgMembers.map((m, idx) => {
@@ -663,7 +664,7 @@ export const OrganizerPortal: React.FC = () => {
       { wch: 20 },  // Chuyên ngành
       { wch: 20 },  // Chức danh nhiệm kỳ
       { wch: 15 },  // Ngày gia nhập
-      { wch: 30 }   // Tệp đính kèm học sinh
+      { wch: 30 }   // Tệp hồ sơ đính kèm
     ];
 
     const wb = XLSX.utils.book_new();
@@ -814,7 +815,7 @@ export const OrganizerPortal: React.FC = () => {
             imported.push({
               id: `M_IMP_${Date.now()}_${i}`,
               studentId: cleanStudentId,
-              studentName: csvStudentName || "Học sinh nhập",
+              studentName: csvStudentName || "Sinh viên nhập từ tệp",
               classId: normalizeClassId(csvClassId),
               orgId: org?.id || orgId,
               role: (cleanText(getColValRaw(row, roleIdx, 10)) as any) || "THÀNH VIÊN",
@@ -852,7 +853,7 @@ export const OrganizerPortal: React.FC = () => {
     importMembersExcel(importedData);
     setImportedData([]);
     setImportStatus(null);
-    alert("Đã thêm thành công danh sách thành viên từ file Excel vào hệ thống!");
+    notifyToast("Đã thêm thành công danh sách thành viên từ file Excel vào hệ thống!");
     setActiveSubTab("DS_THANHVIEN");
   };
 
@@ -883,18 +884,18 @@ export const OrganizerPortal: React.FC = () => {
     e.preventDefault();
     try {
       if (!actTitle || !actDate || !actLoc) {
-        alert("Vui lòng điền đầy đủ Tên hoạt động, Ngày giờ và Địa điểm!");
+        notifyToast("Vui lòng điền đầy đủ Tên hoạt động, Ngày giờ và Địa điểm!");
         return;
       }
 
       if (!isAllowedDeployUnit(actDeployUnit)) {
-        alert(getDeployUnitError(actDeployUnit));
+        notifyToast(getDeployUnitError(actDeployUnit));
         return;
       }
 
       const maxPart = actMaxParticipants.trim() ? Number(actMaxParticipants) : undefined;
       if (maxPart !== undefined && (isNaN(maxPart) || maxPart <= 0)) {
-        alert("Giới hạn số lượng đăng ký phải là số nguyên dương lớn hơn 0!");
+        notifyToast("Giới hạn số lượng đăng ký phải là số nguyên dương lớn hơn 0!");
         return;
       }
 
@@ -921,13 +922,13 @@ export const OrganizerPortal: React.FC = () => {
       setActImageUrl("");
       setActMaxParticipants("");
       setActScope(isDoanOrHoi ? "PUBLIC" : "INTERNAL");
-      alert("Tạo hoạt động mới thành công! Đăng ký sẵn sàng tích hợp trong mục điểm danh.");
+      notifyToast("Tạo hoạt động mới thành công! Đăng ký sẵn sàng tích hợp trong mục điểm danh.");
       setActivityTimeFilter("ALL");
       setSelectedActId(newActId);
       setActiveSubTab("QUANLY_DIEMDANH");
     } catch (err) {
       console.error("Lỗi khi khai báo hoạt động:", err);
-      alert(getSubmissionErrorMessage(err, "Có lỗi xảy ra khi tạo hoạt động. Vui lòng kiểm tra lại thông tin!"));
+      notifyToast(getSubmissionErrorMessage(err, "Có lỗi xảy ra khi tạo hoạt động. Vui lòng kiểm tra lại thông tin!"));
     }
   };
 
@@ -936,12 +937,12 @@ export const OrganizerPortal: React.FC = () => {
     e.preventDefault();
     try {
       if (!annTitle.trim() || !annContent.trim()) {
-        alert("Vui lòng điền đủ Tiêu đề và Nội dung thông báo!");
+        notifyToast("Vui lòng điền đủ Tiêu đề và Nội dung thông báo!");
         return;
       }
 
       if (!isAllowedDeployUnit(annDeployUnit)) {
-        alert(getDeployUnitError(annDeployUnit));
+        notifyToast(getDeployUnitError(annDeployUnit));
         return;
       }
 
@@ -959,24 +960,24 @@ export const OrganizerPortal: React.FC = () => {
       setAnnExpiryDate("");
       setAnnImageUrl("");
       setAnnScope(isDoanOrHoi ? "PUBLIC" : "INTERNAL");
-      alert("Đăng tải bản tin thông báo thành công!");
+      notifyToast("Đăng tải bản tin thông báo thành công!");
     } catch (err: any) {
       console.error("Lỗi khi đăng thông báo:", err);
-      alert(err?.message || "Có lỗi xảy ra khi đăng thông báo. Vui lòng kiểm tra lại thông tin!");
+      notifyToast(err?.message || "Có lỗi xảy ra khi đăng thông báo. Vui lòng kiểm tra lại thông tin!");
     }
   };
 
   const handleBulkAttendanceAdd = () => {
     if (!selectedActId) return;
     if (!bulkInput.trim()) {
-      alert("Hãy chọn Sinh viên từ danh sách.");
+      notifyToast("Hãy chọn Sinh viên từ danh sách.");
       return;
     }
     
     const studentIds = bulkInput.split(",").map(id => id.trim().toUpperCase());
     addBulkAttendance(selectedActId, studentIds);
     setBulkInput("");
-    alert(`Đã hoàn tất điểm danh danh sách sinh viên!`);
+    notifyToast(`Đã hoàn tất điểm danh danh sách sinh viên!`);
   };
 
   const handleImportClubMembersToAttendance = () => {
@@ -988,12 +989,12 @@ export const OrganizerPortal: React.FC = () => {
       .filter(sid => !currentAttendance.some(att => att.studentId === sid));
     
     if (unregisteredMemberIds.length === 0) {
-      alert(`Tất cả ${entityMemberSingle} của ${entityShortName} đều đã có trong danh sách đăng ký rèn luyện!`);
+      notifyToast(`Tất cả ${entityMemberSingle} của ${entityShortName} đều đã có trong danh sách đăng ký rèn luyện!`);
       return;
     }
     
     addBulkAttendance(selectedActId, unregisteredMemberIds);
-    alert(`Đã nộp danh sách từ ${entityShortName} sang điểm danh! Đã bổ sung nhanh ${unregisteredMemberIds.length} ${entityMemberSingle}.`);
+    notifyToast(`Đã nộp danh sách từ ${entityShortName} sang điểm danh! Đã bổ sung nhanh ${unregisteredMemberIds.length} ${entityMemberSingle}.`);
   };
 
   const selectedAct = activities.find(a => a.id === selectedActId);
@@ -1005,7 +1006,7 @@ export const OrganizerPortal: React.FC = () => {
   const handleExportAttendanceExcel = () => {
     if (!selectedAct) return;
     if (currentAttendance.length === 0) {
-      alert("Chưa có dữ liệu sinh viên đăng ký hoặc điểm danh cho hoạt động này.");
+      notifyToast("Chưa có dữ liệu sinh viên đăng ký hoặc điểm danh cho hoạt động này.");
       return;
     }
 
@@ -1102,7 +1103,7 @@ export const OrganizerPortal: React.FC = () => {
       {/* Banner info */}
       <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <span className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-xl border uppercase tracking-wider ${themeBgBadge}`}>
+          <span className={`text-xs font-mono font-bold px-2.5 py-1 rounded-xl border uppercase tracking-wider ${themeBgBadge}`}>
             {themeTextLabel}
           </span>
           <h2 className="text-xl font-extrabold text-slate-900 mt-2">{org.name}</h2>
@@ -1114,21 +1115,21 @@ export const OrganizerPortal: React.FC = () => {
         <div className="flex gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-100 divide-x divide-slate-200">
           <div className="px-2 text-center">
             <div className="text-sm font-black text-slate-800">{orgMembers.length}</div>
-            <div className="text-[10px] text-slate-400 font-bold whitespace-nowrap">Tổng nhân số</div>
+            <div className="text-xs text-slate-400 font-bold whitespace-nowrap">Tổng số thành viên</div>
           </div>
           <div className="px-3 text-center">
             <div className={`text-sm font-black ${themeTextPrimary}`}>{pendingMembers.length}</div>
-            <div className="text-[10px] text-slate-400 font-bold whitespace-nowrap font-sans">Đang chờ duyệt</div>
+            <div className="text-xs text-slate-400 font-bold whitespace-nowrap font-sans">Đang chờ duyệt</div>
           </div>
           <div className="px-3 text-center">
             <div className="text-sm font-black text-emerald-600">{orgActivities.length}</div>
-            <div className="text-[10px] text-slate-400 font-bold whitespace-nowrap">Đang mở</div>
+            <div className="text-xs text-slate-400 font-bold whitespace-nowrap">Đang mở</div>
           </div>
         </div>
       </div>
 
       {/* Workspace Display Area (Using full-width layout since we have the primary left navigation sidebar menu) */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-xs min-h-[500px] flex flex-col justify-between transition-all duration-300 w-full">
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs min-h-[500px] flex flex-col justify-between transition-all duration-300 w-full">
           
           <div 
             key={activeSubTab}
@@ -1143,10 +1144,10 @@ export const OrganizerPortal: React.FC = () => {
                   <div className="p-5 rounded-2xl border border-rose-200/80 bg-gradient-to-br from-rose-50/70 via-white to-indigo-50/30 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                     <div className="space-y-1.5 max-w-xl text-left">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-100/80 px-2.5 py-0.5 rounded-full border border-rose-200">
+                        <span className="text-xs font-black uppercase tracking-wider text-rose-700 bg-rose-100/80 px-2.5 py-0.5 rounded-full border border-rose-200">
                           THẨM QUYỀN ĐOÀN THANH NIÊN PHÂN HIỆU
                         </span>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px] uppercase">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs uppercase">
                           <Vote size={11} className="text-emerald-600" />
                           Đại hội Chi đoàn theo chiến dịch
                         </span>
@@ -1174,16 +1175,16 @@ export const OrganizerPortal: React.FC = () => {
                 <div className="p-5 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50/80 via-white to-indigo-50/20 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                   <div className="space-y-1.5 max-w-xl">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">
+                      <span className="text-xs font-black uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">
                         CỔNG TUYỂN THÀNH VIÊN
                       </span>
                       {org.recruitmentOpen ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-black text-[10px] uppercase">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-black text-xs uppercase">
                           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                           Đang mở nhận hồ sơ
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold text-[10px] uppercase">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold text-xs uppercase">
                           <Lock size={10} className="text-slate-400" />
                           Đang đóng cổng
                         </span>
@@ -1212,10 +1213,10 @@ export const OrganizerPortal: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (confirm(`Bạn có chắc chắn muốn ĐÓNG đợt tuyển thành viên của "${org.name}"? Sinh viên sẽ không thể gửi đơn đăng ký mới.`)) {
+                          onClick={async () => {
+                            if ((await requestConfirm(`Bạn có chắc chắn muốn ĐÓNG đợt tuyển thành viên của "${org.name}"? Sinh viên sẽ không thể gửi đơn đăng ký mới.`))) {
                               toggleClubRecruitment(org.id, false);
-                              alert("Đã đóng cổng tuyển thành viên.");
+                              notifyToast("Đã đóng cổng tuyển thành viên.");
                             }
                           }}
                           className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold text-xs cursor-pointer shadow-xs transition-all flex items-center gap-1.5 active:scale-95"
@@ -1288,14 +1289,14 @@ export const OrganizerPortal: React.FC = () => {
                                 <div className="flex items-center gap-2">
                                   <h5 className="font-extrabold text-slate-900">{realName}</h5>
                                   {m.applicationData && (
-                                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-black uppercase font-mono">
+                                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-black uppercase font-mono">
                                       Hồ sơ SRC
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[10px] text-slate-450 font-mono mt-0.5">Mã số Sổ: {m.studentId} • Lớp sinh hoạt: {realClass}</p>
+                                <p className="text-xs text-slate-500 font-mono mt-0.5">Mã số Sổ: {m.studentId} • Lớp sinh hoạt: {realClass}</p>
                                 {(m.phone || m.email || m.attachmentUrl) && (
-                                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-600">
+                                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
                                     {m.phone && <span className="px-2 py-1 rounded-lg bg-slate-50 ring-1 ring-slate-900/5 font-mono tabular-nums">SĐT: {m.phone}</span>}
                                     {m.email && <span className="px-2 py-1 rounded-lg bg-sky-50 text-sky-700 ring-1 ring-sky-900/10 font-mono">{m.email}</span>}
                                     {m.attachmentUrl && <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 ring-1 ring-amber-900/10">Có tệp đính kèm</span>}
@@ -1307,7 +1308,7 @@ export const OrganizerPortal: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setSelectedAppMember(m)}
-                                    className="px-3 py-1.5 text-[10px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer transition-all flex items-center gap-1"
+                                    className="px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer transition-all flex items-center gap-1"
                                     title="Xem chi tiết đơn đăng ký"
                                   >
                                     <FileText size={12} />
@@ -1319,7 +1320,7 @@ export const OrganizerPortal: React.FC = () => {
                                     setRejectPromptMember(m);
                                     setRejectReasonInput("");
                                   }}
-                                  className="px-2.5 py-1.5 text-[10px] font-bold text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg cursor-pointer transition-all flex items-center gap-1"
+                                  className="px-2.5 py-1.5 text-xs font-bold text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg cursor-pointer transition-all flex items-center gap-1"
                                 >
                                   <XCircle size={12} />
                                   <span>Từ chối</span>
@@ -1327,9 +1328,9 @@ export const OrganizerPortal: React.FC = () => {
                                 <button 
                                   onClick={() => {
                                     approveMemberRequest(m.id);
-                                    alert(`Đã duyệt kết nạp thành viên "${realName}"!`);
+                                    notifyToast(`Đã duyệt kết nạp thành viên "${realName}"!`);
                                   }}
-                                  className={`px-3 py-1.5 text-[10px] font-bold text-white rounded-lg cursor-pointer transition-all flex items-center gap-1 shadow-xs ${themeBgActive}`}
+                                  className={`px-3 py-1.5 text-xs font-bold text-white rounded-lg cursor-pointer transition-all flex items-center gap-1 shadow-xs ${themeBgActive}`}
                                 >
                                   <Check size={12} />
                                   <span>Đồng ý</span>
@@ -1355,11 +1356,11 @@ export const OrganizerPortal: React.FC = () => {
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                   <h5 className="font-extrabold text-slate-900">{realName}</h5>
-                                  <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-black uppercase font-mono">
+                                  <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-black uppercase font-mono">
                                     Không duyệt
                                   </span>
                                 </div>
-                                <p className="text-[10px] text-slate-450 font-mono">Mã SV: {m.studentId} • Lớp: {m.classId || "Chưa phân lớp"}</p>
+                                <p className="text-xs text-slate-500 font-mono">Mã SV: {m.studentId} • Lớp: {m.classId || "Chưa phân lớp"}</p>
                                 <p className="text-xs text-rose-800 bg-rose-50 p-2 rounded-lg border border-rose-100 mt-1">
                                   <strong>Lý do từ chối:</strong> {m.rejectReason || "Chưa đạt tiêu chí xét duyệt đợt này."}
                                 </p>
@@ -1369,7 +1370,7 @@ export const OrganizerPortal: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setSelectedAppMember(m)}
-                                    className="px-3 py-1.5 text-[10px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer transition-all flex items-center gap-1"
+                                    className="px-3 py-1.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer transition-all flex items-center gap-1"
                                   >
                                     <FileText size={12} />
                                     <span>Xem lại đơn</span>
@@ -1378,9 +1379,9 @@ export const OrganizerPortal: React.FC = () => {
                                 <button 
                                   onClick={() => {
                                     approveMemberRequest(m.id);
-                                    alert(`Đã xem xét và duyệt lại thành viên "${realName}"!`);
+                                    notifyToast(`Đã xem xét và duyệt lại thành viên "${realName}"!`);
                                   }}
-                                  className="px-3 py-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer transition-all flex items-center gap-1"
+                                  className="px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer transition-all flex items-center gap-1"
                                 >
                                   <Check size={12} />
                                   <span>Duyệt lại</span>
@@ -1398,7 +1399,7 @@ export const OrganizerPortal: React.FC = () => {
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-100 pb-4">
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Hồ sơ danh sách thành viên chi hội</h3>
-                    <p className="text-[10px] text-slate-400">Chọn thành viên bất kỳ để cập nhật hồ sơ, điểm đính kèm hoặc khai trừ</p>
+                    <p className="text-xs text-slate-400">Chọn thành viên bất kỳ để cập nhật hồ sơ, hồ sơ đính kèm hoặc cho thôi tham gia</p>
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
@@ -1410,7 +1411,7 @@ export const OrganizerPortal: React.FC = () => {
                         placeholder="Tìm theo Tên, Mã SV, Lớp..."
                         value={memberSearchQuery}
                         onChange={(e) => setMemberSearchQuery(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-250 focus:outline-none text-slate-800 bg-slate-50/20"
+                        className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none text-slate-800 bg-slate-50/20"
                       />
                     </div>
 
@@ -1419,7 +1420,7 @@ export const OrganizerPortal: React.FC = () => {
                       {/* Manual Add Trigger Button */}
                       <button 
                         onClick={() => setShowAddManualForm(!showAddManualForm)}
-                        className={`px-3 py-1.5 border rounded-xl font-bold text-[10px] cursor-pointer transition-all flex items-center gap-1 shadow-xs ${showAddManualForm ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 hover:border-purple-300"}`}
+                        className={`px-3 py-1.5 border rounded-xl font-bold text-xs cursor-pointer transition-all flex items-center gap-1 shadow-xs ${showAddManualForm ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 hover:border-purple-300"}`}
                         title="Thêm thành viên thủ công trực tiếp"
                       >
                         <UserPlus size={12} />
@@ -1429,7 +1430,7 @@ export const OrganizerPortal: React.FC = () => {
                       {/* Export Button */}
                       <button 
                         onClick={handleExportMembers}
-                        className="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-300 rounded-xl font-bold text-[10px] cursor-pointer transition-all flex items-center gap-1 shadow-xs"
+                        className="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-300 rounded-xl font-bold text-xs cursor-pointer transition-all flex items-center gap-1 shadow-xs"
                       >
                         <Download size={12} />
                         <span>Export</span>
@@ -1445,7 +1446,7 @@ export const OrganizerPortal: React.FC = () => {
                       />
                       <label 
                         htmlFor="excel-importer-file-direct"
-                        className="px-3 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 hover:border-indigo-300 rounded-xl font-bold text-[10px] cursor-pointer transition-all flex items-center gap-1 shadow-xs"
+                        className="px-3 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 hover:border-indigo-300 rounded-xl font-bold text-xs cursor-pointer transition-all flex items-center gap-1 shadow-xs"
                       >
                         <Upload size={12} />
                         <span>Import</span>
@@ -1465,7 +1466,7 @@ export const OrganizerPortal: React.FC = () => {
                           <UserPlus size={14} className="text-purple-600" />
                           <span>Thêm thành viên thủ công mới</span>
                         </h4>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Mã SV và thông tin sẽ đồng bộ hoàn tất thông tin lên tài khoản sinh viên chi hội.</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Mã SV và thông tin sẽ đồng bộ hoàn tất thông tin lên tài khoản sinh viên chi hội.</p>
                       </div>
                       <button 
                         onClick={() => setShowAddManualForm(false)}
@@ -1482,7 +1483,7 @@ export const OrganizerPortal: React.FC = () => {
                     }} className="space-y-3.5">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Mã số sinh viên (Bắt buộc)</label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Mã số sinh viên (Bắt buộc)</label>
                           <input 
                             type="text"
                             required
@@ -1493,7 +1494,7 @@ export const OrganizerPortal: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Họ tên sinh viên (Bắt buộc)</label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Họ tên sinh viên (Bắt buộc)</label>
                           <input 
                             type="text"
                             required
@@ -1507,7 +1508,7 @@ export const OrganizerPortal: React.FC = () => {
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Lớp sinh hoạt (Mặc định)</label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Lớp sinh hoạt (Mặc định)</label>
                           <input 
                             type="text"
                             required
@@ -1518,7 +1519,7 @@ export const OrganizerPortal: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Giới tính</label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Giới tính</label>
                           <select 
                             value={manualGender}
                             onChange={(e) => setManualGender(e.target.value)}
@@ -1529,7 +1530,7 @@ export const OrganizerPortal: React.FC = () => {
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Ngày sinh</label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Ngày sinh</label>
                           <input 
                             type="date"
                             value={manualDob}
@@ -1541,7 +1542,7 @@ export const OrganizerPortal: React.FC = () => {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Số điện thoại liên lạc</label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Số điện thoại liên lạc</label>
                           <input 
                             type="tel"
                             placeholder="e.g 0912345678"
@@ -1551,7 +1552,7 @@ export const OrganizerPortal: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Địa chỉ Email riêng</label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Địa chỉ Email riêng</label>
                           <input 
                             type="email"
                             placeholder="e.g thangnv.dtg@phhg.edu.vn"
@@ -1564,7 +1565,7 @@ export const OrganizerPortal: React.FC = () => {
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Chuyên ngành học</label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Chuyên ngành học</label>
                           <input 
                             type="text"
                             value={manualMajor}
@@ -1573,7 +1574,7 @@ export const OrganizerPortal: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Dân tộc</label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Dân tộc</label>
                           <input 
                             type="text"
                             value={manualEthnicity}
@@ -1582,7 +1583,7 @@ export const OrganizerPortal: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Chức vị nhiệm kỳ</label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Chức vị nhiệm kỳ</label>
                           <select 
                             value={manualRole}
                             onChange={(e) => setManualRole(e.target.value as any)}
@@ -1597,7 +1598,7 @@ export const OrganizerPortal: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-600 mb-1">Tệp bản sao / Đơn đính kèm</label>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">Tệp bản sao / Đơn đính kèm</label>
                         <input 
                           type="text"
                           placeholder="e.g https://drive.google.com/file/d/abcdefgh_cv.pdf"
@@ -1639,7 +1640,7 @@ export const OrganizerPortal: React.FC = () => {
                         {importedData.length > 0 && (
                           <button 
                             onClick={handleSaveImported}
-                            className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10px] rounded-lg cursor-pointer transition-colors shadow-xs"
+                            className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-lg cursor-pointer transition-colors shadow-xs"
                           >
                             Xác nhận lưu danh sách
                           </button>
@@ -1649,7 +1650,7 @@ export const OrganizerPortal: React.FC = () => {
                             setImportStatus(null);
                             setImportedData([]);
                           }}
-                          className="px-2 py-1 text-[10px] text-slate-400 hover:text-slate-600 font-bold cursor-pointer"
+                          className="px-2 py-1 text-xs text-slate-400 hover:text-slate-600 font-bold cursor-pointer"
                         >
                           Hủy bỏ
                         </button>
@@ -1675,7 +1676,7 @@ export const OrganizerPortal: React.FC = () => {
                       return (
                         <div 
                           key={m.id} 
-                          className="bg-white border border-slate-150 p-4 rounded-xl hover:shadow-xs hover:border-slate-350 transition-all flex flex-col justify-between gap-3 relative overflow-hidden"
+                          className="bg-white border border-slate-200 p-4 rounded-xl hover:shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between gap-3 relative overflow-hidden"
                         >
                           <div className="flex justify-between items-start gap-4">
                             <div className="flex gap-3 items-start flex-1 min-w-0">
@@ -1696,12 +1697,12 @@ export const OrganizerPortal: React.FC = () => {
                               </div>
 
                               <div className="space-y-1 min-w-0 flex-1">
-                                <span className="text-[9px] font-extrabold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md font-mono select-none">
+                                <span className="text-xs font-extrabold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md font-mono select-none">
                                   {m.role}
                                 </span>
                                 <h4 className="text-xs font-black text-slate-900 pt-1 truncate">{realName}</h4>
-                                <p className="text-[10px] text-slate-450 font-mono truncate">{m.studentId} • Lớp: {realClass}</p>
-                                {m.major && <p className="text-[9px] text-indigo-500 font-sans truncate">Chuyên ngành: {m.major}</p>}
+                                <p className="text-xs text-slate-500 font-mono truncate">{m.studentId} • Lớp: {realClass}</p>
+                                {m.major && <p className="text-xs text-indigo-500 font-sans truncate">Chuyên ngành: {m.major}</p>}
                               </div>
                             </div>
 
@@ -1709,15 +1710,15 @@ export const OrganizerPortal: React.FC = () => {
                             <div className="flex gap-1">
                               <button 
                                 onClick={() => handleOpenEditMember(m)}
-                                className="p-1 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer text-[9px] font-bold flex items-center gap-1"
+                                className="p-1 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer text-xs font-bold flex items-center gap-1"
                                 title="Chỉnh sửa chi tiết hồ sơ thành viên"
                               >
                                 <Edit3 size={11} />
                                 <span>Xem & Sửa</span>
                               </button>
                               <button 
-                                onClick={() => {
-                                  if (confirm(`Bạn có chắc chắn muốn xóa ${entityMemberSingle} ${m.studentName || m.studentId} ra khỏi ${entityShortName}?`)) {
+                                onClick={async () => {
+                                  if ((await requestConfirm(`Bạn có chắc chắn muốn xóa ${entityMemberSingle} ${m.studentName || m.studentId} ra khỏi ${entityShortName}?`))) {
                                     deleteMember(m.id);
                                   }
                                 }}
@@ -1730,14 +1731,14 @@ export const OrganizerPortal: React.FC = () => {
                           </div>
 
                           {/* Member contact & attachments details */}
-                          <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-[10px] text-slate-500">
+                          <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs text-slate-500">
                             <div>
                               <span className="font-semibold block text-slate-400">Giới tính / Ngày sinh:</span>
                               <span>{m.gender || "Chưa chọn"} • {m.dob || "Chưa ghi nhận"}</span>
                             </div>
                             <div>
                               <span className="font-semibold block text-slate-400">Số điện thoại:</span>
-                              <span>{m.phone || "Có bảo mật"}</span>
+                              <span>{m.phone || "Chưa cập nhật"}</span>
                             </div>
                             <div className="col-span-2">
                               <span className="font-semibold block text-slate-400">Tệp tờ trình / Đính kèm:</span>
@@ -1767,14 +1768,14 @@ export const OrganizerPortal: React.FC = () => {
             {activeSubTab === "THEM_HUY_THANHVIEN" && (
               <div className="space-y-4 max-w-xl">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-850 uppercase mb-1">Thêm thành viên thủ công vào chi hội</h3>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">Nhập đầy đủ thông tin để định nghĩa thành viên. Sinh viên sau khi thêm sẽ có tài khoản tự động đồng bộ trên hệ thống.</p>
+                  <h3 className="text-sm font-bold text-slate-800 uppercase mb-1">Thêm thành viên thủ công vào chi hội</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">Nhập đầy đủ thông tin để định nghĩa thành viên. Sinh viên sau khi thêm sẽ có tài khoản tự động đồng bộ trên hệ thống.</p>
                 </div>
 
                 <form onSubmit={handleAddNewManual} className="space-y-3 pt-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Mã số sinh viên (Bắt buộc)</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Mã số sinh viên (Bắt buộc)</label>
                       <input 
                         type="text"
                         required
@@ -1785,7 +1786,7 @@ export const OrganizerPortal: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Họ tên sinh viên (Bắt buộc)</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Họ tên sinh viên (Bắt buộc)</label>
                       <input 
                         type="text"
                         required
@@ -1799,18 +1800,18 @@ export const OrganizerPortal: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Lớp sinh hoạt (Mặc định)</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Lớp sinh hoạt (Mặc định)</label>
                       <input 
                         type="text"
                         required
                         placeholder="e.g. K20-CNTT"
                         value={manualClass}
                         onChange={(e) => setManualClass(e.target.value)}
-                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-850"
+                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-800"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Giới tính</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Giới tính</label>
                       <select 
                         value={manualGender}
                         onChange={(e) => setManualGender(e.target.value)}
@@ -1821,7 +1822,7 @@ export const OrganizerPortal: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Ngày sinh</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Ngày sinh</label>
                       <input 
                         type="date"
                         value={manualDob}
@@ -1833,7 +1834,7 @@ export const OrganizerPortal: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Số điện thoại liên lạc</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Số điện thoại liên lạc</label>
                       <input 
                         type="tel"
                         placeholder="e.g 0912345678"
@@ -1843,7 +1844,7 @@ export const OrganizerPortal: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Địa chỉ Email riêng</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Địa chỉ Email riêng</label>
                       <input 
                         type="email"
                         placeholder="e.g thangnv.dtg@phhg.edu.vn"
@@ -1856,7 +1857,7 @@ export const OrganizerPortal: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Chuyên ngành học</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Chuyên ngành học</label>
                       <input 
                         type="text"
                         value={manualMajor}
@@ -1865,7 +1866,7 @@ export const OrganizerPortal: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Dân tộc</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Dân tộc</label>
                       <input 
                         type="text"
                         value={manualEthnicity}
@@ -1874,7 +1875,7 @@ export const OrganizerPortal: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Chức vị nhiệm kỳ</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Chức vị nhiệm kỳ</label>
                       <select 
                         value={manualRole}
                         onChange={(e) => setManualRole(e.target.value as any)}
@@ -1889,7 +1890,7 @@ export const OrganizerPortal: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Đường dẫn tệp đính kèm học sinh (Đơn xin gia nhập, CV, Hồ sơ lý lịch)</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Đường dẫn tệp hồ sơ sinh viên (Đơn gia nhập, CV, hồ sơ năng lực)</label>
                     <input 
                       type="text"
                       placeholder="e.g https://drive.google.com/file/d/abcdefgh_cv.pdf"
@@ -1915,13 +1916,13 @@ export const OrganizerPortal: React.FC = () => {
             {activeSubTab === "TAO_HOATDONG" && (
               <div className="space-y-4 max-w-lg">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-850 uppercase mb-1">Khai báo hoạt động và mốc sinh hoạt tiêu chí mới</h3>
-                  <p className="text-[11px] text-slate-400 leading-relaxed font-medium">Bổ sung hoạt động sắp diễn ra để sinh viên đăng ký tham gia. Hoạt động có cài đặt thời hạn hiển thị tùy chọn, sau khi đến hạn sẽ tự động biến mất khỏi hệ thống.</p>
+                  <h3 className="text-sm font-bold text-slate-800 uppercase mb-1">Khai báo hoạt động và mốc sinh hoạt tiêu chí mới</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed font-medium">Bổ sung hoạt động sắp diễn ra để sinh viên đăng ký tham gia. Hoạt động có cài đặt thời hạn hiển thị tùy chọn, sau khi đến hạn sẽ tự động biến mất khỏi hệ thống.</p>
                 </div>
 
                 <form onSubmit={handleAddNewActivity} className="space-y-3.5 pt-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Tên hoạt động hành chính (Bắt buộc)</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Tên hoạt động phong trào (Bắt buộc)</label>
                     <input 
                       type="text"
                       required
@@ -1934,7 +1935,7 @@ export const OrganizerPortal: React.FC = () => {
 
                   {(isDoanOrHoi || effectiveOrgId === "DOANTN" || effectiveOrgId === "HOISV") && (
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1 font-sans">Đơn vị triển khai hoạt động</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Đơn vị triển khai hoạt động</label>
                       <select 
                         value={actDeployUnit} 
                         onChange={(e) => setActDeployUnit(e.target.value)}
@@ -1948,7 +1949,7 @@ export const OrganizerPortal: React.FC = () => {
                   )}
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Phạm vi công bố & Đối tượng tham gia *</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Phạm vi công bố & Đối tượng tham gia *</label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -1962,7 +1963,7 @@ export const OrganizerPortal: React.FC = () => {
                         <span className="text-base leading-none">🌐</span>
                         <div className="min-w-0">
                           <div className="text-xs font-bold leading-tight">Toàn phân hiệu</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">Công khai toàn trường, tất cả SV đều xem & đk được</div>
+                          <div className="text-xs text-slate-500 mt-0.5 leading-snug">Công khai toàn trường, tất cả SV đều xem & đk được</div>
                         </div>
                       </button>
                       <button
@@ -1977,7 +1978,7 @@ export const OrganizerPortal: React.FC = () => {
                         <span className="text-base leading-none">🔒</span>
                         <div className="min-w-0">
                           <div className="text-xs font-bold leading-tight">{entityUnitScope}</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">Chỉ {entityMemberSingle} chính thức {entityShortName} mới xem & đăng ký</div>
+                          <div className="text-xs text-slate-500 mt-0.5 leading-snug">Chỉ {entityMemberSingle} chính thức {entityShortName} mới xem & đăng ký</div>
                         </div>
                       </button>
                     </div>
@@ -1985,7 +1986,7 @@ export const OrganizerPortal: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Xác lập rổ tiêu chí rèn luyện</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Nhóm tiêu chí cộng điểm rèn luyện</label>
                       <select 
                         value={actCriteria} 
                         onChange={(e) => {
@@ -2005,7 +2006,7 @@ export const OrganizerPortal: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Điểm rèn luyện cộng tương ứng</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Điểm rèn luyện cộng tương ứng</label>
                       <input 
                         type="number"
                         required
@@ -2018,7 +2019,7 @@ export const OrganizerPortal: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Thời gian hành sự (Ngày Giờ)</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Thời gian tổ chức (Ngày & Giờ)</label>
                       <input 
                         type="text"
                         required
@@ -2029,7 +2030,7 @@ export const OrganizerPortal: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Địa điểm thực tế</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">Địa điểm thực tế</label>
                       <input 
                         type="text"
                         required
@@ -2043,8 +2044,8 @@ export const OrganizerPortal: React.FC = () => {
 
                   {/* Customizable Display Duration Expiry and Max Participants limit */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-3 bg-indigo-55 rounded-xl border border-indigo-150">
-                      <label className="block text-[11px] font-bold text-indigo-950 mb-1 flex items-center gap-1">
+                    <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200">
+                      <label className="block text-xs font-bold text-indigo-950 mb-1 flex items-center gap-1">
                         <Clock size={12} className="text-indigo-600" />
                         <span>Thời hạn hiển thị * (Ngày hết hạn)</span>
                       </label>
@@ -2055,13 +2056,13 @@ export const OrganizerPortal: React.FC = () => {
                         onChange={(e) => setActExpiryDate(e.target.value)}
                         className="w-full px-3 py-1.5 text-xs rounded-lg border border-indigo-200 bg-white"
                       />
-                      <span className="text-[9px] text-slate-400 mt-1 block leading-normal">
+                      <span className="text-xs text-slate-400 mt-1 block leading-normal">
                         Sau ngày này, hoạt động sẽ tự động ẩn khỏi cổng đăng ký sinh viên.
                       </span>
                     </div>
 
-                    <div className="p-3 bg-indigo-55 rounded-xl border border-indigo-150">
-                      <label className="block text-[11px] font-bold text-indigo-950 mb-1 flex items-center gap-1">
+                    <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200">
+                      <label className="block text-xs font-bold text-indigo-950 mb-1 flex items-center gap-1">
                         <Users size={12} className="text-indigo-600" />
                         <span>Giới hạn số lượng đăng ký (Tùy chọn)</span>
                       </label>
@@ -2073,14 +2074,14 @@ export const OrganizerPortal: React.FC = () => {
                         onChange={(e) => setActMaxParticipants(e.target.value)}
                         className="w-full px-3 py-1.5 text-xs rounded-lg border border-indigo-200 bg-white focus:outline-none"
                       />
-                      <span className="text-[9px] text-slate-400 mt-1 block leading-normal">
+                      <span className="text-xs text-slate-400 mt-1 block leading-normal">
                         Số lượng đăng ký tối đa (để trống nếu không giới hạn).
                       </span>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Sơ lược mô tả nội dung</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Sơ lược mô tả nội dung</label>
                     <textarea 
                       rows={2}
                       placeholder="Mô tả tóm tắt nội dung chính cần phổ biến..."
@@ -2091,7 +2092,7 @@ export const OrganizerPortal: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Ảnh Banner Marketing / Background (Tùy chọn)</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Ảnh Banner Marketing / Background (Tùy chọn)</label>
                     <input 
                       type="file" 
                       ref={actFileInputRef} 
@@ -2110,7 +2111,7 @@ export const OrganizerPortal: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => actFileInputRef.current?.click()}
-                        className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer flex items-center gap-1 transition-colors"
+                        className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-bold shrink-0 cursor-pointer flex items-center gap-1 transition-colors"
                         title="Tải ảnh trực tiếp từ máy tính/điện thoại"
                       >
                         <Upload size={12} />
@@ -2128,7 +2129,7 @@ export const OrganizerPortal: React.FC = () => {
                           const randomImage = mockImages[Math.floor(Math.random() * mockImages.length)];
                           setActImageUrl(randomImage);
                         }}
-                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border rounded-lg text-[10px] font-bold text-slate-650 shrink-0 cursor-pointer"
+                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border rounded-lg text-xs font-bold text-slate-600 shrink-0 cursor-pointer"
                       >
                         Chọn ảnh mẫu
                       </button>
@@ -2140,7 +2141,7 @@ export const OrganizerPortal: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setActImageUrl("")}
-                          className="absolute top-2 right-2 p-1 bg-black/60 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer"
+                          className="absolute top-2 right-2 p-1 bg-slate-950/60 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer"
                           title="Gỡ ảnh này"
                         >
                           <X size={12} />
@@ -2170,13 +2171,13 @@ export const OrganizerPortal: React.FC = () => {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <h5 className="font-extrabold text-slate-900">{item.title}</h5>
-                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                              <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${
                                 item.status === "COMPLETED" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
                               }`}>
                                 {item.status === "COMPLETED" ? "✓ Đã chốt sổ" : "Đang triển khai"}
                               </span>
                             </div>
-                            <p className="text-[10px] text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
+                            <p className="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
                               <span><Calendar size={10} className="inline mr-0.5" />{item.dateTime}</span>
                               <span>•</span>
                               <span><MapPin size={10} className="inline mr-0.5" />{item.location}</span>
@@ -2188,7 +2189,7 @@ export const OrganizerPortal: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openEditActivityModal(item)}
-                              className="p-1 px-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold rounded cursor-pointer transition-all flex items-center gap-1"
+                              className="p-1 px-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded cursor-pointer transition-all flex items-center gap-1"
                             >
                               <Edit3 size={11} />
                               <span>Sửa</span>
@@ -2196,7 +2197,7 @@ export const OrganizerPortal: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleDeleteActivity(item)}
-                              className="p-1 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold rounded cursor-pointer transition-all flex items-center gap-1"
+                              className="p-1 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded cursor-pointer transition-all flex items-center gap-1"
                             >
                               <Trash2 size={11} />
                               <span>Xóa</span>
@@ -2214,13 +2215,13 @@ export const OrganizerPortal: React.FC = () => {
             {activeSubTab === "TAO_THONGBAO" && (
               <div className="space-y-4 max-w-lg">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-850 uppercase mb-1">Tạo thông báo {entityShortName} mới phát sóng sinh viên</h3>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">Đăng tải các chỉ thị hành động hoặc hoạt động phong trào. Độc lập thời hạn tự động dọn dẹp hệ thống khi hết ngày hiển thị.</p>
+                  <h3 className="text-sm font-bold text-slate-800 uppercase mb-1">Tạo thông báo {entityShortName} gửi tới sinh viên</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">Đăng tải các chỉ thị hành động hoặc hoạt động phong trào. Độc lập thời hạn tự động dọn dẹp hệ thống khi hết ngày hiển thị.</p>
                 </div>
 
                 <form onSubmit={handleCreateAnnouncement} className="space-y-3.5 pt-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Tiêu đề thông cáo hoặc tin nhắn bảng tin</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Tiêu đề thông cáo hoặc tin nhắn bảng tin</label>
                     <input 
                       type="text"
                       required
@@ -2233,7 +2234,7 @@ export const OrganizerPortal: React.FC = () => {
 
                   {(isDoanOrHoi || effectiveOrgId === "DOANTN" || effectiveOrgId === "HOISV") && (
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1 font-sans">Đơn vị triển khai thông báo</label>
+                      <label className="block text-xs font-bold text-slate-600 mb-1 font-sans">Đơn vị triển khai thông báo</label>
                       <select 
                         value={annDeployUnit} 
                         onChange={(e) => setAnnDeployUnit(e.target.value)}
@@ -2247,7 +2248,7 @@ export const OrganizerPortal: React.FC = () => {
                   )}
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Phạm vi phát sóng thông báo *</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Phạm vi gửi thông báo *</label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -2261,7 +2262,7 @@ export const OrganizerPortal: React.FC = () => {
                         <span className="text-base leading-none">🌐</span>
                         <div className="min-w-0">
                           <div className="text-xs font-bold leading-tight">Toàn phân hiệu</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">Công khai trên bảng tin chung toàn trường</div>
+                          <div className="text-xs text-slate-500 mt-0.5 leading-snug">Công khai trên bảng tin chung toàn trường</div>
                         </div>
                       </button>
                       <button
@@ -2276,14 +2277,14 @@ export const OrganizerPortal: React.FC = () => {
                         <span className="text-base leading-none">🔒</span>
                         <div className="min-w-0">
                           <div className="text-xs font-bold leading-tight">{entityUnitScope}</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">Chỉ {entityMemberSingle} chính thức {entityShortName} mới xem được</div>
+                          <div className="text-xs text-slate-500 mt-0.5 leading-snug">Chỉ {entityMemberSingle} chính thức {entityShortName} mới xem được</div>
                         </div>
                       </button>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Nội dung văn bản thông báo chính thức</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Nội dung văn bản thông báo chính thức</label>
                     <textarea 
                       rows={4}
                       required
@@ -2295,7 +2296,7 @@ export const OrganizerPortal: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Ảnh Marketing / Bìa Thông Báo {entityShortName} (Tùy chọn)</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Ảnh Marketing / Bìa Thông Báo {entityShortName} (Tùy chọn)</label>
                     <input 
                       type="file" 
                       ref={annFileInputRef} 
@@ -2314,7 +2315,7 @@ export const OrganizerPortal: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => annFileInputRef.current?.click()}
-                        className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer flex items-center gap-1 transition-colors"
+                        className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-bold shrink-0 cursor-pointer flex items-center gap-1 transition-colors"
                         title="Tải ảnh trực tiếp từ máy tính/điện thoại"
                       >
                         <Upload size={12} />
@@ -2332,7 +2333,7 @@ export const OrganizerPortal: React.FC = () => {
                           const randomImage = mockImages[Math.floor(Math.random() * mockImages.length)];
                           setAnnImageUrl(randomImage);
                         }}
-                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border rounded-lg text-[10px] font-bold text-slate-650 shrink-0 cursor-pointer"
+                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 border rounded-lg text-xs font-bold text-slate-600 shrink-0 cursor-pointer"
                       >
                         Chọn ảnh mẫu
                       </button>
@@ -2344,7 +2345,7 @@ export const OrganizerPortal: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setAnnImageUrl("")}
-                          className="absolute top-2 right-2 p-1 bg-black/60 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer"
+                          className="absolute top-2 right-2 p-1 bg-slate-950/60 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer"
                           title="Gỡ ảnh này"
                         >
                           <X size={12} />
@@ -2355,9 +2356,9 @@ export const OrganizerPortal: React.FC = () => {
 
                   {/* Customizable display duration date */}
                   <div className="p-3 bg-purple-50/40 rounded-xl border border-purple-100">
-                    <label className="block text-[11px] font-bold text-purple-950 mb-1 flex items-center gap-1">
+                    <label className="block text-xs font-bold text-purple-950 mb-1 flex items-center gap-1">
                       <Clock size={12} className="text-purple-600" />
-                      <span>Ngày hết hạn phát sóng để tự động gỡ thông báo *</span>
+                      <span>Ngày hết hạn hiển thị thông báo *</span>
                     </label>
                     <input 
                       type="date"
@@ -2366,7 +2367,7 @@ export const OrganizerPortal: React.FC = () => {
                       onChange={(e) => setAnnExpiryDate(e.target.value)}
                       className="w-full px-3 py-1.5 text-xs rounded-lg border border-purple-200"
                     />
-                    <span className="text-[9px] text-slate-400 mt-1 block">
+                    <span className="text-xs text-slate-400 mt-1 block">
                       Khi quá ngày hết hạn thiết lập, bản tin thông báo này sẽ auto ẩn khỏi bảng cổng tin tức chi tiết của Sinh viên.
                     </span>
                   </div>
@@ -2376,7 +2377,7 @@ export const OrganizerPortal: React.FC = () => {
                     className={`px-4 py-2 hover:cursor-pointer text-white font-black text-xs rounded-xl flex items-center gap-1 shadow-sm ${themeBgActive}`}
                   >
                     <Megaphone size={14} />
-                    <span>Đăng bảng phát sóng tin</span>
+                    <span>Đăng thông báo</span>
                   </button>
                 </form>
 
@@ -2389,8 +2390,8 @@ export const OrganizerPortal: React.FC = () => {
                         <div key={item.id} className="p-3 bg-slate-50 rounded-xl border flex justify-between items-start text-xs gap-2">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                              <span className="text-[9px] font-mono text-slate-450">Hiệu lực đến: {item.expiryDate}</span>
-                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md ${
+                              <span className="text-xs font-mono text-slate-500">Hiệu lực đến: {item.expiryDate}</span>
+                              <span className={`text-xs font-bold px-1.5 py-0.5 rounded-md ${
                                 item.scope === "PUBLIC"
                                   ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
                                   : "bg-purple-50 text-purple-700 border border-purple-200"
@@ -2399,28 +2400,28 @@ export const OrganizerPortal: React.FC = () => {
                               </span>
                             </div>
                             <h5 className="font-extrabold text-slate-900 mt-0.5">{item.title}</h5>
-                            <p className="text-[10px] text-slate-500 mt-1 font-sans line-clamp-2">{item.content}</p>
+                            <p className="text-xs text-slate-500 mt-1 font-sans line-clamp-2">{item.content}</p>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <button 
                               type="button"
                               onClick={() => openEditAnnouncementModal(item)}
-                              className="p-1 px-2.5 text-indigo-600 hover:bg-indigo-50 border border-transparent hover:border-indigo-100 text-[9px] font-bold rounded cursor-pointer transition-all flex items-center gap-1"
+                              className="p-1 px-2.5 text-indigo-600 hover:bg-indigo-50 border border-transparent hover:border-indigo-100 text-xs font-bold rounded cursor-pointer transition-all flex items-center gap-1"
                             >
                               <Edit3 size={11} />
                               <span>Sửa</span>
                             </button>
                             <button 
                               type="button"
-                              onClick={() => {
-                                if (window.confirm(`Bạn có chắc chắn muốn xóa gỡ thông báo: "${item.title}"?`)) {
+                              onClick={async () => {
+                                if ((await requestConfirm(`Bạn có chắc chắn muốn xóa thông báo: "${item.title}"?`))) {
                                   deleteAnnouncement(item.id);
                                 }
                               }}
-                              className="p-1 px-2.5 text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 text-[9px] font-bold rounded cursor-pointer transition-all flex items-center gap-1"
+                              className="p-1 px-2.5 text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 text-xs font-bold rounded cursor-pointer transition-all flex items-center gap-1"
                             >
                               <Trash2 size={11} />
-                              <span>Xóa gỡ</span>
+                              <span>Xóa</span>
                             </button>
                           </div>
                         </div>
@@ -2440,31 +2441,31 @@ export const OrganizerPortal: React.FC = () => {
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Sổ quản lý sự kiện & Điểm danh trực tiếp</h3>
-                    <p className="text-[10px] text-slate-400">Lọc sự kiện theo Tuần/Tháng/Kỳ ngoại khóa và tích hợp điểm danh có mặt</p>
+                    <p className="text-xs text-slate-400">Lọc sự kiện theo Tuần/Tháng/Kỳ ngoại khóa và tích hợp điểm danh có mặt</p>
                   </div>
 
                   <div className="flex bg-slate-100 p-1 rounded-xl">
                     <button 
                       onClick={() => setActivityTimeFilter("ALL")}
-                      className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all ${activityTimeFilter === "ALL" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-500 hover:bg-slate-50"}`}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${activityTimeFilter === "ALL" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-500 hover:bg-slate-50"}`}
                     >
                       Tất cả ({orgActivities.length})
                     </button>
                     <button 
                       onClick={() => setActivityTimeFilter("WEEK")}
-                      className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all ${activityTimeFilter === "WEEK" ? "bg-white text-rose-700 shadow-xs" : "text-slate-500 hover:bg-slate-50"}`}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${activityTimeFilter === "WEEK" ? "bg-white text-rose-700 shadow-xs" : "text-slate-500 hover:bg-slate-50"}`}
                     >
                       Bản Tuần
                     </button>
                     <button 
                       onClick={() => setActivityTimeFilter("MONTH")}
-                      className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all ${activityTimeFilter === "MONTH" ? "bg-white text-sky-700 shadow-xs" : "text-slate-500 hover:bg-slate-50"}`}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${activityTimeFilter === "MONTH" ? "bg-white text-sky-700 shadow-xs" : "text-slate-500 hover:bg-slate-50"}`}
                     >
                       Bản Tháng
                     </button>
                     <button 
                       onClick={() => setActivityTimeFilter("TERM")}
-                      className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all ${activityTimeFilter === "TERM" ? "bg-white text-purple-700 shadow-xs" : "text-slate-500 hover:bg-slate-50"}`}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${activityTimeFilter === "TERM" ? "bg-white text-purple-700 shadow-xs" : "text-slate-500 hover:bg-slate-50"}`}
                     >
                       Bản Kỳ
                     </button>
@@ -2474,11 +2475,11 @@ export const OrganizerPortal: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
                   
                   {/* Left: Activities Filtered list */}
-                  <div className="md:col-span-4 bg-slate-50/40 p-3 rounded-2xl border border-slate-150 space-y-2">
-                    <span className="text-[9px] font-extrabold tracking-wider text-slate-400 uppercase ml-1 block">Lĩnh chọn sự vụ</span>
+                  <div className="md:col-span-4 bg-slate-50/40 p-3 rounded-2xl border border-slate-200 space-y-2">
+                    <span className="text-xs font-extrabold tracking-wider text-slate-400 uppercase ml-1 block">Chọn hoạt động điểm danh</span>
                     
                     {filteredActivities.length === 0 ? (
-                      <div className="p-6 text-center text-slate-400 text-[10px]">
+                      <div className="p-6 text-center text-slate-400 text-xs">
                         Không có hoạt động nào khớp mốc này.
                       </div>
                     ) : (
@@ -2487,17 +2488,17 @@ export const OrganizerPortal: React.FC = () => {
                           <div 
                             key={act.id}
                             onClick={() => setSelectedActId(act.id)}
-                            className={`p-2.5 rounded-xl border transition-all cursor-pointer text-xs ${selectedActId === act.id ? themeBgBadge + " border-l-4 border-l-indigo-600 font-extrabold" : "bg-white hover:bg-slate-50 text-slate-700 hover:border-slate-350"}`}
+                            className={`p-2.5 rounded-xl border transition-all cursor-pointer text-xs ${selectedActId === act.id ? themeBgBadge + " border-l-4 border-l-indigo-600 font-extrabold" : "bg-white hover:bg-slate-50 text-slate-700 hover:border-slate-300"}`}
                           >
                             <h5 className="font-bold line-clamp-1">{act.title}</h5>
-                            <p className="text-[9px] text-slate-450 mt-1 flex items-center gap-1">
+                            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
                               <Calendar size={10} /> {act.dateTime}
                             </p>
                             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                              <span className={`text-[8.5px] font-sans inline-block font-bold ${act.status === "COMPLETED" ? "text-emerald-600" : "text-amber-600 animate-pulse"}`}>
-                                {act.status === "COMPLETED" ? "✓ ĐÃ CHỐT SỔ" : "⏳ THEO DÕI NỔP"}
+                              <span className={`text-xs font-sans inline-block font-bold ${act.status === "COMPLETED" ? "text-emerald-600" : "text-amber-600 animate-pulse"}`}>
+                                {act.status === "COMPLETED" ? "✓ ĐÃ CHỐT SỔ" : "⏳ ĐANG ĐIỂM DANH"}
                               </span>
-                              <span className={`text-[8.5px] font-bold px-1 py-0.2 rounded ${
+                              <span className={`text-xs font-bold px-1 py-0.2 rounded ${
                                 act.scope === "PUBLIC"
                                   ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
                                   : "bg-purple-50 text-purple-700 border border-purple-200"
@@ -2512,21 +2513,21 @@ export const OrganizerPortal: React.FC = () => {
                   </div>
 
                   {/* Right: Active attendance work area (Sự vụ chi phối & Checklist) */}
-                  <div className="md:col-span-8 bg-white border border-slate-150 p-4 rounded-2xl space-y-4">
+                  <div className="md:col-span-8 bg-white border border-slate-200 p-4 rounded-2xl space-y-4">
                     {selectedAct ? (
                       <div className="space-y-4">
                         <div className="border-b border-slate-100 pb-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
                               <h4 className="text-xs font-black text-slate-900 leading-tight">{selectedAct.title}</h4>
-                              <span className={`text-[9px] font-black px-2 py-0.5 rounded-md ${
+                              <span className={`text-xs font-black px-2 py-0.5 rounded-md ${
                                 selectedAct.status === "COMPLETED" 
                                   ? "bg-emerald-50 text-emerald-700 border border-emerald-200" 
                                   : "bg-amber-50 text-amber-700 border border-amber-200"
                               }`}>
                                 {selectedAct.status === "COMPLETED" ? "✓ ĐÃ CHỐT SỔ NỘI BỘ" : "⏳ ĐANG THEO DÕI ĐIỂM DANH"}
                               </span>
-                              <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md ${
+                              <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${
                                 selectedAct.scope === "PUBLIC"
                                   ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
                                   : "bg-purple-50 text-purple-700 border border-purple-200"
@@ -2534,10 +2535,10 @@ export const OrganizerPortal: React.FC = () => {
                                 {selectedAct.scope === "PUBLIC" ? "🌐 Toàn phân hiệu" : `🔒 ${entityUnitScope}`}
                               </span>
                             </div>
-                            <div className="flex gap-3 text-[10px] text-slate-500 mt-1 flex-wrap">
+                            <div className="flex gap-3 text-xs text-slate-500 mt-1 flex-wrap">
                               <span>Chuẩn mốc: <strong className="text-emerald-600">+{realActPoints}đ</strong></span>
-                              <span>Địa điểm: <strong className="text-slate-850 font-bold">{selectedAct.location}</strong></span>
-                              <span>Đăng ký: <strong className="text-indigo-650 font-bold">{currentAttendance.length} / {selectedAct.maxParticipants || "Vô hạn"}</strong> sinh viên</span>
+                              <span>Địa điểm: <strong className="text-slate-800 font-bold">{selectedAct.location}</strong></span>
+                              <span>Đăng ký: <strong className="text-indigo-600 font-bold">{currentAttendance.length} / {selectedAct.maxParticipants || "Vô hạn"}</strong> sinh viên</span>
                               <span>Có mặt: <strong className="text-emerald-600 font-bold font-mono">{currentAttendance.filter(a => a.attended).length}</strong> sinh viên</span>
                               {selectedAct.completedAt && (
                                 <span>Chốt ngày: <strong className="text-slate-700 font-mono">{new Date(selectedAct.completedAt).toLocaleDateString("vi-VN")}</strong></span>
@@ -2579,14 +2580,14 @@ export const OrganizerPortal: React.FC = () => {
                         {selectedAct.status !== "COMPLETED" && (
                           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-3 shadow-2xs">
                             <div>
-                              <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 block">Duyệt nạp danh sách điểm danh</span>
-                              <p className="text-[10px] text-slate-500 mt-0.5">Sử dụng tính năng nạp nhanh toàn bộ {entityMemberSingle} từ {entityShortName} hoặc bổ sung lẻ tẻ từng trường hợp quên đăng ký.</p>
+                              <span className="text-xs font-black uppercase tracking-wider text-indigo-600 block">Duyệt nạp danh sách điểm danh</span>
+                              <p className="text-xs text-slate-500 mt-0.5">Sử dụng tính năng nạp nhanh toàn bộ {entityMemberSingle} từ {entityShortName} hoặc bổ sung lẻ tẻ từng trường hợp quên đăng ký.</p>
                             </div>
 
                             <div className="flex flex-col sm:flex-row gap-2 justify-between items-stretch sm:items-center pt-1 border-t border-slate-100">
                               <button
                                 onClick={handleImportClubMembersToAttendance}
-                                className={`px-3 py-1.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-[11px] font-black rounded-lg cursor-pointer transition-colors flex items-center justify-center gap-1 shadow-sm shrink-0`}
+                                className={`px-3 py-1.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-xs font-black rounded-lg cursor-pointer transition-colors flex items-center justify-center gap-1 shadow-sm shrink-0`}
                                 title={`Lấy tất cả ${entityMemberSingle} của ${entityShortName} sang danh sách để điểm danh`}
                               >
                                 <Users size={12} />
@@ -2617,7 +2618,7 @@ export const OrganizerPortal: React.FC = () => {
 
                         {/* Attendance list checklist checkboxes */}
                         <div className="space-y-2">
-                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-150">
+                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                             <div className="flex items-center gap-2">
                               {selectedAct.status !== "COMPLETED" && currentAttendance.length > 0 && (
                                 <input 
@@ -2633,7 +2634,7 @@ export const OrganizerPortal: React.FC = () => {
                                   className="h-3.5 w-3.5 rounded border-slate-300 accent-indigo-600 cursor-pointer"
                                 />
                               )}
-                              <span className="text-[10px] text-slate-600 font-bold uppercase tracking-wider font-sans">
+                              <span className="text-xs text-slate-600 font-bold uppercase tracking-wider font-sans">
                                 Chọn nhiều ({selectedAttIds.length}/{currentAttendance.length} sinh viên)
                               </span>
                             </div>
@@ -2647,7 +2648,7 @@ export const OrganizerPortal: React.FC = () => {
                                   });
                                   setSelectedAttIds([]);
                                 }}
-                                className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-black rounded-lg cursor-pointer flex items-center gap-1 shadow-sm transition-all animate-pulse"
+                                className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-lg cursor-pointer flex items-center gap-1 shadow-sm transition-all animate-pulse"
                               >
                                 <CheckCircle2 size={11} />
                                 <span>Điểm danh có mặt hàng loạt ({selectedAttIds.length})</span>
@@ -2660,7 +2661,7 @@ export const OrganizerPortal: React.FC = () => {
                               Chưa có sinh viên nào đăng ký mốc hoạt động này. Hãy nạp nhanh bằng khu chọn lọc phía trên.
                             </div>
                           ) : (
-                            <div className="border border-slate-150 rounded-xl overflow-hidden divide-y divide-slate-100 max-h-52 overflow-y-auto bg-white">
+                            <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 max-h-52 overflow-y-auto bg-white">
                               {currentAttendance.map(att => {
                                 const sObj = students.find(s => s.id === att.studentId);
                                 return (
@@ -2678,7 +2679,7 @@ export const OrganizerPortal: React.FC = () => {
                                               setSelectedAttIds(selectedAttIds.filter(id => id !== att.id));
                                             }
                                           }}
-                                          className="h-3.5 w-3.5 rounded border-slate-350 accent-indigo-600 cursor-pointer shrink-0"
+                                          className="h-3.5 w-3.5 rounded border-slate-300 accent-indigo-600 cursor-pointer shrink-0"
                                         />
                                       )}
 
@@ -2692,7 +2693,7 @@ export const OrganizerPortal: React.FC = () => {
                                             referrerPolicy="no-referrer"
                                           />
                                         ) : (
-                                          <div className="bg-gradient-to-br from-indigo-100 to-indigo-50 text-indigo-700 h-full w-full flex items-center justify-center font-extrabold text-[10px] font-mono">
+                                          <div className="bg-gradient-to-br from-indigo-100 to-indigo-50 text-indigo-700 h-full w-full flex items-center justify-center font-extrabold text-xs font-mono">
                                             {(att.studentName || "SV").slice(0, 2)}
                                           </div>
                                         )}
@@ -2700,17 +2701,17 @@ export const OrganizerPortal: React.FC = () => {
 
                                       <div className="truncate min-w-0">
                                         <h5 className="font-extrabold text-slate-800 truncate">{att.studentName}</h5>
-                                        <p className="text-[9px] text-slate-400 font-mono truncate">{att.studentId} • Lớp: {att.classId}</p>
+                                        <p className="text-xs text-slate-400 font-mono truncate">{att.studentId} • Lớp: {att.classId}</p>
                                       </div>
                                     </div>
 
                                     <div className="flex items-center gap-3 shrink-0">
                                       <div className="flex items-center gap-1">
-                                        <span className="text-[9px] text-slate-450 leading-none">Vị trí:</span>
+                                        <span className="text-xs text-slate-500 leading-none">Vị trí:</span>
                                         <select 
                                           value={att.role}
                                           onChange={(e) => updateAttendance(att.id, att.attended, e.target.value as any)}
-                                          className="text-[10px] py-0.5 border border-slate-200 rounded text-slate-850 bg-slate-50"
+                                          className="text-xs py-0.5 border border-slate-200 rounded text-slate-800 bg-slate-50"
                                           disabled={selectedAct.status === "COMPLETED"}
                                         >
                                           <option value="MEM">Thành viên</option>
@@ -2726,9 +2727,9 @@ export const OrganizerPortal: React.FC = () => {
                                           checked={att.attended}
                                           onChange={(e) => updateAttendance(att.id, e.target.checked)}
                                           disabled={selectedAct.status === "COMPLETED"}
-                                          className="h-3.5 w-3.5 rounded border-slate-350 cursor-pointer"
+                                          className="h-3.5 w-3.5 rounded border-slate-300 cursor-pointer"
                                         />
-                                        <span className="text-[9px] font-black text-slate-600 leading-none">{att.attended ? "MẶT" : "VẮNG"}</span>
+                                        <span className="text-xs font-black text-slate-600 leading-none">{att.attended ? "CÓ MẶT" : "VẮNG"}</span>
                                       </div>
                                     </div>
                                   </div>
@@ -2741,7 +2742,7 @@ export const OrganizerPortal: React.FC = () => {
                         {/* Final check-out actions to lock list and export for internal evaluation */}
                         {selectedAct.status !== "COMPLETED" ? (
                           <div className="pt-3 border-t flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                            <span className="text-[11px] text-slate-500">
+                            <span className="text-xs text-slate-500">
                               Lưu ý: Bấm Chốt sổ để khóa danh sách điểm danh và lưu trữ hồ sơ phục vụ đánh giá nội bộ {entityShortName}.
                             </span>
                             <div className="flex gap-2 w-full sm:w-auto">
@@ -2755,8 +2756,8 @@ export const OrganizerPortal: React.FC = () => {
                               </button>
                               <button 
                                 type="button"
-                                onClick={() => {
-                                  if (confirm(`Bạn có chắc chắn muốn CHỐT SỔ ĐIỂM DANH sự kiện "${selectedAct.title}"? Sau khi chốt, danh sách được khóa và làm căn cứ xét đánh giá nội bộ ${entityShortName}.`)) {
+                                onClick={async () => {
+                                  if ((await requestConfirm(`Bạn có chắc chắn muốn CHỐT SỔ ĐIỂM DANH sự kiện "${selectedAct.title}"? Sau khi chốt, danh sách được khóa và làm căn cứ xét đánh giá nội bộ ${entityShortName}.`))) {
                                     updateActivityStatus(selectedAct.id, "COMPLETED");
                                   }
                                 }}
@@ -2768,13 +2769,13 @@ export const OrganizerPortal: React.FC = () => {
                             </div>
                           </div>
                         ) : (
-                          <div className="pt-3 border-t flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 bg-emerald-50/50 p-3 rounded-xl border border-emerald-150">
+                          <div className="pt-3 border-t flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 bg-emerald-50/50 p-3 rounded-xl border border-emerald-200">
                             <div>
                               <span className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
                                 <CheckCircle2 size={15} className="text-emerald-600" />
                                 <span>Đã chốt sổ điểm danh sự kiện</span>
                               </span>
-                              <p className="text-[10px] text-slate-500 mt-0.5">
+                              <p className="text-xs text-slate-500 mt-0.5">
                                 Ghi nhận có mặt: <strong className="text-emerald-700 font-bold font-mono">{currentAttendance.filter(a => a.attended).length}</strong>/{currentAttendance.length} sinh viên • Lưu trữ làm căn cứ xét duyệt & khen thưởng nội bộ {entityShortName}
                               </p>
                             </div>
@@ -2804,7 +2805,7 @@ export const OrganizerPortal: React.FC = () => {
           </div>
 
           <div className="bg-slate-50 p-4 border-t border-slate-100 shrink-0 text-center rounded-b-xl mt-6">
-            <span className="text-[9px] text-slate-400 font-mono">
+            <span className="text-xs text-slate-400 font-mono">
               PHÂN HỆ QUẢN LÝ {isDoan ? "ĐOÀN THANH NIÊN" : isHoi ? "HỘI SINH VIÊN" : "CLB SINH VIÊN"} UNIHUB © 2026 • Độc quyền tự động hóa dữ liệu đầu cuối
             </span>
           </div>
@@ -2836,20 +2837,20 @@ export const OrganizerPortal: React.FC = () => {
           onApprove={(note) => {
             approveMemberRequest(selectedAppMember.id, note);
             setSelectedAppMember(null);
-            alert(`Đã duyệt kết nạp thành viên "${selectedAppMember.studentName || selectedAppMember.studentId}" thành công!`);
+            notifyToast(`Đã duyệt kết nạp thành viên "${selectedAppMember.studentName || selectedAppMember.studentId}" thành công!`);
           }}
           onReject={(reason) => {
             rejectMemberRequest(selectedAppMember.id, reason);
             setSelectedAppMember(null);
-            alert(`Đã từ chối đơn xin gia nhập kèm lý do phản hồi!`);
+            notifyToast(`Đã từ chối đơn xin gia nhập kèm lý do phản hồi!`);
           }}
         />
       )}
 
       {/* QUICK REJECT PROMPT MODAL */}
       {rejectPromptMember && (
-        <div className="fixed inset-0 z-60 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-150 space-y-4 animate-scale-up">
+        <div className="fixed inset-0 z-[60] bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-4 animate-scale-up">
             <div className="flex items-center gap-2 text-rose-600 font-extrabold text-sm">
               <AlertCircle size={18} />
               <span>Từ chối đơn xin gia nhập {entityShortName}</span>
@@ -2858,7 +2859,7 @@ export const OrganizerPortal: React.FC = () => {
               Bạn đang từ chối hồ sơ đăng ký của sinh viên <strong>{rejectPromptMember.studentName || rejectPromptMember.studentId}</strong> ({rejectPromptMember.classId}). Vui lòng nhập lý do để hệ thống gửi phản hồi minh bạch:
             </p>
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-slate-700 mb-1">
                 Lý do không duyệt <span className="text-rose-500">*</span>
               </label>
               <textarea
@@ -2882,12 +2883,12 @@ export const OrganizerPortal: React.FC = () => {
                 type="button"
                 onClick={() => {
                   if (!rejectReasonInput.trim()) {
-                    alert("Vui lòng nhập lý do từ chối!");
+                    notifyToast("Vui lòng nhập lý do từ chối!");
                     return;
                   }
                   rejectMemberRequest(rejectPromptMember.id, rejectReasonInput.trim());
                   setRejectPromptMember(null);
-                  alert("Đã từ chối đơn gia nhập và gửi phản hồi tới sinh viên.");
+                  notifyToast("Đã từ chối đơn gia nhập và gửi phản hồi tới sinh viên.");
                 }}
                 className="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-xl shadow-xs cursor-pointer active:scale-95 transition-all"
               >
@@ -2900,8 +2901,8 @@ export const OrganizerPortal: React.FC = () => {
 
       {/* RECRUITMENT SETTINGS MODAL */}
       {showRecruitmentModal && (
-        <div className="fixed inset-0 z-60 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-150 overflow-hidden animate-scale-up flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-[60] bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-scale-up flex flex-col max-h-[90vh]">
             <div className="bg-gradient-to-r from-indigo-900 to-slate-900 text-white px-6 py-4 flex justify-between items-center shrink-0">
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-amber-300" />
@@ -2921,7 +2922,7 @@ export const OrganizerPortal: React.FC = () => {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!recruitmentTitleInput.trim()) {
-                  alert("Vui lòng nhập tiêu đề bài đăng tuyển!");
+                  notifyToast("Vui lòng nhập tiêu đề bài đăng tuyển!");
                   return;
                 }
                 toggleClubRecruitment(org.id, true, {
@@ -2930,7 +2931,7 @@ export const OrganizerPortal: React.FC = () => {
                   deadline: recruitmentDeadlineInput
                 });
                 setShowRecruitmentModal(false);
-                alert(`Đã mở cổng tuyển thành viên cho "${org.name}" và phát động bài đăng lên Bảng tin toàn trường!`);
+                notifyToast(`Đã mở cổng tuyển thành viên cho "${org.name}" và phát động bài đăng lên Bảng tin toàn trường!`);
               }}
               className="p-6 overflow-y-auto space-y-4 text-xs"
             >
@@ -2944,7 +2945,7 @@ export const OrganizerPortal: React.FC = () => {
                   value={recruitmentTitleInput}
                   onChange={e => setRecruitmentTitleInput(e.target.value)}
                   placeholder={`[TUYỂN THÀNH VIÊN] ${org.name} mở đợt tuyển thành viên mới`}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white font-medium focus:border-indigo-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
@@ -2956,7 +2957,7 @@ export const OrganizerPortal: React.FC = () => {
                   type="date"
                   value={recruitmentDeadlineInput}
                   onChange={e => setRecruitmentDeadlineInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white font-mono focus:border-indigo-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
@@ -2969,7 +2970,7 @@ export const OrganizerPortal: React.FC = () => {
                   value={recruitmentContentInput}
                   onChange={e => setRecruitmentContentInput(e.target.value)}
                   placeholder={`Giới thiệu về ${entityShortName}, mục tiêu đợt tuyển, các quyền lợi khi tham gia, tiêu chí tuyển chọn...`}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white leading-relaxed focus:border-indigo-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white leading-relaxed focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
@@ -3009,7 +3010,7 @@ export const OrganizerPortal: React.FC = () => {
       {/* MEMBER DETAILS EDIT MODAL */}
       {isEditingMember && selectedMember && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-white rounded-2xl border border-slate-150 shadow-2xl max-w-lg w-full overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
             <div className="flex justify-between items-center bg-indigo-50/50 px-6 py-4 border-b border-indigo-100">
               <h3 className="text-xs font-black text-indigo-950 flex items-center gap-2">
                 <User size={15} />
@@ -3017,7 +3018,7 @@ export const OrganizerPortal: React.FC = () => {
               </h3>
               <button 
                 onClick={() => { setIsEditingMember(false); setSelectedMember(null); }} 
-                className="text-slate-400 hover:text-slate-650 cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X size={16} />
               </button>
@@ -3026,7 +3027,7 @@ export const OrganizerPortal: React.FC = () => {
             <form onSubmit={handleSaveEditMember} className="p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Mã sinh viên</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Mã sinh viên</label>
                   <input 
                     type="text" 
                     disabled 
@@ -3035,7 +3036,7 @@ export const OrganizerPortal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Lớp sinh hoạt</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Lớp sinh hoạt</label>
                   <input 
                     type="text" 
                     disabled 
@@ -3047,7 +3048,7 @@ export const OrganizerPortal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Giới tính</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Giới tính</label>
                   <select 
                     value={editGender}
                     onChange={(e) => setEditGender(e.target.value)}
@@ -3058,7 +3059,7 @@ export const OrganizerPortal: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Ngày sinh</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Ngày sinh</label>
                   <input 
                     type="text" 
                     placeholder="YYYY-MM-DD"
@@ -3068,7 +3069,7 @@ export const OrganizerPortal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Dân tộc</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Dân tộc</label>
                   <input 
                     type="text" 
                     value={editEthnicity} 
@@ -3080,7 +3081,7 @@ export const OrganizerPortal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Số điện thoại</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Số điện thoại</label>
                   <input 
                     type="text" 
                     value={editPhone} 
@@ -3089,7 +3090,7 @@ export const OrganizerPortal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Địa chỉ Email</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Địa chỉ Email</label>
                   <input 
                     type="email" 
                     value={editEmail} 
@@ -3101,7 +3102,7 @@ export const OrganizerPortal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Chuyên ngành</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Chuyên ngành</label>
                   <input 
                     type="text" 
                     value={editMajor} 
@@ -3110,7 +3111,7 @@ export const OrganizerPortal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Chức vị nhiệm kỳ</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Chức vị nhiệm kỳ</label>
                   <select 
                     value={editRole}
                     onChange={(e) => setEditRole(e.target.value as any)}
@@ -3125,7 +3126,7 @@ export const OrganizerPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Tệp đính kèm thành viên (Đơn xin học, CV, Hồ sơ năng lực)</label>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Tệp đính kèm thành viên (Đơn xin học, CV, Hồ sơ năng lực)</label>
                 <input 
                   type="text" 
                   value={editAttachment} 
@@ -3138,7 +3139,7 @@ export const OrganizerPortal: React.FC = () => {
                 <button 
                   type="button"
                   onClick={() => { setIsEditingMember(false); setSelectedMember(null); }}
-                  className="px-4 py-2 border border-slate-250 text-slate-500 rounded-xl font-bold text-xs cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 text-slate-500 rounded-xl font-bold text-xs cursor-pointer"
                 >
                   Hủy bỏ
                 </button>
@@ -3165,7 +3166,7 @@ export const OrganizerPortal: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-800">Chỉnh sửa sự kiện / hoạt động</h3>
-                  <p className="text-[10px] text-slate-400">Cập nhật thông tin chi tiết sự kiện cho {entityShortName} và Sinh viên</p>
+                  <p className="text-xs text-slate-400">Cập nhật thông tin chi tiết sự kiện cho {entityShortName} và Sinh viên</p>
                 </div>
               </div>
               <button 
@@ -3179,7 +3180,7 @@ export const OrganizerPortal: React.FC = () => {
 
             <form onSubmit={handleSaveEditActivity} className="p-4 sm:p-5 space-y-4">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Tên sự kiện / hoạt động *</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Tên sự kiện / hoạt động *</label>
                 <input 
                   type="text" 
                   required
@@ -3190,7 +3191,7 @@ export const OrganizerPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Phạm vi công bố & Đối tượng tham gia *</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Phạm vi công bố & Đối tượng tham gia *</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -3204,7 +3205,7 @@ export const OrganizerPortal: React.FC = () => {
                     <span className="text-base leading-none">🌐</span>
                     <div className="min-w-0">
                       <div className="text-xs leading-tight">Toàn phân hiệu</div>
-                      <div className="text-[10px] text-slate-500 font-normal mt-0.5 leading-snug">Tất cả sinh viên xem & đk được</div>
+                      <div className="text-xs text-slate-500 font-normal mt-0.5 leading-snug">Tất cả sinh viên xem & đk được</div>
                     </div>
                   </button>
                   <button
@@ -3219,7 +3220,7 @@ export const OrganizerPortal: React.FC = () => {
                     <span className="text-base leading-none">🔒</span>
                     <div className="min-w-0">
                       <div className="text-xs leading-tight">{entityUnitScope}</div>
-                      <div className="text-[10px] text-slate-500 font-normal mt-0.5 leading-snug">Chỉ {entityMemberSingle} chính thức {entityShortName}</div>
+                      <div className="text-xs text-slate-500 font-normal mt-0.5 leading-snug">Chỉ {entityMemberSingle} chính thức {entityShortName}</div>
                     </div>
                   </button>
                 </div>
@@ -3227,7 +3228,7 @@ export const OrganizerPortal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Mục tiêu chí rèn luyện</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Mục tiêu chí rèn luyện</label>
                   <select 
                     value={editActCriteriaId}
                     onChange={(e) => {
@@ -3247,7 +3248,7 @@ export const OrganizerPortal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Điểm cộng rèn luyện</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Điểm cộng rèn luyện</label>
                   <input 
                     type="number" 
                     required
@@ -3262,7 +3263,7 @@ export const OrganizerPortal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Thời gian tổ chức *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Thời gian tổ chức *</label>
                   <input 
                     type="text" 
                     required
@@ -3274,7 +3275,7 @@ export const OrganizerPortal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Địa điểm *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Địa điểm *</label>
                   <input 
                     type="text" 
                     required
@@ -3287,7 +3288,7 @@ export const OrganizerPortal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
                     <Clock size={12} className="text-slate-400" />
                     <span>Thời hạn hiển thị (Tự động ẩn)</span>
                   </label>
@@ -3300,7 +3301,7 @@ export const OrganizerPortal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
                     <Users size={12} className="text-slate-400" />
                     <span>Giới hạn số lượng tham gia</span>
                   </label>
@@ -3316,7 +3317,7 @@ export const OrganizerPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Mô tả sự kiện</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Mô tả sự kiện</label>
                 <textarea 
                   rows={3}
                   value={editActDesc} 
@@ -3326,7 +3327,7 @@ export const OrganizerPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Ảnh Marketing / Bìa sự kiện</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Ảnh Marketing / Bìa sự kiện</label>
                 <input 
                   type="file" 
                   ref={editActFileInputRef} 
@@ -3357,7 +3358,7 @@ export const OrganizerPortal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setEditActImageUrl("")}
-                      className="absolute top-2 right-2 p-1 bg-black/60 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer"
+                      className="absolute top-2 right-2 p-1 bg-slate-950/60 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer"
                     >
                       <X size={12} />
                     </button>
@@ -3411,7 +3412,7 @@ export const OrganizerPortal: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-800">Chỉnh sửa thông báo</h3>
-                  <p className="text-[10px] text-slate-400">Cập nhật nội dung bản tin phát sóng cho Sinh viên</p>
+                  <p className="text-xs text-slate-400">Cập nhật nội dung thông báo gửi tới sinh viên</p>
                 </div>
               </div>
               <button 
@@ -3425,7 +3426,7 @@ export const OrganizerPortal: React.FC = () => {
 
             <form onSubmit={handleSaveEditAnnouncement} className="p-4 sm:p-5 space-y-4">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Tiêu đề thông báo *</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Tiêu đề thông báo *</label>
                 <input 
                   type="text" 
                   required
@@ -3436,7 +3437,7 @@ export const OrganizerPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Phạm vi phát sóng thông báo *</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Phạm vi gửi thông báo *</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -3450,7 +3451,7 @@ export const OrganizerPortal: React.FC = () => {
                     <span className="text-base leading-none">🌐</span>
                     <div className="min-w-0">
                       <div className="text-xs leading-tight">Toàn phân hiệu</div>
-                      <div className="text-[10px] text-slate-500 font-normal mt-0.5 leading-snug">Công khai bảng tin toàn trường</div>
+                      <div className="text-xs text-slate-500 font-normal mt-0.5 leading-snug">Công khai bảng tin toàn trường</div>
                     </div>
                   </button>
                   <button
@@ -3465,14 +3466,14 @@ export const OrganizerPortal: React.FC = () => {
                     <span className="text-base leading-none">🔒</span>
                     <div className="min-w-0">
                       <div className="text-xs leading-tight">{entityUnitScope}</div>
-                      <div className="text-[10px] text-slate-500 font-normal mt-0.5 leading-snug">Chỉ {entityMemberSingle} chính thức {entityShortName}</div>
+                      <div className="text-xs text-slate-500 font-normal mt-0.5 leading-snug">Chỉ {entityMemberSingle} chính thức {entityShortName}</div>
                     </div>
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Nội dung văn bản thông báo *</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Nội dung văn bản thông báo *</label>
                 <textarea 
                   rows={4}
                   required
@@ -3483,9 +3484,9 @@ export const OrganizerPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
                   <Clock size={12} className="text-slate-400" />
-                  <span>Ngày hết hạn phát sóng (Tự động gỡ) *</span>
+                  <span>Ngày hết hạn hiển thị (Tự động ẩn) *</span>
                 </label>
                 <input 
                   type="date" 
@@ -3497,7 +3498,7 @@ export const OrganizerPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Ảnh Marketing / Bìa thông báo</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Ảnh Marketing / Bìa thông báo</label>
                 <input 
                   type="file" 
                   ref={editAnnFileInputRef} 
@@ -3528,7 +3529,7 @@ export const OrganizerPortal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setEditAnnImageUrl("")}
-                      className="absolute top-2 right-2 p-1 bg-black/60 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer"
+                      className="absolute top-2 right-2 p-1 bg-slate-950/60 hover:bg-rose-600 text-white rounded-full transition-colors cursor-pointer"
                     >
                       <X size={12} />
                     </button>

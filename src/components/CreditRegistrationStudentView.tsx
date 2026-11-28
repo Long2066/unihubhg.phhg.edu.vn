@@ -21,6 +21,7 @@ import {
   Zap,
   ListChecks
 } from "lucide-react";
+import { requestConfirm } from "./UiFeedback";
 
 export const CreditRegistrationStudentView: React.FC = () => {
   const {
@@ -211,7 +212,7 @@ export const CreditRegistrationStudentView: React.FC = () => {
       return;
     }
 
-    if (window.confirm(`Xác nhận hủy đăng ký học phần "${subjectName}"?`)) {
+    if ((await requestConfirm(`Xác nhận hủy đăng ký học phần "${subjectName}"?`))) {
       try {
         setActionLoading(true);
         await cancelCreditEnrollment(enrollmentId);

@@ -68,7 +68,7 @@ service cloud.firestore {
 
     // 3. Entity Validator Utilities
     function isValidUser(data) {
-      return data.keys().hasOnly(['id', 'username', 'name', 'role', 'email', 'avatar', 'targetId', 'isGroupLeader', 'groupInCharge', 'monitorTitle', 'password'])
+      return data.keys().hasOnly(['id', 'username', 'name', 'role', 'email', 'avatar', 'targetId', 'isGroupLeader', 'groupInCharge', 'monitorTitle', 'classSecretaryForClassId', 'updatedAt', 'password'])
         && data.id is string && data.id.size() <= 128
         && data.username is string && data.username.size() <= 128
         && data.name is string && data.name.size() <= 128
@@ -78,18 +78,32 @@ service cloud.firestore {
         && (!('isGroupLeader' in data) || data.isGroupLeader is bool)
         && (!('groupInCharge' in data) || (data.groupInCharge is string && data.groupInCharge.size() <= 128))
         && (!('monitorTitle' in data) || (data.monitorTitle is string && data.monitorTitle.size() <= 128))
+        && (!('classSecretaryForClassId' in data) || (data.classSecretaryForClassId is string && data.classSecretaryForClassId.size() <= 64))
         && (!('password' in data) || (data.password is string && data.password.size() <= 256));
     }
 
     function isValidStudent(data) {
-      return data.keys().hasOnly(['id', 'name', 'classId', 'facultyId', 'email', 'avatar', 'gpa', 'creditsEarned', 'learningWarning', 'learningStatus', 'learningDataLocked', 'gender', 'dob', 'pob', 'ethnicity', 'idCard', 'idCardDate', 'idCardPlace', 'subjects', 'subjectGrades', 'gpa10', 'academicGrade', 'notes', 'updatedAt', 'religion', 'nationality', 'bhyt', 'priorityObject', 'priorityArea', 'phone', 'permanentAddress', 'permanentProvince', 'permanentWard', 'temporaryAddress', 'fatherName', 'fatherJob', 'fatherPhone', 'motherName', 'motherJob', 'motherPhone', 'trainingSystem', 'trainingCourse', 'trainingMajor', 'specialization', 'facultyInCharge', 'academicYears', 'adviser', 'registeredSubjectsCount', 'creditClassesList', 'enrollmentNotes', 'accumulatedCredits', 'totalTuition', 'paidTuition', 'debtTuition', 'paymentStatus', 'groupName', 'password'])
+      return data.keys().hasOnly(['id', 'code', 'name', 'classId', 'facultyId', 'email', 'avatar', 'gpa', 'creditsEarned', 'learningWarning', 'learningStatus', 'learningDataLocked', 'gender', 'dob', 'pob', 'ethnicity', 'idCard', 'idCardDate', 'idCardPlace', 'subjects', 'subjectGrades', 'gpa10', 'academicGrade', 'academicDataByPeriod', 'notes', 'updatedAt', 'religion', 'nationality', 'bhyt', 'priorityObject', 'priorityArea', 'phone', 'permanentAddress', 'permanentProvince', 'permanentWard', 'temporaryAddress', 'fatherName', 'fatherJob', 'fatherPhone', 'motherName', 'motherJob', 'motherPhone', 'trainingSystem', 'trainingCourse', 'trainingMajor', 'specialization', 'facultyInCharge', 'academicYears', 'adviser', 'registeredSubjectsCount', 'creditClassesList', 'enrollmentNotes', 'accumulatedCredits', 'totalTuition', 'paidTuition', 'debtTuition', 'paymentStatus', 'groupName', 'isClassSecretary', 'classSecretaryForClassId', 'password'])
         && data.id is string && data.id.size() <= 64
         && data.name is string && data.name.size() <= 128
         && data.classId is string && data.classId.size() <= 64
         && data.facultyId is string && data.facultyId.size() <= 64
         && data.email is string && data.email.size() <= 128
         && (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 128))
+        && (!('isClassSecretary' in data) || data.isClassSecretary is bool)
         && (!('password' in data) || (data.password is string && data.password.size() <= 256));
+    }
+
+    function isStudentProtectedFieldsUnchanged() {
+      return !incoming().diff(existing()).affectedKeys().hasAny([
+        'id', 'classId', 'facultyId', 'gpa', 'gpa10', 'creditsEarned', 'accumulatedCredits',
+        'learningWarning', 'learningStatus', 'learningDataLocked', 'academicGrade',
+        'subjectGrades', 'academicDataByPeriod', 'trainingSystem', 'trainingCourse',
+        'trainingMajor', 'specialization', 'facultyInCharge', 'academicYears', 'adviser',
+        'registeredSubjectsCount', 'creditClassesList', 'enrollmentNotes',
+        'totalTuition', 'paidTuition', 'debtTuition', 'paymentStatus',
+        'groupName', 'isClassSecretary', 'classSecretaryForClassId'
+      ]);
     }
 
     function isValidOrganization(data) {
@@ -114,7 +128,7 @@ service cloud.firestore {
     }
 
     function isValidClubAnnouncement(data) {
-      return data.keys().hasOnly(['id', 'orgId', 'orgName', 'title', 'content', 'createdAt', 'expiryDate', 'activityId', 'imageUrl', 'isRecruitment'])
+      return data.keys().hasOnly(['id', 'orgId', 'orgName', 'title', 'content', 'createdAt', 'expiryDate', 'activityId', 'imageUrl', 'isRecruitment', 'scope'])
         && data.id is string && data.id.size() <= 128
         && data.orgId is string && data.orgId.size() <= 64
         && data.orgName is string && data.orgName.size() <= 256
@@ -125,7 +139,7 @@ service cloud.firestore {
 
     // Checking validation for activities
     function isValidActivity(data) {
-      return data.keys().hasOnly(['id', 'title', 'orgId', 'orgName', 'criteriaId', 'points', 'dateTime', 'location', 'description', 'registrationOpen', 'status', 'imageUrl', 'expiryDate', 'maxParticipants'])
+      return data.keys().hasOnly(['id', 'title', 'orgId', 'orgName', 'criteriaId', 'points', 'dateTime', 'location', 'description', 'registrationOpen', 'status', 'imageUrl', 'expiryDate', 'maxParticipants', 'scope', 'completedAt', 'verifiedBy'])
         && data.id is string && data.id.size() <= 128
         && data.title is string && data.title.size() <= 256
         && data.orgId is string && data.orgId.size() <= 64
@@ -139,7 +153,7 @@ service cloud.firestore {
     }
 
     function isValidActivityAttendance(data) {
-      return data.keys().hasOnly(['id', 'activityId', 'studentId', 'studentName', 'classId', 'registeredAt', 'role', 'attended', 'verified'])
+      return data.keys().hasOnly(['id', 'activityId', 'studentId', 'studentName', 'classId', 'registeredAt', 'role', 'attended', 'verified', 'verifiedAt', 'verifiedBy'])
         && data.id is string && data.id.size() <= 128
         && data.activityId is string && data.activityId.size() <= 128
         && data.studentId is string && data.studentId.size() <= 64
@@ -165,7 +179,7 @@ service cloud.firestore {
     }
 
     function isValidEvaluationResult(data) {
-      return data.keys().hasOnly(['studentId', 'studentName', 'classId', 'facultyId', 'periodId', 'studyPoints', 'violationPoints', 'extracurricularPoints', 'communityPoints', 'achievementPoints', 'totalPoints', 'grade', 'status', 'adviserNotes', 'logs'])
+      return data.keys().hasOnly(['studentId', 'studentName', 'classId', 'facultyId', 'periodId', 'studyPoints', 'violationPoints', 'extracurricularPoints', 'communityPoints', 'achievementPoints', 'totalPoints', 'grade', 'status', 'adviserNotes', 'groupLeaderScore', 'logs'])
         && data.studentId is string && data.studentId.size() <= 64
         && data.studentName is string && data.studentName.size() <= 128
         && data.classId is string && data.classId.size() <= 64
@@ -232,41 +246,49 @@ service cloud.firestore {
 
     // 4. Secure Collections Match rules
     match /users/{userId} {
-      allow get, list: if true;
+      allow get, list: if isVerifiedUser();
       allow create: if isVerifiedUser() && isValidId(userId) && (
-        hasRole('ADMIN') || 
-        isSuperAdmin() || 
-        userId == request.auth.uid || 
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        userId == request.auth.uid ||
         (incoming().id == userId && incoming().role == 'STUDENT')
       ) && isValidUser(incoming());
       allow update: if isVerifiedUser() && isValidId(userId) && (
-        hasRole('ADMIN') || 
-        isSuperAdmin() || 
-        userId == request.auth.uid || 
-        (incoming().id == existing().id && incoming().role == existing().role)
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        (userId == request.auth.uid && incoming().role == existing().role) ||
+        (incoming().id == existing().id && incoming().role == existing().role && getUserData().targetId == existing().targetId)
       ) && isValidUser(incoming());
       allow delete: if isVerifiedUser() && isValidId(userId) && (hasRole('ADMIN') || isSuperAdmin() || hasRole('TRAINING_DEPT'));
     }
 
     match /students/{studentId} {
-      allow get, list: if true;
+      allow get, list: if isVerifiedUser();
       allow create: if isVerifiedUser() && isValidId(studentId) && (
-        hasRole('ADMIN') || 
-        hasRole('TRAINING_DEPT') || 
-        studentId == request.auth.uid || 
-        getUserData().targetId == studentId
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT')
       ) && isValidStudent(incoming());
       allow update: if isVerifiedUser() && isValidId(studentId) && (
-        hasRole('ADMIN') || 
-        hasRole('TRAINING_DEPT') || 
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        (hasRole('ADVISER') && getUserData().targetId == existing().classId && isStudentProtectedFieldsUnchanged()) ||
         (
-          (studentId == request.auth.uid || getUserData().targetId == studentId) && 
-          incoming().classId == existing().classId && 
-          incoming().facultyId == existing().facultyId && 
-          incoming().id == existing().id
+          (studentId == request.auth.uid || getUserData().targetId == studentId) &&
+          isStudentProtectedFieldsUnchanged()
         )
       ) && isValidStudent(incoming());
-      allow delete: if isVerifiedUser() && isValidId(studentId) && (hasRole('ADMIN') || hasRole('TRAINING_DEPT'));
+      allow delete: if isVerifiedUser() && isValidId(studentId) && (hasRole('ADMIN') || isSuperAdmin() || hasRole('TRAINING_DEPT'));
+    }
+
+    // Minimal public student card data for QR verification (no sensitive PII like CCCD/phone/tuition)
+    match /publicStudentCards/{studentId} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isVerifiedUser() && (hasRole('ADMIN') || isSuperAdmin() || hasRole('TRAINING_DEPT'));
     }
 
     match /organizations/{orgId} {
@@ -559,25 +581,65 @@ service cloud.firestore {
 
     match /creditEnrollments/{enrollmentId} {
       allow read: if isVerifiedUser();
-      allow write: if isVerifiedUser();
+      allow create: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        (hasRole('STUDENT') && incoming().studentId == getUserData().targetId)
+      );
+      allow update, delete: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        (hasRole('STUDENT') && existing().studentId == getUserData().targetId)
+      );
     }
 
-
+    // Thông báo toàn hệ thống (Admin / Phòng Đào tạo phát hành)
+    match /systemNotifications/{notifId} {
+      allow read: if isVerifiedUser();
+      allow write: if isVerifiedUser() && (hasRole('ADMIN') || isSuperAdmin() || hasRole('TRAINING_DEPT'));
+    }
 
     // Module Không gian Đại hội Chi đoàn cấp Phân hiệu
     match /congressCampaigns/{campaignId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isVerifiedUser();
+      allow write: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('YOUTH_UNION') ||
+        hasRole('STUDENT_UNION')
+      );
     }
 
     match /classCongresses/{congressId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isVerifiedUser();
+      allow create: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('YOUTH_UNION') ||
+        hasRole('STUDENT_UNION') ||
+        hasRole('ADVISER') ||
+        hasRole('CLASS_MONITOR')
+      );
+      allow update: if isVerifiedUser();
+      allow delete: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('YOUTH_UNION')
+      );
     }
 
     // Realtime visits analytics tracking
     match /system_visits/{visitId} {
-      allow read, write: if true;
+      allow read: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        hasRole('FACULTY')
+      );
+      allow create: if isVerifiedUser();
+      allow update, delete: if isVerifiedUser() && (hasRole('ADMIN') || isSuperAdmin());
     }
 
   }

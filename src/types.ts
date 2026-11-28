@@ -236,25 +236,25 @@ export const STUDENT_FIELDS_META: FieldMeta[] = [
   { key: "motherJob", label: "Nghề nghiệp mẹ", category: "family", type: "text" },
   { key: "motherPhone", label: "SĐT mẹ", category: "family", type: "text" },
   
-  // Đào tạo / Học vụ
-  { key: "classId", label: "Lớp", category: "education", type: "text" },
-  { key: "trainingSystem", label: "Hệ đào tạo", category: "education", type: "text" },
-  { key: "trainingCourse", label: "Khóa đào tạo", category: "education", type: "text" },
-  { key: "trainingMajor", label: "Ngành đào tạo", category: "education", type: "text" },
-  { key: "specialization", label: "Chuyên ngành", category: "education", type: "text" },
-  { key: "facultyInCharge", label: "Khoa/Đơn vị quản lý", category: "education", type: "text" },
-  { key: "academicYears", label: "Niên khóa", category: "education", type: "text" },
-  { key: "adviser", label: "Cố vấn học tập", category: "education", type: "text" },
-  { key: "registeredSubjectsCount", label: "Số học phần đã đăng ký", category: "education", type: "number" },
-  { key: "creditClassesList", label: "Danh sách lớp tín chỉ", category: "education", type: "text" },
-  { key: "enrollmentNotes", label: "Ghi chú đăng ký học", category: "education", type: "text" },
-  { key: "accumulatedCredits", label: "Tín chỉ đã tích lũy", category: "education", type: "number" },
+  // Đào tạo / Học vụ (Chỉ đọc đối với Sinh viên - do Phòng Đào tạo quản lý)
+  { key: "classId", label: "Lớp hành chính", category: "education", type: "text", readOnly: true },
+  { key: "trainingSystem", label: "Hệ đào tạo", category: "education", type: "text", readOnly: true },
+  { key: "trainingCourse", label: "Khóa đào tạo", category: "education", type: "text", readOnly: true },
+  { key: "trainingMajor", label: "Ngành đào tạo", category: "education", type: "text", readOnly: true },
+  { key: "specialization", label: "Chuyên ngành", category: "education", type: "text", readOnly: true },
+  { key: "facultyInCharge", label: "Khoa/Đơn vị quản lý", category: "education", type: "text", readOnly: true },
+  { key: "academicYears", label: "Niên khóa", category: "education", type: "text", readOnly: true },
+  { key: "adviser", label: "Cố vấn học tập", category: "education", type: "text", readOnly: true },
+  { key: "registeredSubjectsCount", label: "Số học phần đã đăng ký", category: "education", type: "number", readOnly: true },
+  { key: "creditClassesList", label: "Danh sách lớp học phần", category: "education", type: "text", readOnly: true },
+  { key: "enrollmentNotes", label: "Ghi chú đăng ký học", category: "education", type: "text", readOnly: true },
+  { key: "accumulatedCredits", label: "Tín chỉ đã tích lũy", category: "education", type: "number", readOnly: true },
   
-  // Tài chính
-  { key: "totalTuition", label: "Tổng học phí phải nộp", category: "finance", type: "number" },
-  { key: "paidTuition", label: "Học phí đã nộp", category: "finance", type: "number" },
-  { key: "debtTuition", label: "Học phí còn nợ", category: "finance", type: "number" },
-  { key: "paymentStatus", label: "Trạng thái thanh toán", category: "finance", type: "text" },
+  // Tài chính (Chỉ đọc đối với Sinh viên - do Phòng Kế hoạch - Tài chính quản lý)
+  { key: "totalTuition", label: "Tổng học phí phải nộp", category: "finance", type: "number", readOnly: true },
+  { key: "paidTuition", label: "Học phí đã nộp", category: "finance", type: "number", readOnly: true },
+  { key: "debtTuition", label: "Học phí còn nợ", category: "finance", type: "number", readOnly: true },
+  { key: "paymentStatus", label: "Trạng thái thanh toán", category: "finance", type: "text", readOnly: true },
   
   // Khác
   { key: "notes", label: "Ghi chú", category: "other", type: "text" },

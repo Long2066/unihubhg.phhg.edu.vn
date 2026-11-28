@@ -10,7 +10,7 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3001,
+    port: 4002,
     host: '0.0.0.0'
   }
 });

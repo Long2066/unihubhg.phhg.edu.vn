@@ -36,6 +36,7 @@ import {
   X
 } from "lucide-react";
 import * as XLSX from "xlsx";
+import { notifyToast, requestConfirm } from "./UiFeedback";
 
 type TeacherExcelCellValue = string | number | null | undefined;
 
@@ -803,8 +804,8 @@ const createTeacherGradeWorkbookBlob = (
     const passScore = rules?.passScoreMin10 ?? 4.0;
     const formulaTb10 = `ROUND(IF(COUNT(F${r},K${r})>0, F${r}*${ccW} + AVERAGE(G${r}:H${r})*${halfPrW} + AVERAGE(I${r}:J${r})*${halfPrW} + K${r}*${exW}, 0), ${roundDec})`;
     const formulaTb4 = `IF(L${r}>=8.5,4.0,IF(L${r}>=8.0,3.5,IF(L${r}>=7.0,3.0,IF(L${r}>=6.5,2.5,IF(L${r}>=5.5,2.0,IF(L${r}>=5.0,1.5,IF(L${r}>=${passScore},1.0,0.0)))))))`;
-    const formulaDiemChu = `IF(L${r}>=8.5,"A",IF(L${r}>=7.0,"B",IF(L${r}>=5.5,"C",IF(L${r}>=${passScore},"D","F"))))`;
-    const formulaXepLoai = `IF(L${r}>=9.0,"Xuất sắc",IF(L${r}>=8.0,"Giỏi",IF(L${r}>=7.0,"Khá",IF(L${r}>=5.0,"Trung bình",IF(L${r}>=${passScore},"Yếu","Kém")))))`;
+    const formulaDiemChu = `IF(L${r}>=8.5,"A",IF(L${r}>=8.0,"B+",IF(L${r}>=7.0,"B",IF(L${r}>=6.5,"C+",IF(L${r}>=5.5,"C",IF(L${r}>=5.0,"D+",IF(L${r}>=${passScore},"D","F")))))))`;
+    const formulaXepLoai = `IF(L${r}>=9.0,"Xuất sắc",IF(L${r}>=8.0,"Giỏi",IF(L${r}>=6.5,"Khá",IF(L${r}>=5.0,"Trung bình",IF(L${r}>=${passScore},"Trung bình yếu","Kém")))))`;
 
     rows.push({
       rowNumber,
@@ -1175,12 +1176,12 @@ export const TeacherPortal: React.FC = () => {
 
     if (tb10 >= 9.0) { tb4 = 4.0; diemChu = "A"; xepLoai = "Xuất sắc"; }
     else if (tb10 >= 8.5) { tb4 = 4.0; diemChu = "A"; xepLoai = "Giỏi"; }
-    else if (tb10 >= 8.0) { tb4 = 3.5; diemChu = "B"; xepLoai = "Giỏi"; }
+    else if (tb10 >= 8.0) { tb4 = 3.5; diemChu = "B+"; xepLoai = "Giỏi"; }
     else if (tb10 >= 7.0) { tb4 = 3.0; diemChu = "B"; xepLoai = "Khá"; }
-    else if (tb10 >= 6.5) { tb4 = 2.5; diemChu = "C"; xepLoai = "Khá"; }
+    else if (tb10 >= 6.5) { tb4 = 2.5; diemChu = "C+"; xepLoai = "Khá"; }
     else if (tb10 >= 5.5) { tb4 = 2.0; diemChu = "C"; xepLoai = "Trung bình"; }
-    else if (tb10 >= 5.0) { tb4 = 1.5; diemChu = "D"; xepLoai = "Trung bình"; }
-    else if (tb10 >= (gradingRules?.passScoreMin10 ?? 4.0)) { tb4 = 1.0; diemChu = "D"; xepLoai = "Yếu"; }
+    else if (tb10 >= 5.0) { tb4 = 1.5; diemChu = "D+"; xepLoai = "Trung bình"; }
+    else if (tb10 >= (gradingRules?.passScoreMin10 ?? 4.0)) { tb4 = 1.0; diemChu = "D"; xepLoai = "Trung bình yếu"; }
     else { tb4 = 0.0; diemChu = "F"; xepLoai = "Kém"; }
 
     return {
@@ -1198,7 +1199,7 @@ export const TeacherPortal: React.FC = () => {
     const existingIds = new Set(currentGrades.map(g => g.studentId));
     const missingStudent = classStudents.find(s => !existingIds.has(s.id));
     if (!missingStudent) {
-      alert("Tất cả sinh viên thuộc lớp này đã có trong bảng điểm!");
+      notifyToast("Tất cả sinh viên thuộc lớp này đã có trong bảng điểm!");
       return;
     }
     const newStudentId = missingStudent.id;
@@ -1287,9 +1288,9 @@ export const TeacherPortal: React.FC = () => {
     setTimeout(() => setSaveSuccessMsg(""), 3000);
   };
 
-  const handleSubmitFinal = () => {
+  const handleSubmitFinal = async () => {
     if (!activeGradeSheet || !activeAssignment) return;
-    if (window.confirm("Bạn có chắc chắn muốn CHỐT và NỘP bảng điểm này cho Phòng Đào tạo? Sau khi nộp, bảng điểm sẽ được khóa.")) {
+    if ((await requestConfirm("Bạn có chắc chắn muốn CHỐT và NỘP bảng điểm này cho Phòng Đào tạo? Sau khi nộp, bảng điểm sẽ được khóa."))) {
       const updatedSheet: SubjectGradeSheet = {
         ...activeGradeSheet,
         status: "SUBMITTED",
@@ -1353,7 +1354,7 @@ export const TeacherPortal: React.FC = () => {
         }
 
         if (headerRowIndex === -1) {
-          alert("File Excel không đúng định dạng mẫu điểm học phần (Không tìm thấy dòng tiêu đề 'Mã sinh viên')!");
+          notifyToast("File Excel không đúng định dạng mẫu điểm học phần (Không tìm thấy dòng tiêu đề 'Mã sinh viên')!");
           return;
         }
 
@@ -1457,13 +1458,13 @@ export const TeacherPortal: React.FC = () => {
               successMsg += `\n...và ${scoreSyntaxWarnings.length - 5} lỗi khác.`;
             }
           }
-          alert(successMsg);
+          notifyToast(successMsg);
         } else {
-          alert("Không tìm thấy dữ liệu điểm sinh viên hợp lệ trong file!");
+          notifyToast("Không tìm thấy dữ liệu điểm sinh viên hợp lệ trong file!");
         }
       } catch (err) {
         console.error(err);
-        alert("Có lỗi xảy ra khi đọc file Excel!");
+        notifyToast("Có lỗi xảy ra khi đọc file Excel!");
       }
     };
     reader.readAsArrayBuffer(file);
@@ -1531,7 +1532,7 @@ export const TeacherPortal: React.FC = () => {
   return (
     <div className="space-y-6 pb-12 font-sans">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-blue-900 via-indigo-850 to-slate-900 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+      <div className="bg-gradient-to-r from-blue-900 via-indigo-800 to-slate-900 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
         <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none"></div>
         <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
@@ -1599,7 +1600,7 @@ export const TeacherPortal: React.FC = () => {
           <HelpCircle size={15} />
           <span>Đơn Phúc Khảo Môn Học</span>
           {pendingTeacherAppealsCount > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 bg-rose-500 text-white text-[9px] font-black rounded-full">
+            <span className="ml-1 px-1.5 py-0.5 bg-rose-500 text-white text-xs font-black rounded-full">
               {pendingTeacherAppealsCount}
             </span>
           )}
@@ -1647,15 +1648,15 @@ export const TeacherPortal: React.FC = () => {
                       }`}
                     >
                       <div className="flex justify-between items-start">
-                        <span className="text-[10px] font-black tracking-wider uppercase text-blue-600 font-mono bg-blue-100/60 px-2 py-0.5 rounded">
+                        <span className="text-xs font-black tracking-wider uppercase text-blue-600 font-mono bg-blue-100/60 px-2 py-0.5 rounded">
                           {assignment.subjectCode} • {assignment.credits} TC
                         </span>
                         {isSheetLocked ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
                             <Lock size={10} /> Đã khóa
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                             <Unlock size={10} /> Mở nạp
                           </span>
                         )}
@@ -1665,9 +1666,9 @@ export const TeacherPortal: React.FC = () => {
                         {assignment.subjectName}
                       </h4>
                       
-                      <div className="flex justify-between items-center text-[11px] text-slate-500 font-mono mt-2 pt-2 border-t border-slate-100">
+                      <div className="flex justify-between items-center text-xs text-slate-500 font-mono mt-2 pt-2 border-t border-slate-100">
                         <span>Lớp: <strong className="text-slate-700">{assignment.classId}</strong></span>
-                        <span className="text-[10px] text-slate-400">GV: {assignment.teacherName}</span>
+                        <span className="text-xs text-slate-400">GV: {assignment.teacherName}</span>
                       </div>
                     </div>
                   );
@@ -1685,20 +1686,20 @@ export const TeacherPortal: React.FC = () => {
               </h4>
               <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                 <div className="bg-white/10 p-2.5 rounded-lg border border-white/10">
-                  <div className="text-[10px] text-emerald-300">Xuất sắc & Giỏi</div>
-                  <div className="text-lg font-black text-white">{stats.xuatSac + stats.gioi} <span className="text-[10px] font-normal text-slate-300">({Math.round(((stats.xuatSac+stats.gioi)/stats.total||0)*100)}%)</span></div>
+                  <div className="text-xs text-emerald-300">Xuất sắc & Giỏi</div>
+                  <div className="text-lg font-black text-white">{stats.xuatSac + stats.gioi} <span className="text-xs font-normal text-slate-300">({Math.round(((stats.xuatSac+stats.gioi)/stats.total||0)*100)}%)</span></div>
                 </div>
                 <div className="bg-white/10 p-2.5 rounded-lg border border-white/10">
-                  <div className="text-[10px] text-cyan-300">Khá</div>
-                  <div className="text-lg font-black text-white">{stats.kha} <span className="text-[10px] font-normal text-slate-300">({Math.round((stats.kha/stats.total||0)*100)}%)</span></div>
+                  <div className="text-xs text-cyan-300">Khá</div>
+                  <div className="text-lg font-black text-white">{stats.kha} <span className="text-xs font-normal text-slate-300">({Math.round((stats.kha/stats.total||0)*100)}%)</span></div>
                 </div>
                 <div className="bg-white/10 p-2.5 rounded-lg border border-white/10">
-                  <div className="text-[10px] text-amber-300">Trung bình</div>
-                  <div className="text-lg font-black text-white">{stats.trungBinh} <span className="text-[10px] font-normal text-slate-300">({Math.round((stats.trungBinh/stats.total||0)*100)}%)</span></div>
+                  <div className="text-xs text-amber-300">Trung bình</div>
+                  <div className="text-lg font-black text-white">{stats.trungBinh} <span className="text-xs font-normal text-slate-300">({Math.round((stats.trungBinh/stats.total||0)*100)}%)</span></div>
                 </div>
                 <div className="bg-white/10 p-2.5 rounded-lg border border-white/10">
-                  <div className="text-[10px] text-rose-300">Yếu & Kém</div>
-                  <div className="text-lg font-black text-white">{stats.yeu + stats.kem} <span className="text-[10px] font-normal text-slate-300">({Math.round(((stats.yeu+stats.kem)/stats.total||0)*100)}%)</span></div>
+                  <div className="text-xs text-rose-300">Yếu & Kém</div>
+                  <div className="text-lg font-black text-white">{stats.yeu + stats.kem} <span className="text-xs font-normal text-slate-300">({Math.round(((stats.yeu+stats.kem)/stats.total||0)*100)}%)</span></div>
                 </div>
               </div>
             </div>
@@ -1732,7 +1733,7 @@ export const TeacherPortal: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={handleExportTemplate}
-                    className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-250 text-emerald-800 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
                   >
                     <Download size={13} />
                     <span>Xuất file Excel</span>
@@ -1740,7 +1741,7 @@ export const TeacherPortal: React.FC = () => {
 
                   <button
                     onClick={() => setShowDistributionPrintModal(true)}
-                    className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-250 text-indigo-800 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
                   >
                     <Printer size={13} />
                     <span>Báo cáo & In PDF A4</span>
@@ -1750,14 +1751,14 @@ export const TeacherPortal: React.FC = () => {
                     <>
                       <button
                         onClick={handleAddNewStudentToSheet}
-                        className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-250 text-emerald-800 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                        className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
                         title="Thêm thủ công 1 dòng sinh viên mới vào lớp"
                       >
                         <Plus size={13} />
                         <span>Thêm sinh viên</span>
                       </button>
 
-                      <label className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 border border-blue-250 text-blue-800 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                      <label className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs">
                         <Upload size={13} />
                         <span>Nạp file Excel</span>
                         <input type="file" accept=".xlsx, .xls" onChange={handleImportExcel} className="hidden" />
@@ -1777,7 +1778,7 @@ export const TeacherPortal: React.FC = () => {
 
                       <button
                         onClick={handleSubmitFinal}
-                        className="px-3.5 py-1.5 bg-blue-650 hover:bg-blue-750 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                       >
                         <FileCheck size={13} />
                         <span>Chốt & Nộp điểm</span>
@@ -1820,7 +1821,7 @@ export const TeacherPortal: React.FC = () => {
                     className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 text-slate-800"
                   />
                 </div>
-                <div className="text-[11px] text-slate-500 font-mono">
+                <div className="text-xs text-slate-500 font-mono">
                   Hiển thị <strong className="text-slate-800">{filteredGrades.length}</strong> / {currentGrades.length} sinh viên
                 </div>
               </div>
@@ -1829,7 +1830,7 @@ export const TeacherPortal: React.FC = () => {
               <div className="overflow-x-auto overflow-y-auto max-h-[600px] border border-slate-200 rounded-xl relative shadow-2xs">
                 <table className="w-full text-left text-xs border-separate border-spacing-0 font-sans">
                   <thead className="sticky top-0 z-20 shadow-xs">
-                    <tr className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] tracking-wider">
+                    <tr className="bg-slate-100 text-slate-700 font-bold uppercase text-xs tracking-wider">
                       <th className="p-3 text-center w-12 border-r border-b border-slate-200 bg-slate-100">STT</th>
                       <th className="p-3 w-36 border-r border-b border-slate-200 font-mono bg-slate-100">Mã SV</th>
                       <th className="p-3 w-48 border-r border-b border-slate-200 bg-slate-100">Họ và tên</th>
@@ -1973,7 +1974,7 @@ export const TeacherPortal: React.FC = () => {
                           {/* XẾP LOẠI (Color Badge) */}
                           <td className="p-2 text-center font-sans">
                             {g.xepLoai ? (
-                              <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide border shadow-2xs ${
+                              <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-black tracking-wide border shadow-2xs ${
                                 g.xepLoai === "Xuất sắc"
                                   ? "bg-purple-100 text-purple-800 border-purple-200"
                                   : g.xepLoai === "Giỏi"
@@ -1991,7 +1992,7 @@ export const TeacherPortal: React.FC = () => {
                                 {g.xepLoai}
                               </span>
                             ) : (
-                              <span className="text-slate-300 font-mono text-[10px]">-</span>
+                              <span className="text-slate-300 font-mono text-xs">-</span>
                             )}
                           </td>
                         </tr>
@@ -2038,7 +2039,7 @@ export const TeacherPortal: React.FC = () => {
             <div className="p-12 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl space-y-2">
               <CheckCircle2 size={32} className="mx-auto text-emerald-500" />
               <p className="font-bold text-slate-600">Không có đơn phúc khảo nào cần xử lý</p>
-              <p className="text-[11px] text-slate-400">Sinh viên chưa gửi đơn khiếu nại hoặc tất cả các đơn đã được giải quyết.</p>
+              <p className="text-xs text-slate-400">Sinh viên chưa gửi đơn khiếu nại hoặc tất cả các đơn đã được giải quyết.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2054,7 +2055,7 @@ export const TeacherPortal: React.FC = () => {
                         Lớp: <strong className="text-slate-800">{appeal.classId}</strong> • Môn: <strong className="text-blue-700">{appeal.subjectName}</strong> ({appeal.subjectCode})
                       </div>
                     </div>
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase shrink-0 ${
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-black uppercase shrink-0 ${
                       appeal.status === "UPDATED"
                         ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                         : appeal.status === "REJECTED"
@@ -2077,18 +2078,18 @@ export const TeacherPortal: React.FC = () => {
                       </div>
                     )}
                     <div className="text-slate-700 pt-1 border-t border-slate-100">
-                      <span className="font-bold text-slate-500 block text-[10px] uppercase">Lý do phúc khảo của SV:</span>
+                      <span className="font-bold text-slate-500 block text-xs uppercase">Lý do phúc khảo của SV:</span>
                       <p className="italic text-slate-600 mt-0.5">{appeal.reason}</p>
                     </div>
                     {appeal.response && (
                       <div className="text-indigo-800 pt-1 border-t border-slate-100">
-                        <span className="font-bold text-indigo-600 block text-[10px] uppercase">Ý kiến phản hồi của Giảng viên:</span>
+                        <span className="font-bold text-indigo-600 block text-xs uppercase">Ý kiến phản hồi của Giảng viên:</span>
                         <p className="mt-0.5">{appeal.response}</p>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex justify-between items-center text-[10px] text-slate-400 font-mono pt-1">
+                  <div className="flex justify-between items-center text-xs text-slate-400 font-mono pt-1">
                     <span>Nộp lúc: {appeal.requestedAt}</span>
                     {appeal.status === "PENDING" && (
                       <button
@@ -2205,7 +2206,7 @@ export const TeacherPortal: React.FC = () => {
                   if (appealActionType === "UPDATED") {
                     const parsed = parseFloat(appealNewGrade.trim().replace(",", "."));
                     if (Number.isNaN(parsed) || parsed < 0 || parsed > 10) {
-                      alert("Vui lòng nhập điểm mới hợp lệ từ 0 đến 10.");
+                      notifyToast("Vui lòng nhập điểm mới hợp lệ từ 0 đến 10.");
                       return;
                     }
                     const clampedGrade = Math.round(parsed * 10) / 10;
@@ -2213,7 +2214,7 @@ export const TeacherPortal: React.FC = () => {
                   } else {
                     resolveGradeAppeal(selectedAppealToResolve.id, "REJECTED", undefined, appealResponseText.trim() || "Không chấp thuận thay đổi điểm sau khi rà soát.");
                   }
-                  alert("Đã hoàn tất xử lý đơn phúc khảo!");
+                  notifyToast("Đã hoàn tất xử lý đơn phúc khảo!");
                   setSelectedAppealToResolve(null);
                   setAppealNewGrade("");
                   setAppealResponseText("");
@@ -2304,7 +2305,7 @@ export const TeacherPortal: React.FC = () => {
                       await downloadTeacherGradeReportPdf(activeAssignment, currentGrades, stats);
                     } catch (err) {
                       console.error("PDF generation failed:", err);
-                      alert("Không thể tải file PDF tự động. Vui lòng thử lại hoặc kiểm tra trình duyệt có đang chặn tải xuống không.");
+                      notifyToast("Không thể tải file PDF tự động. Vui lòng thử lại hoặc kiểm tra trình duyệt có đang chặn tải xuống không.");
                     } finally {
                       setIsGeneratingPdf(false);
                     }
@@ -2357,20 +2358,20 @@ export const TeacherPortal: React.FC = () => {
                 <h4 className="text-xs font-bold uppercase text-slate-700">Tóm tắt phân bố phổ điểm học phần:</h4>
                 <div className="grid grid-cols-4 gap-2 text-center text-xs font-mono">
                   <div className="bg-purple-50 p-2 rounded border border-purple-200">
-                    <div className="text-[10px] text-purple-700 font-bold">Xuất sắc</div>
-                    <div className="text-base font-black text-purple-900">{stats.xuatSac} <span className="text-[10px] font-normal text-slate-500">({Math.round((stats.xuatSac/stats.total||0)*100)}%)</span></div>
+                    <div className="text-xs text-purple-700 font-bold">Xuất sắc</div>
+                    <div className="text-base font-black text-purple-900">{stats.xuatSac} <span className="text-xs font-normal text-slate-500">({Math.round((stats.xuatSac/stats.total||0)*100)}%)</span></div>
                   </div>
                   <div className="bg-blue-50 p-2 rounded border border-blue-200">
-                    <div className="text-[10px] text-blue-700 font-bold">Giỏi</div>
-                    <div className="text-base font-black text-blue-900">{stats.gioi} <span className="text-[10px] font-normal text-slate-500">({Math.round((stats.gioi/stats.total||0)*100)}%)</span></div>
+                    <div className="text-xs text-blue-700 font-bold">Giỏi</div>
+                    <div className="text-base font-black text-blue-900">{stats.gioi} <span className="text-xs font-normal text-slate-500">({Math.round((stats.gioi/stats.total||0)*100)}%)</span></div>
                   </div>
                   <div className="bg-cyan-50 p-2 rounded border border-cyan-200">
-                    <div className="text-[10px] text-cyan-700 font-bold">Khá</div>
-                    <div className="text-base font-black text-cyan-900">{stats.kha} <span className="text-[10px] font-normal text-slate-500">({Math.round((stats.kha/stats.total||0)*100)}%)</span></div>
+                    <div className="text-xs text-cyan-700 font-bold">Khá</div>
+                    <div className="text-base font-black text-cyan-900">{stats.kha} <span className="text-xs font-normal text-slate-500">({Math.round((stats.kha/stats.total||0)*100)}%)</span></div>
                   </div>
                   <div className="bg-amber-50 p-2 rounded border border-amber-200">
-                    <div className="text-[10px] text-amber-700 font-bold">Trung bình & Yếu</div>
-                    <div className="text-base font-black text-amber-900">{stats.trungBinh + stats.yeu + stats.kem} <span className="text-[10px] font-normal text-slate-500">({Math.round(((stats.trungBinh+stats.yeu+stats.kem)/stats.total||0)*100)}%)</span></div>
+                    <div className="text-xs text-amber-700 font-bold">Trung bình & Yếu</div>
+                    <div className="text-base font-black text-amber-900">{stats.trungBinh + stats.yeu + stats.kem} <span className="text-xs font-normal text-slate-500">({Math.round(((stats.trungBinh+stats.yeu+stats.kem)/stats.total||0)*100)}%)</span></div>
                   </div>
                 </div>
               </div>
@@ -2379,7 +2380,7 @@ export const TeacherPortal: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse border border-slate-300">
                   <thead>
-                    <tr className="bg-slate-100 text-slate-800 font-bold uppercase text-[10px] border-b border-slate-300">
+                    <tr className="bg-slate-100 text-slate-800 font-bold uppercase text-xs border-b border-slate-300">
                       <th className="p-1.5 border-r border-slate-300 text-center w-8">STT</th>
                       <th className="p-1.5 border-r border-slate-300 w-28 font-mono">Mã SV</th>
                       <th className="p-1.5 border-r border-slate-300 min-w-[140px]">Họ và tên</th>
@@ -2430,7 +2431,7 @@ export const TeacherPortal: React.FC = () => {
                 </div>
 
                 <div className="text-center space-y-1">
-                  <div className="italic text-[11px]">Hà Giang, ngày {new Date().getDate()} tháng {new Date().getMonth() + 1} năm {new Date().getFullYear()}</div>
+                  <div className="italic text-xs">Hà Giang, ngày {new Date().getDate()} tháng {new Date().getMonth() + 1} năm {new Date().getFullYear()}</div>
                   <div className="font-bold uppercase">GIẢNG VIÊN GIẢNG DẠY</div>
                   <div className="h-14"></div>
                   <div className="font-bold text-blue-900">{activeAssignment.teacherName}</div>

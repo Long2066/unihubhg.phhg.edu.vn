@@ -163,7 +163,7 @@
         "communityPoints": { "type": "number" },
         "achievementPoints": { "type": "number" },
         "totalPoints": { "type": "number" },
-        "grade": { "type": "string", "enum": ["XUẤT SẮC", "TỐT", "KHÁ", "TRUNG BÌNH", "YỀU", "KÉM"] },
+        "grade": { "type": "string", "enum": ["XUẤT SẮC", "TỐT", "KHÁ", "TRUNG BÌNH", "YẾU", "KÉM"] },
         "status": { "type": "string", "enum": ["AUTO", "PENDING_CLASS", "APPROVED_CLASS", "APPROVED_ADVISER", "LOCKED"] },
         "adviserNotes": { "type": "string" }
       },

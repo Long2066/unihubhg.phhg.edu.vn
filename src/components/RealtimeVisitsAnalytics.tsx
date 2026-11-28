@@ -90,9 +90,9 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
                 <h3 className="text-base font-bold text-slate-900 tracking-tight">
                   Lượt truy cập hệ thống theo thời gian thực
                 </h3>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                  <span>ONLINE REALTIME</span>
+                  <span>TRỰC TUYẾN</span>
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -116,7 +116,7 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
               onClick={() => setTimeframe(tab.mode)}
               className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap ${
                 timeframe === tab.mode
-                  ? "bg-white text-indigo-650 shadow-xs scale-100 font-extrabold"
+                  ? "bg-white text-indigo-600 shadow-xs scale-100 font-extrabold"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
               }`}
             >
@@ -130,11 +130,11 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
         {/* Total Visits */}
         <div className="bg-gradient-to-br from-indigo-50/70 via-slate-50 to-white p-4 rounded-2xl border border-indigo-100/60 shadow-2xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Tổng tích lũy</span>
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Tổng tích lũy</span>
           <div className="text-2xl lg:text-3xl font-extrabold text-indigo-900 font-mono tabular-nums mt-1.5">
             {analytics.total.toLocaleString()}
           </div>
-          <span className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
+          <span className="text-xs text-slate-400 mt-1 flex items-center gap-1">
             <Eye className="w-3 h-3 text-indigo-500" />
             Lượt đăng nhập
           </span>
@@ -143,13 +143,13 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
         {/* Today */}
         <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/60 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Hôm nay</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Hôm nay</span>
             {todayDiff >= 0 ? (
-              <span className="text-[10px] font-bold text-emerald-600 flex items-center font-mono">
+              <span className="text-xs font-bold text-emerald-600 flex items-center font-mono">
                 <ArrowUpRight className="w-3 h-3" />+{todayDiff}
               </span>
             ) : (
-              <span className="text-[10px] font-bold text-rose-500 flex items-center font-mono">
+              <span className="text-xs font-bold text-rose-500 flex items-center font-mono">
                 <ArrowDownRight className="w-3 h-3" />{todayDiff}
               </span>
             )}
@@ -157,36 +157,36 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
           <div className="text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono tabular-nums mt-1.5">
             {analytics.today.toLocaleString()}
           </div>
-          <span className="text-[10px] text-slate-400 mt-1 block">
+          <span className="text-xs text-slate-400 mt-1 block">
             Hôm qua: <strong className="text-slate-600 font-mono">{analytics.yesterday}</strong>
           </span>
         </div>
 
         {/* This Week */}
         <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/60 shadow-2xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Tuần này</span>
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Tuần này</span>
           <div className="text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono tabular-nums mt-1.5">
             {analytics.thisWeek.toLocaleString()}
           </div>
-          <span className="text-[10px] text-slate-400 mt-1 block">Trong tuần hiện hành</span>
+          <span className="text-xs text-slate-400 mt-1 block">Trong tuần hiện hành</span>
         </div>
 
         {/* This Month */}
         <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/60 shadow-2xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Tháng này</span>
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Tháng này</span>
           <div className="text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono tabular-nums mt-1.5">
             {analytics.thisMonth.toLocaleString()}
           </div>
-          <span className="text-[10px] text-slate-400 mt-1 block">Tháng {new Date().getMonth() + 1}</span>
+          <span className="text-xs text-slate-400 mt-1 block">Tháng {new Date().getMonth() + 1}</span>
         </div>
 
         {/* This Year */}
         <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/60 shadow-2xs col-span-2 sm:col-span-1">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Năm {new Date().getFullYear()}</span>
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Năm {new Date().getFullYear()}</span>
           <div className="text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono tabular-nums mt-1.5">
             {analytics.thisYear.toLocaleString()}
           </div>
-          <span className="text-[10px] text-slate-400 mt-1 block">Toàn niên độ</span>
+          <span className="text-xs text-slate-400 mt-1 block">Toàn niên độ</span>
         </div>
       </div>
 
@@ -202,7 +202,7 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
               timeframe === "MONTH" ? "12 Tháng trong năm" : "Các năm gần đây"
             })
           </span>
-          <span className="text-[11px] text-slate-400 font-mono">
+          <span className="text-xs text-slate-400 font-mono">
             Đồng bộ: {lastSyncTime}
           </span>
         </div>
@@ -217,13 +217,13 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
               return (
                 <div key={idx} className="flex-1 flex flex-col items-center gap-1.5 group relative h-full justify-end">
                   {/* Tooltip on hover */}
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 bg-slate-900 text-white text-[10px] font-mono px-2 py-0.5 rounded-md pointer-events-none whitespace-nowrap z-20 shadow-md">
+                  <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 bg-slate-900 text-white text-xs font-mono px-2 py-0.5 rounded-md pointer-events-none whitespace-nowrap z-20 shadow-md">
                     {bar.label}: {bar.value} lượt
                   </div>
 
                   {/* Value label */}
                   {bar.value > 0 && (
-                    <span className="text-[10px] font-mono font-bold text-slate-600 tabular-nums">
+                    <span className="text-xs font-mono font-bold text-slate-600 tabular-nums">
                       {bar.value}
                     </span>
                   )}
@@ -241,7 +241,7 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
                   />
 
                   {/* Bottom X-axis label */}
-                  <span className={`text-[10px] font-mono truncate max-w-[48px] text-center ${isPeak ? "font-bold text-indigo-700" : "text-slate-500"}`}>
+                  <span className={`text-xs font-mono truncate max-w-[48px] text-center ${isPeak ? "font-bold text-indigo-700" : "text-slate-500"}`}>
                     {bar.label}
                   </span>
                 </div>
@@ -260,7 +260,7 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
               <Users className="w-3.5 h-3.5 text-indigo-600" />
               Lượt truy cập theo phân quyền
             </h4>
-            <span className="text-[11px] text-slate-400 font-mono">{analytics.roleBreakdown.length} nhóm đối tượng</span>
+            <span className="text-xs text-slate-400 font-mono">{analytics.roleBreakdown.length} nhóm đối tượng</span>
           </div>
 
           <div className="space-y-2.5 bg-slate-50/50 p-4 rounded-2xl border border-slate-100">
@@ -296,7 +296,7 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
               <Clock className="w-3.5 h-3.5 text-emerald-600" />
               Lượt đăng nhập mới nhất (Live stream)
             </h4>
-            <span className="text-[10px] text-emerald-600 font-mono font-bold">Tự động đẩy tin</span>
+            <span className="text-xs text-emerald-600 font-mono font-bold">Tự động đẩy tin</span>
           </div>
 
           <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1 custom-scrollbar">
@@ -322,17 +322,17 @@ export const RealtimeVisitsAnalytics: React.FC = () => {
                         <span className="font-bold text-slate-900 block truncate leading-tight">
                           {v.name || v.username}
                         </span>
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-xs text-slate-400 font-mono">
                           {v.username} • {v.role || "STUDENT"}
                         </span>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <span className="text-[11px] font-mono font-bold text-slate-700 block">
+                      <span className="text-xs font-mono font-bold text-slate-700 block">
                         {timeStr}
                       </span>
-                      <span className="text-[9px] text-slate-400 font-mono">
+                      <span className="text-xs text-slate-400 font-mono">
                         {dateStr}
                       </span>
                     </div>

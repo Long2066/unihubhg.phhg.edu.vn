@@ -95,7 +95,7 @@ export const LoginScreen: React.FC = () => {
 
     // Fallback if none provided
     if (validUrls.length === 0) {
-      return ["/logo.png.png"];
+      return ["/logo.png"];
     }
     return validUrls;
   }, [themeConfig?.loginBgUrl, themeConfig?.loginBgUrls]);
@@ -272,16 +272,16 @@ export const LoginScreen: React.FC = () => {
       } else if (msg.includes("PORTAL_MISMATCH_ADMIN_STAFF")) {
         setRedirectNotice({
           type: "STAFF",
-          title: "Cổng Admin Tối Cao",
-          message: "Tài khoản của bạn thuộc phân hệ Cán bộ, Giảng viên hoặc Đơn vị. Cổng này dành riêng cho Super Admin tối cao. Vui lòng đăng nhập tại Cổng Cán bộ & Tổ chức.",
+          title: "Cổng Quản trị Hệ thống",
+          message: "Tài khoản của bạn thuộc phân hệ Cán bộ, Giảng viên hoặc Đơn vị. Cổng này dành riêng cho Quản trị viên Hệ thống. Vui lòng đăng nhập tại Cổng Cán bộ & Tổ chức.",
           buttonText: "Chuyển sang Cổng Cán bộ (unihubhg-ad.vercel.app)",
           targetUrl: STAFF_PORTAL_URL
         });
       } else if (msg.includes("PORTAL_MISMATCH_ADMIN_STUDENT")) {
         setRedirectNotice({
           type: "STUDENT",
-          title: "Cổng Admin Tối Cao",
-          message: "Tài khoản của bạn là Sinh viên. Cổng này dành riêng cho Quản trị viên tối cao. Vui lòng đăng nhập tại Cổng Sinh viên.",
+          title: "Cổng Quản trị Hệ thống",
+          message: "Tài khoản của bạn là Sinh viên. Cổng này dành riêng cho Quản trị viên Hệ thống. Vui lòng đăng nhập tại Cổng Sinh viên.",
           buttonText: "Chuyển sang Cổng Sinh viên (unihubhg.vercel.app)",
           targetUrl: STUDENT_PORTAL_URL
         });
@@ -365,12 +365,12 @@ export const LoginScreen: React.FC = () => {
               </div>
 
               <div className="flex flex-col min-w-0 justify-center py-0.5">
-                <span className="text-[6.5px] min-[340px]:text-[7px] min-[370px]:text-[7.8px] min-[400px]:text-[8.5px] sm:text-xs md:text-sm font-bold text-[#0c529c] uppercase tracking-normal leading-normal whitespace-nowrap block">
+                <span className="text-xs min-[340px]:text-xs min-[370px]:text-xs min-[400px]:text-xs md:text-sm font-bold text-[#0c529c] uppercase tracking-normal leading-normal whitespace-nowrap block">
                   PHÂN HIỆU ĐẠI HỌC THÁI NGUYÊN TẠI HÀ GIANG
                 </span>
-                <h1 className="text-[8px] min-[340px]:text-[8.8px] min-[370px]:text-[9.8px] min-[400px]:text-[10.5px] sm:text-base md:text-lg lg:text-xl font-extrabold text-[#0c529c] uppercase tracking-normal leading-snug whitespace-nowrap block mt-0.5">
+                <h1 className="text-xs min-[340px]:text-xs min-[370px]:text-xs min-[400px]:text-xs sm:text-base md:text-lg lg:text-xl font-extrabold text-[#0c529c] uppercase tracking-normal leading-snug whitespace-nowrap block mt-0.5">
                   {portalMode === "ADMIN" 
-                    ? "CỔNG ĐIỀU HÀNH ADMIN TỐI CAO" 
+                    ? "CỔNG QUẢN TRỊ HỆ THỐNG" 
                     : portalMode === "STAFF" 
                     ? "CỔNG ĐIỀU HÀNH CÁN BỘ & TỔ CHỨC" 
                     : (themeConfig?.loginTitle || "CỔNG THÔNG TIN SINH VIÊN")}
@@ -442,7 +442,7 @@ export const LoginScreen: React.FC = () => {
             <div className="flex items-center gap-1 sm:gap-1.5 lg:hidden shrink-0">
               <button 
                 onClick={() => setShowLoginModal(true)}
-                className="bg-[#0c529c] hover:bg-blue-800 text-white font-bold text-[10px] min-[360px]:text-xs py-1.5 px-2 min-[360px]:px-2.5 rounded-full shadow-xs flex items-center gap-1 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                className="bg-[#0c529c] hover:bg-blue-800 text-white font-bold text-xs min-[360px]:text-xs py-1.5 px-2 min-[360px]:px-2.5 rounded-full shadow-xs flex items-center gap-1 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
               >
                 <LogIn size={12} className="shrink-0" />
                 <span>Đăng nhập</span>
@@ -466,7 +466,7 @@ export const LoginScreen: React.FC = () => {
           <div 
             className={`lg:hidden overflow-hidden transition-all duration-300 ease-in-out ${
               mobileMenuOpen 
-                ? "max-h-96 opacity-100 pt-3 pb-1 border-t border-slate-150 mt-2.5" 
+                ? "max-h-96 opacity-100 pt-3 pb-1 border-t border-slate-200 mt-2.5" 
                 : "max-h-0 opacity-0 pt-0 pb-0 border-t-0 mt-0 pointer-events-none"
             }`}
           >
@@ -578,7 +578,7 @@ export const LoginScreen: React.FC = () => {
                   </button>
 
                   {/* Dots indicator */}
-                  <div className="absolute bottom-3 left-1/2 -translate-y-0 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/30 backdrop-blur-xs">
+                  <div className="absolute bottom-3 left-1/2 -translate-y-0 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/30 backdrop-blur-xs">
                     {bgList.map((_, dotIdx) => (
                       <button
                         key={dotIdx}
@@ -687,14 +687,14 @@ export const LoginScreen: React.FC = () => {
                       <div>
                         {/* Tag */}
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <span className={`text-[9.5px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-sm uppercase ${
+                          <span className={`text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-sm uppercase ${
                             item.type === "ANNOUNCEMENT" 
                               ? "bg-red-50 text-[#d32f2f] border border-red-100" 
                               : "bg-emerald-50 text-emerald-700 border border-emerald-100"
                           }`}>
                             {item.type === "ANNOUNCEMENT" ? "Thông báo" : "Hoạt động"}
                           </span>
-                          <span className="text-[10.5px] sm:text-[11px] text-slate-400">{item.dateStr}</span>
+                          <span className="text-xs text-slate-400">{item.dateStr}</span>
                         </div>
 
                         {/* Title */}
@@ -704,7 +704,7 @@ export const LoginScreen: React.FC = () => {
                       </div>
 
                       {/* Organization Name */}
-                      <p className="text-[10.5px] sm:text-[11px] text-slate-500 font-medium truncate mt-1.5">
+                      <p className="text-xs text-slate-500 font-medium truncate mt-1.5">
                         {item.orgName}
                       </p>
                     </div>
@@ -729,7 +729,7 @@ export const LoginScreen: React.FC = () => {
               <MapPin className="text-[#0c529c] shrink-0 mt-0.5" size={16} />
               <div className="min-w-0">
                 <span className="font-bold text-slate-800 block mb-0.5">Địa chỉ</span>
-                <span className="break-words">{themeConfig?.contactAddress || "Tổ 10, Phường Nguyễn Trãi, TP. Hà Giang, Tỉnh Hà Giang"}</span>
+                <span className="break-words">{themeConfig?.contactAddress || "Tổ 16, Phường Nguyễn Trãi, TP. Hà Giang, Tỉnh Hà Giang"}</span>
               </div>
             </div>
 
@@ -751,7 +751,7 @@ export const LoginScreen: React.FC = () => {
           </div>
 
           {/* Copyright Row */}
-          <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-[10.5px] sm:text-[11px] text-slate-500 text-center sm:text-left">
+          <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
             <div>
               © 2026 <strong>Phân hiệu Đại học Thái Nguyên tại Hà Giang</strong>. Cổng thông tin Sinh viên UniHubHG.
             </div>
@@ -788,12 +788,12 @@ export const LoginScreen: React.FC = () => {
             {/* Modal Header */}
             <div className="mb-4 text-center">
               <div className="text-center mb-2 space-y-0.5">
-                <span className="text-[11px] sm:text-xs font-extrabold text-[#d32f2f] uppercase tracking-wider block">
+                <span className="text-xs font-extrabold text-[#d32f2f] uppercase tracking-wider block">
                   PHÂN HIỆU ĐẠI HỌC THÁI NGUYÊN TẠI HÀ GIANG
                 </span>
                 <span className="text-xs sm:text-sm font-mono font-black uppercase tracking-wider text-[#0c529c] block">
                   {portalMode === "ADMIN" 
-                    ? "CỔNG ĐIỀU HÀNH ADMIN TỐI CAO" 
+                    ? "CỔNG QUẢN TRỊ HỆ THỐNG" 
                     : portalMode === "STAFF" 
                     ? "CỔNG ĐIỀU HÀNH CÁN BỘ & TỔ CHỨC" 
                     : (themeConfig?.loginTitle || "CỔNG THÔNG TIN SINH VIÊN")}
@@ -802,7 +802,7 @@ export const LoginScreen: React.FC = () => {
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">Đăng nhập hệ thống</h2>
               <p className="text-xs text-slate-500 mt-1">
                 {portalMode === "ADMIN" 
-                  ? "Dành riêng cho Quản trị viên tối cao (Super Admin) & Ban Giám đốc" 
+                  ? "Dành riêng cho Quản trị viên Hệ thống & Ban Giám đốc" 
                   : portalMode === "STAFF" 
                   ? "Dành cho Cán bộ, Giảng viên, CVHT, Phòng Đào tạo, Khoa & Đoàn - Hội - CLB (đuôi .edu.vn)" 
                   : "Dành riêng cho Sinh viên (TK: dạng DTG2451... / MK: số CCCD 12 số)"}
@@ -811,11 +811,11 @@ export const LoginScreen: React.FC = () => {
 
             {/* Điều hướng nhanh giữa 2 cổng phân định rõ ràng */}
             {portalMode === "STUDENT" && (
-              <div className="mb-4 p-2.5 rounded-xl bg-blue-50/90 ring-1 ring-blue-900/10 text-[11px] text-blue-900 flex items-center justify-between gap-2 text-left">
+              <div className="mb-4 p-2.5 rounded-xl bg-blue-50/90 ring-1 ring-blue-900/10 text-xs text-blue-900 flex items-center justify-between gap-2 text-left">
                 <span className="truncate">Bạn là Cán bộ, Giảng viên, CVHT hay BCN CLB?</span>
                 <a 
                   href={STAFF_PORTAL_URL}
-                  className="px-2.5 py-1 rounded-lg bg-[#0c529c] hover:bg-blue-800 text-white font-bold text-[10px] shrink-0 inline-flex items-center gap-1 shadow-xs transition-all"
+                  className="px-2.5 py-1 rounded-lg bg-[#0c529c] hover:bg-blue-800 text-white font-bold text-xs shrink-0 inline-flex items-center gap-1 shadow-xs transition-all"
                 >
                   <span>Cổng Cán bộ</span>
                   <ExternalLink size={10} />
@@ -823,11 +823,11 @@ export const LoginScreen: React.FC = () => {
               </div>
             )}
             {portalMode === "STAFF" && (
-              <div className="mb-4 p-2.5 rounded-xl bg-indigo-50/90 ring-1 ring-indigo-900/10 text-[11px] text-indigo-900 flex items-center justify-between gap-2 text-left">
+              <div className="mb-4 p-2.5 rounded-xl bg-indigo-50/90 ring-1 ring-indigo-900/10 text-xs text-indigo-900 flex items-center justify-between gap-2 text-left">
                 <span className="truncate">Bạn là Sinh viên tra cứu điểm rèn luyện & học vụ?</span>
                 <a 
                   href={STUDENT_PORTAL_URL}
-                  className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] shrink-0 inline-flex items-center gap-1 shadow-xs transition-all"
+                  className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shrink-0 inline-flex items-center gap-1 shadow-xs transition-all"
                 >
                   <span>Cổng Sinh viên</span>
                   <ExternalLink size={10} />
@@ -862,7 +862,7 @@ export const LoginScreen: React.FC = () => {
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {portalMode === "ADMIN" 
-                    ? "Tài khoản Quản trị viên tối cao (admin@phhg.edu.vn)" 
+                    ? "Tài khoản Quản trị viên Hệ thống (admin@phhg.edu.vn)" 
                     : portalMode === "STAFF" 
                     ? "Tên đăng nhập / Email công vụ (@edu.vn)" 
                     : "Mã sinh viên (dạng DTG2451...) hoặc số CCCD"}
@@ -946,9 +946,9 @@ export const LoginScreen: React.FC = () => {
             </form>
 
             {/* Assistance note */}
-            <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500 text-center space-y-1">
-              <p>Hỗ trợ tài khoản: <strong>Phòng Đào tạo & Quản lý Sinh viên</strong></p>
-              <p className="text-[10px] text-slate-400">Điện thoại hỗ trợ: {themeConfig?.contactPhone || "0219.386.1234"}</p>
+            <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 text-center space-y-1">
+              <p>Hỗ trợ tài khoản: <strong>Phòng Đào tạo, NCKH & HTQT</strong></p>
+              <p className="text-xs text-slate-400">Điện thoại hỗ trợ: {themeConfig?.contactPhone || "0219.386.1234"}</p>
             </div>
           </div>
         </div>
@@ -974,7 +974,7 @@ export const LoginScreen: React.FC = () => {
             </button>
 
             <div className="overflow-y-auto pr-1 sm:pr-2 custom-scrollbar space-y-3 sm:space-y-4">
-              <div className="flex items-center gap-2 text-[#0c529c] text-[11px] sm:text-xs font-bold uppercase tracking-wider flex-wrap">
+              <div className="flex items-center gap-2 text-[#0c529c] text-xs font-bold uppercase tracking-wider flex-wrap">
                 <span className="px-2 py-0.5 rounded-sm bg-blue-50 border border-blue-100">{selectedNews.orgName}</span>
                 <span>•</span>
                 <span className="text-slate-500">{selectedNews.dateStr}</span>
@@ -1038,7 +1038,7 @@ export const LoginScreen: React.FC = () => {
                     <h4 className="font-bold text-[#0c529c] text-xs uppercase mb-1 flex items-center gap-1.5">
                       🎯 Sứ mạng
                     </h4>
-                    <p className="text-[11px] leading-relaxed text-slate-600">
+                    <p className="text-xs leading-relaxed text-slate-600">
                       Đào tạo nguồn nhân lực trình độ cao, chất lượng cao, đa ngành, đa lĩnh vực; nghiên cứu khoa học, chuyển giao công nghệ và hợp tác quốc tế; phục vụ trực tiếp cho sự phát triển kinh tế - xã hội, bảo đảm quốc phòng - an ninh của tỉnh Hà Giang và khu vực Trung du, Miền núi phía Bắc.
                     </p>
                   </div>
@@ -1046,7 +1046,7 @@ export const LoginScreen: React.FC = () => {
                     <h4 className="font-bold text-emerald-800 text-xs uppercase mb-1 flex items-center gap-1.5">
                       🔭 Tầm nhìn
                     </h4>
-                    <p className="text-[11px] leading-relaxed text-slate-600">
+                    <p className="text-xs leading-relaxed text-slate-600">
                       Xây dựng Phân hiệu trở thành trung tâm đào tạo đại học, sau đại học, nghiên cứu ứng dụng khoa học công nghệ và đổi mới sáng tạo có uy tín hàng đầu tại vùng biên cương địa đầu Tổ quốc.
                     </p>
                   </div>
@@ -1058,10 +1058,10 @@ export const LoginScreen: React.FC = () => {
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div className="bg-slate-50/90 rounded-xl p-3.5 ring-1 ring-slate-200/60 shadow-2xs transition-all">
-                      <div className="font-bold text-[#0c529c] uppercase text-[11px] tracking-wider pb-1.5 mb-2 border-b border-slate-200/70">
+                      <div className="font-bold text-[#0c529c] uppercase text-xs tracking-wider pb-1.5 mb-2 border-b border-slate-200/70">
                         Khối Sư phạm
                       </div>
-                      <ul className="space-y-1.5 text-slate-700 text-[11.5px]">
+                      <ul className="space-y-1.5 text-slate-700 text-xs">
                         <li className="flex items-center gap-2">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#0c529c]/60 shrink-0" />
                           <span>Giáo dục Tiểu học</span>
@@ -1078,10 +1078,10 @@ export const LoginScreen: React.FC = () => {
                     </div>
 
                     <div className="bg-slate-50/90 rounded-xl p-3.5 ring-1 ring-slate-200/60 shadow-2xs transition-all">
-                      <div className="font-bold text-emerald-800 uppercase text-[11px] tracking-wider pb-1.5 mb-2 border-b border-slate-200/70">
+                      <div className="font-bold text-emerald-800 uppercase text-xs tracking-wider pb-1.5 mb-2 border-b border-slate-200/70">
                         Khối liên ngành
                       </div>
-                      <ul className="space-y-1.5 text-slate-700 text-[11.5px]">
+                      <ul className="space-y-1.5 text-slate-700 text-xs">
                         <li className="flex items-center gap-2">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-700/60 shrink-0" />
                           <span>Công nghệ Thông tin</span>
@@ -1103,7 +1103,7 @@ export const LoginScreen: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-[11px] text-slate-600 space-y-1">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600 space-y-1">
                   <div className="font-bold text-slate-800 text-xs mb-1">📍 Thông tin liên hệ chính thức:</div>
                   <div>• <strong>Địa chỉ:</strong> Tổ 16, Phường Nguyễn Trãi, Thành phố Hà Giang, Tỉnh Hà Giang</div>
                   <div>• <strong>Điện thoại / Hotline:</strong> 0219.386.1234 — 0988.xxx.xxx</div>
@@ -1120,7 +1120,7 @@ export const LoginScreen: React.FC = () => {
                   Hệ thống hỗ trợ cơ quan, doanh nghiệp và sinh viên tra cứu, xác thực thông tin văn bằng tốt nghiệp, chứng chỉ đào tạo do Phân hiệu cấp.
                 </p>
                 <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-100 text-xs text-amber-800">
-                  Để tra cứu chính thức, vui lòng liên hệ trực tiếp Phòng Đào tạo & Quản lý Sinh viên hoặc đăng nhập tài khoản cổng thông tin.
+                  Để tra cứu chính thức, vui lòng liên hệ trực tiếp Phòng Đào tạo, NCKH & HTQT hoặc đăng nhập tài khoản cổng thông tin.
                 </div>
               </div>
             )}

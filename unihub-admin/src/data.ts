@@ -20,11 +20,11 @@ import {
 } from "./types";
 
 export const SEED_PERIOD: EvaluationPeriod = {
-  id: "HOCKY_2_2025_2026",
-  academicYear: "2025-2026",
-  semester: "Học kỳ II",
-  startDate: "2026-01-15",
-  endDate: "2026-06-30",
+  id: "HOCKY_1_2026_2027",
+  academicYear: "2026-2027",
+  semester: "Học kỳ I",
+  startDate: "2026-10-05",
+  endDate: "2027-02-28",
   status: "ACTIVE"
 };
 
@@ -190,7 +190,7 @@ export const SEED_CRITERIA: PointCriteria[] = [
     maxScore: 15,
     description: "Tham gia các phong trào tình nguyện, hiến máu, hỗ trợ giữ gìn an ninh trật tự, vệ sinh ký túc xá.",
     rules: [
-      { id: "TC4.1", name: "Hiếu máu nhân đạo / Tình nguyện hỗ trợ", points: 10, description: "Có quyết định hoặc giấy xác nhận", type: "EXCEPTION" },
+      { id: "TC4.1", name: "Hiến máu nhân đạo / Tình nguyện hỗ trợ", points: 10, description: "Có quyết định hoặc giấy xác nhận", type: "EXCEPTION" },
       { id: "TC4.2", name: "Tham gia trực tuần, trực nhật nề nếp lớp học tốt", points: 5, description: "Ban cán sự lớp xác nhận", type: "CLASS_MEETING" }
     ]
   },
@@ -201,7 +201,7 @@ export const SEED_CRITERIA: PointCriteria[] = [
     description: "Thành tích đặc biệt, chức vụ trong lớp, Đoàn, Hội, CLB hoặc đạt giải thưởng nghiên cứu khoa học, thể thao.",
     rules: [
       { id: "TC5.1", name: "Ban cán sự lớp (Lớp trưởng, Bí thư)", points: 10, description: "Đảm bảo tốt nhiệm vụ thời gian học kỳ", type: "MANUAL" },
-      { id: "TC5.2", name: "Ủy viên BCH Đoàn / Bản chủ nhiệm CLB", points: 8, description: "Tham gia đóng góp hạt nhân phong trào", type: "MANUAL" },
+      { id: "TC5.2", name: "Ủy viên BCH Đoàn / Ban Chủ nhiệm CLB", points: 8, description: "Tham gia đóng góp hạt nhân phong trào", type: "MANUAL" },
       { id: "TC5.3", name: "Khen thưởng đặc biệt cấp phân hiệu trở lên", points: 10, description: "Giấy khen hoặc quyết định", type: "EXCEPTION" }
     ]
   }
@@ -705,7 +705,7 @@ export const SEED_EVIDENCE: EvidenceSubmission[] = [
     classId: "K2-GDTH A",
     criteriaId: "TC4.1",
     activityName: "Tuyên truyền hiến máu ngoài Nhà trường",
-    description: "Có tham gia hỗ trợ Ban vận động hiến máu Thành phố Hà Giang vận động hiên máu nhân đạo ngày chủ nhật xanh.",
+    description: "Có tham gia hỗ trợ Ban vận động hiến máu Thành phố Hà Giang vận động hiến máu nhân đạo ngày chủ nhật xanh.",
     pointsRequested: 10,
     proofUrl: "giay_khen_tinh_doan_hagiang.jpg",
     submittedAt: "2026-05-18",

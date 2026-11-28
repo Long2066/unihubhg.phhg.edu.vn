@@ -33,6 +33,15 @@ import {
   STUDENT_PORTAL_URL,
   ADMIN_PORTAL_URL 
 } from "./utils/portalMode";
+import { STUDENT_VERIFICATION_PATH } from "./utils/studentCard";
+import {
+  classifyConductGrade,
+  convertScore10ToCreditGrade,
+  classifySemesterAcademicGrade,
+  hashCongressVoter,
+  getLegacyCongressVoterHashes
+} from "./utils/academicRules";
+import { notifyToast } from "./components/UiFeedback";
 
 import { 
   UserAccount, 
@@ -617,6 +626,9 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return "TRANG_CHU";
   });
 
+  const isVerificationPathname = (pathname: string) =>
+    pathname.startsWith(STUDENT_VERIFICATION_PATH) || pathname.startsWith("/xac-thuc-the-sinh-vien");
+
   const setActivePortletTab = useCallback((tab: string) => {
     setActivePortletTabState(tab);
     try {
@@ -624,7 +636,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const role = currentUser?.role || (cached ? JSON.parse(cached)?.role : "");
       if (role) {
         sessionStorage.setItem(`unihub_active_tab_${role}`, tab);
-        if (typeof window !== "undefined" && !window.location.pathname.startsWith("/xac-thuc-the-sinh-vien")) {
+        if (typeof window !== "undefined" && !isVerificationPathname(window.location.pathname)) {
           const targetPath = getRouteForTab(role, tab);
           if (window.location.pathname !== targetPath) {
             window.history.pushState({ role, tab }, "", targetPath);
@@ -654,7 +666,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           targetTab = savedTab || getDefaultTabForRole(currentUser.role);
         }
         setActivePortletTabState(targetTab);
-        if (typeof window !== "undefined" && !window.location.pathname.startsWith("/xac-thuc-the-sinh-vien")) {
+        if (typeof window !== "undefined" && !isVerificationPathname(window.location.pathname)) {
           const targetPath = getRouteForTab(currentUser.role, targetTab);
           if (window.location.pathname !== targetPath) {
             window.history.replaceState({ role: currentUser.role, tab: targetTab }, "", targetPath);
@@ -671,7 +683,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     const handlePopState = () => {
       if (!currentUser?.role) return;
-      if (typeof window !== "undefined" && !window.location.pathname.startsWith("/xac-thuc-the-sinh-vien")) {
+      if (typeof window !== "undefined" && !isVerificationPathname(window.location.pathname)) {
         const matchingTab = getTabFromPath(currentUser.role, window.location.pathname);
         if (matchingTab) {
           setActivePortletTabState(matchingTab);
@@ -1343,13 +1355,8 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const semGpa10 = Math.round((weightedScore10Sum / (totalCredits || 1)) * 100) / 100;
         const semGpa4 = Math.round((weightedScore4Sum / (totalCredits || 1)) * 100) / 100;
 
-        let academicGrade = "Trung bình";
-        if (semGpa10 >= 9.0) academicGrade = "Xuất sắc";
-        else if (semGpa10 >= 8.0) academicGrade = "Giỏi";
-        else if (semGpa10 >= 6.5) academicGrade = "Khá";
-        else if (semGpa10 >= 5.0) academicGrade = "Trung bình";
-        else if (semGpa10 >= 4.0) academicGrade = "Yếu";
-        else academicGrade = "Kém";
+        // Xếp loại học lực học kỳ theo chuẩn GPA thang điểm 4 (TT 08/2021/TT-BGDĐT)
+        const academicGrade = classifySemesterAcademicGrade(semGpa4);
 
         const failedCredits = totalCredits - earnedCredits;
         const failedRatio = totalCredits > 0 ? failedCredits / totalCredits : 0;
@@ -1531,7 +1538,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     addGradeAuditLog({
-      semesterId: sheet.semesterId || "HOCKY_2_2025_2026",
+      semesterId: sheet.semesterId || period?.id || SEED_PERIOD.id,
       classId: sheet.classId,
       subjectCode: sheet.subjectCode,
       subjectName: sheet.subjectName,
@@ -1632,7 +1639,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return next;
     });
     addGradeAuditLog({
-      semesterId: req.semesterId || "HOCKY_2_2025_2026",
+      semesterId: req.semesterId || period?.id || SEED_PERIOD.id,
       classId: req.classId,
       subjectCode: req.subjectCode,
       subjectName: req.subjectName,
@@ -1688,12 +1695,12 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const cleanReason = (appeal.reason || "").trim();
     if (!cleanReason) {
-      alert("Vui lòng nhập lý do đề nghị phúc khảo điểm môn học!");
+      notifyToast("Vui lòng nhập lý do đề nghị phúc khảo điểm môn học!");
       return;
     }
     const cleanSubjectCode = (appeal.subjectCode || "").trim();
     if (!cleanSubjectCode) {
-      alert("Vui lòng chọn môn học cần đề nghị phúc khảo!");
+      notifyToast("Vui lòng chọn môn học cần đề nghị phúc khảo!");
       return;
     }
 
@@ -1708,7 +1715,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const hasPendingAppeal = gradeAppeals.some(a => a.studentId === effectiveStudentId && a.subjectCode === appeal.subjectCode && a.status === "PENDING");
     if (hasPendingAppeal) {
-      alert("Bạn đã có đơn phúc khảo đang chờ xử lý cho môn học này!");
+      notifyToast("Bạn đã có đơn phúc khảo đang chờ xử lý cho môn học này!");
       return;
     }
 
@@ -1774,7 +1781,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     }
 
-    let targetSemesterId = "HOCKY_2_2025_2026";
+    let targetSemesterId = period?.id || selectedSemesterId || SEED_PERIOD.id;
     let targetStudentId = "";
     let targetSubjectCode = "";
 
@@ -1812,29 +1819,15 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (isTargetSheet) {
               const updatedGrades = sheet.grades.map(g => {
                 if (g.studentId === targetStudentId) {
-                  const tb10 = Math.max(0, Math.min(10, Math.round(parsedNum * 10) / 10));
                   const passMin = gradingRules?.passScoreMin10 ?? 4.0;
-                  let tb4 = 0;
-                  let letter = "F";
-                  let rank = "Kém";
-                  if (tb10 >= 9.0) { tb4 = 4.0; letter = "A"; rank = "Xuất sắc"; }
-                  else if (tb10 >= 8.5) { tb4 = 4.0; letter = "A"; rank = "Giỏi"; }
-                  else if (tb10 >= 8.0) { tb4 = 3.5; letter = "B"; rank = "Giỏi"; }
-                  else if (tb10 >= 7.0) { tb4 = 3.0; letter = "B"; rank = "Khá"; }
-                  else if (tb10 >= 6.5) { tb4 = 2.5; letter = "C"; rank = "Khá"; }
-                  else if (tb10 >= 5.5) { tb4 = 2.0; letter = "C"; rank = "Trung bình"; }
-                  else {
-                    tb4 = tb10 >= passMin ? 1.0 : 0;
-                    letter = tb10 >= passMin ? "D" : "F";
-                    rank = tb10 >= passMin ? "Yếu" : "Kém";
-                  }
+                  const converted = convertScore10ToCreditGrade(parsedNum, passMin, gradingRules?.roundingDecimals ?? 1);
 
                   return {
                     ...g,
-                    tb10: tb10,
-                    tb4: tb4,
-                    diemChu: letter,
-                    xepLoai: rank
+                    tb10: converted.tb10,
+                    tb4: converted.tb4,
+                    diemChu: converted.diemChu,
+                    xepLoai: converted.xepLoai
                   };
                 }
                 return g;
@@ -2714,142 +2707,133 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return clean as T;
   };
 
-  // Save changes to Firebase Firestore (Safe upsert with merge: true, chunked batch writes)
+  // Diff cache to avoid redundant Firestore write storms when collections haven't changed
+  const lastSavedDocSignatureRef = useRef<Map<string, string>>(new Map());
+
+  const writeCollectionDiffBatch = async (
+    collectionName: string,
+    items: any[],
+    getDocId: (item: any) => string | null,
+    filterItem?: (item: any) => boolean
+  ) => {
+    const changed: Array<{ id: string; payload: any }> = [];
+    for (const item of items) {
+      if (filterItem && !filterItem(item)) continue;
+      const docId = getDocId(item);
+      if (!docId) continue;
+      const payload = sanitizeForFirestore(item);
+      const cacheKey = `${collectionName}::${docId}`;
+      const sig = JSON.stringify(payload);
+      if (lastSavedDocSignatureRef.current.get(cacheKey) === sig) continue;
+      lastSavedDocSignatureRef.current.set(cacheKey, sig);
+      changed.push({ id: docId, payload });
+    }
+    if (changed.length === 0) return;
+
+    const BATCH_SIZE = 400;
+    for (let i = 0; i < changed.length; i += BATCH_SIZE) {
+      const chunk = changed.slice(i, i + BATCH_SIZE);
+      try {
+        const batch = writeBatch(db);
+        for (const entry of chunk) {
+          batch.set(doc(db, collectionName, entry.id), entry.payload, { merge: true });
+        }
+        await batch.commit();
+      } catch {
+        // Fallback per-item so one permission-denied doc never cancels valid writes in the chunk
+        for (const entry of chunk) {
+          try {
+            await setDoc(doc(db, collectionName, entry.id), entry.payload, { merge: true });
+          } catch {
+            lastSavedDocSignatureRef.current.delete(`${collectionName}::${entry.id}`);
+          }
+        }
+      }
+    }
+  };
+
+  // Save changes to Firebase Firestore (Safe upsert with merge: true, chunked diff batch writes)
   const saveToFirestore = async (key: string, data: any) => {
     try {
       if (key === "unihub_users" && Array.isArray(data)) {
-        const BATCH_SIZE = 400;
-        for (let i = 0; i < data.length; i += BATCH_SIZE) {
-          const chunk = data.slice(i, i + BATCH_SIZE);
-          const batch = writeBatch(db);
-          for (const item of chunk) {
-            if (item?.id) {
-              const cleanItem = sanitizeForFirestore(item);
-              batch.set(doc(db, "users", item.id), cleanItem, { merge: true });
-            }
-          }
-          await batch.commit();
-        }
+        await writeCollectionDiffBatch("users", data, item => item?.id || null);
       } else if (key === "unihub_students" && Array.isArray(data)) {
-        const BATCH_SIZE = 400;
-        for (let i = 0; i < data.length; i += BATCH_SIZE) {
-          const chunk = data.slice(i, i + BATCH_SIZE);
-          const batch = writeBatch(db);
-          for (const item of chunk) {
-            if (item?.id && (!item.id.includes("@") || item.classId)) {
-              const cleanItem = sanitizeForFirestore(item);
-              batch.set(doc(db, "students", item.id), cleanItem, { merge: true });
-            }
-          }
-          await batch.commit();
+        await writeCollectionDiffBatch(
+          "students",
+          data,
+          item => item?.id || null,
+          item => Boolean(item?.id && (!item.id.includes("@") || item.classId))
+        );
+        // Sync minimal non-PII card info to publicStudentCards for QR verification
+        if (currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.TRAINING_DEPT) {
+          const publicCards = data
+            .filter(s => s?.id && (!s.id.includes("@") || s.classId))
+            .map(s => ({
+              id: s.id,
+              name: s.name || "",
+              classId: s.classId || "",
+              facultyId: s.facultyId || "",
+              facultyInCharge: s.facultyInCharge || "",
+              trainingMajor: s.trainingMajor || "",
+              specialization: s.specialization || "",
+              trainingCourse: s.trainingCourse || "",
+              academicYears: s.academicYears || "",
+              avatar: s.avatar || ""
+            }));
+          await writeCollectionDiffBatch("publicStudentCards", publicCards, item => item.id.toUpperCase());
         }
       } else if (key === "unihub_organizations" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) {
-            try {
-              await setDoc(doc(db, "organizations", item.id), sanitizeForFirestore(item), { merge: true });
-            } catch (err) {
-              console.warn("Firestore save org failed:", item.id, err);
-            }
-          }
-        }
+        await writeCollectionDiffBatch("organizations", data, item => item?.id || null);
       } else if (key === "unihub_activities" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "activities", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("activities", data, item => item?.id || null);
       } else if (key === "unihub_attendance" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "attendance", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("attendance", data, item => item?.id || null);
       } else if (key === "unihub_evidence" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "evidence", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("evidence", data, item => item?.id || null);
       } else if (key === "unihub_results" && Array.isArray(data)) {
-        for (const item of data) {
-          const docId = `${item.studentId}_${item.periodId}`;
-          await setDoc(doc(db, "results", docId), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("results", data, item => (item?.studentId && item?.periodId ? `${item.studentId}_${item.periodId}` : null));
       } else if (key === "unihub_daily_attendance" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "dailyAttendance", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("dailyAttendance", data, item => item?.id || null);
       } else if (key === "unihub_members" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) {
-            try {
-              await setDoc(doc(db, "members", item.id), sanitizeForFirestore(item), { merge: true });
-            } catch {
-              // Ignore single item permission-denied or error so loop doesn't break
-            }
-          }
-        }
+        await writeCollectionDiffBatch("members", data, item => item?.id || null);
       } else if (key === "unihub_announcements" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "announcements", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("announcements", data, item => item?.id || null);
       } else if (key === "unihub_schedules" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "schedules", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("schedules", data, item => item?.id || null);
       } else if (key === "unihub_criteria" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "criteria", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("criteria", data, item => item?.id || null);
       } else if (key === "unihub_class_reviews" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.classId) await setDoc(doc(db, "classReviews", item.classId), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("classReviews", data, item => item?.classId || null);
       } else if (key === "unihub_faculty_reviews" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.facultyId) await setDoc(doc(db, "facultyReviews", item.facultyId), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("facultyReviews", data, item => item?.facultyId || null);
       } else if (key === "unihub_feedbacks" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "feedbacks", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("feedbacks", data, item => item?.id || null);
       } else if (key === "unihub_group_criteria" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "groupCriteria", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("groupCriteria", data, item => item?.id || null);
       } else if (key === "unihub_group_attendances" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "groupAttendances", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("groupAttendances", data, item => item?.id || null);
       } else if (key === "unihub_system_feedbacks" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "systemFeedbacks", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("systemFeedbacks", data, item => item?.id || null);
       } else if (key === "unihub_teacher_assignments" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "teacherAssignments", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("teacherAssignments", data, item => item?.id || null);
       } else if (key === "unihub_period" && data) {
         await setDoc(doc(db, "settings", "period"), {
           ...data,
           updatedAt: serverTimestamp()
         }, { merge: true });
       } else if (key === "unihub_subject_grade_sheets" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "subjectGradeSheets", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("subjectGradeSheets", data, item => item?.id || null);
       } else if (key === "unihub_custom_classes" && Array.isArray(data)) {
         await setDoc(doc(db, "settings", "customClasses"), {
           classes: data,
           updatedAt: serverTimestamp()
         }, { merge: true });
       } else if (key === "unihub_unlock_requests" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "unlockRequests", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("unlockRequests", data, item => item?.id || null);
       } else if (key === "unihub_grade_appeals" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "gradeAppeals", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("gradeAppeals", data, item => item?.id || null);
       } else if (key === "unihub_grade_audit_logs" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "gradeAuditLogs", item.id), item, { merge: true });
-        }
+        await writeCollectionDiffBatch("gradeAuditLogs", data, item => item?.id || null);
       } else if (key === "unihub_grading_rules" && data) {
         await setDoc(doc(db, "settings", "gradingRules"), {
           ...data,
@@ -2861,17 +2845,11 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           updatedAt: serverTimestamp()
         }, { merge: true });
       } else if (key === "unihub_registration_periods" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "registrationPeriods", item.id), sanitizeForFirestore(item), { merge: true });
-        }
+        await writeCollectionDiffBatch("registrationPeriods", data, item => item?.id || null);
       } else if (key === "unihub_course_offerings" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "courseOfferings", item.id), sanitizeForFirestore(item), { merge: true });
-        }
+        await writeCollectionDiffBatch("courseOfferings", data, item => item?.id || null);
       } else if (key === "unihub_credit_enrollments" && Array.isArray(data)) {
-        for (const item of data) {
-          if (item?.id) await setDoc(doc(db, "creditEnrollments", item.id), sanitizeForFirestore(item), { merge: true });
-        }
+        await writeCollectionDiffBatch("creditEnrollments", data, item => item?.id || null);
       }
     } catch (error) {
       console.warn(`Firestore upload failed for key ${key}:`, error);
@@ -3138,9 +3116,18 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // 5. TC5: Chức vụ, khen thưởng, thành tích (Max 10)
       let achievementPoints = 0;
       const maxTC5 = criteria.find(c => c.id === "TC5")?.maxScore || 10;
+      const normalizeFullName = (s?: string) => (s || "").trim().toLowerCase().replace(/\s+/g, " ");
       
-      // Class monitor bonus
-      const isMonitor = users.some(u => u.role === UserRole.CLASS_MONITOR && (u.username === student.id || u.targetId === student.classId));
+      // Class monitor bonus: ONLY match the exact student who holds the Class Monitor role (never match all students in classId!)
+      const isMonitor = users.some(u => {
+        if (u.role !== UserRole.CLASS_MONITOR) return false;
+        const uname = (u.username || "").trim().toLowerCase();
+        const sid = (student.id || "").trim().toLowerCase();
+        if (uname === sid) return true;
+        if ((u as any).studentId && String((u as any).studentId).trim().toLowerCase() === sid) return true;
+        const sameClass = normalizeClassId(u.targetId) === normalizeClassId(student.classId);
+        return Boolean(sameClass && u.name && student.name && normalizeFullName(u.name) === normalizeFullName(student.name));
+      });
       if (isMonitor) {
         const monitorPt = getRulePoints("TC5", "TC5.1", 10);
         achievementPoints += monitorPt;
@@ -3186,11 +3173,43 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       achievementPoints = Math.min(maxTC5, achievementPoints);
 
-      // Apply manually adjusted scores by Advisor if exists
-      // Check if there's any adviser adjustments logged in previous states or results
-      const oldRes = results.find(r => r.studentId === student.id);
-      
-      // Let's preserve old adjustments if status was approved by adviser or locked 
+      // Apply manually adjusted scores by Adviser / BCS / Admin & preserve Group Leader scores if previously recorded
+      const oldRes = results.find(r => r.studentId === student.id && (!r.periodId || r.periodId === period.id));
+      const preservedGroupLeaderScore = oldRes?.groupLeaderScore;
+
+      // Re-apply manual adjustments logged on previous state so automatic recalculation never wipes them
+      const manualLogs = (oldRes?.logs || []).filter(
+        l => l.criteriaId === "ADJUST_MANUAL" || l.source === "GV_ĐIỀU_CHỈNH" || l.source === "ADMIN"
+      );
+      const maxTC1 = criteria.find(c => c.id === "TC1")?.maxScore || 20;
+      manualLogs.forEach(ml => {
+        const rLower = (ml.reason || "").toLowerCase();
+        const delta = Number(ml.points) || 0;
+        if (rLower.includes("học tập") || rLower.includes("tc1")) {
+          studyPoints = Math.min(maxTC1, Math.max(0, studyPoints + delta));
+        } else if (rLower.includes("nội quy") || rLower.includes("tc2")) {
+          violationPoints = Math.min(maxTC2, Math.max(0, violationPoints + delta));
+        } else if (rLower.includes("hoạt động") || rLower.includes("tc3")) {
+          extracurricularPoints = Math.min(maxTC3, Math.max(0, extracurricularPoints + delta));
+        } else if (rLower.includes("công dân") || rLower.includes("tc4")) {
+          communityPoints = Math.min(maxTC4, Math.max(0, communityPoints + delta));
+        } else if (rLower.includes("khen thưởng") || rLower.includes("chức vụ") || rLower.includes("tc5")) {
+          achievementPoints = Math.min(maxTC5, Math.max(0, achievementPoints + delta));
+        }
+        logs.push(ml);
+      });
+
+      // Preserve applied Group Leader proposal if BCS/CVHT explicitly approved it
+      const appliedGroupLeaderLog = (oldRes?.logs || []).find(l => l.criteriaId === "ALL" && l.source === "BCS_DUYỆT");
+      if (appliedGroupLeaderLog && preservedGroupLeaderScore?.approved) {
+        studyPoints = preservedGroupLeaderScore.studyPoints;
+        violationPoints = preservedGroupLeaderScore.violationPoints;
+        extracurricularPoints = preservedGroupLeaderScore.extracurricularPoints;
+        communityPoints = preservedGroupLeaderScore.communityPoints;
+        achievementPoints = preservedGroupLeaderScore.achievementPoints;
+        logs.push(appliedGroupLeaderLog);
+      }
+
       let adviserNotes = oldRes?.adviserNotes || null;
       let status: EvaluationResult["status"] = "AUTO";
 
@@ -3206,14 +3225,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
 
       const totalPoints = studyPoints + violationPoints + extracurricularPoints + communityPoints + achievementPoints;
-      
-      let grade: EvaluationResult["grade"] = "TRUNG BÌNH";
-      if (totalPoints >= 90) grade = "XUẤT SẮC";
-      else if (totalPoints >= 80) grade = "TỐT";
-      else if (totalPoints >= 70) grade = "KHÁ";
-      else if (totalPoints >= 50) grade = "TRUNG BÌNH";
-      else if (totalPoints >= 30) grade = "YẾU";
-      else grade = "KÉM";
+      const grade: EvaluationResult["grade"] = classifyConductGrade(totalPoints);
 
       return {
         studentId: student.id,
@@ -3230,13 +3242,14 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         grade,
         status,
         adviserNotes,
+        ...(preservedGroupLeaderScore ? { groupLeaderScore: preservedGroupLeaderScore } : {}),
         logs
       };
     });
 
     setResults(computedResults);
     saveToStorage("unihub_results", computedResults);
-  }, [students, members, activities, attendance, evidence, classReviews, facultyReviews, period.id, criteria, dailyAttendance]);
+  }, [students, members, activities, attendance, evidence, classReviews, facultyReviews, period.id, criteria, dailyAttendance, users, groupAttendances]);
 
   const login = async (emailInput: string, passwordInput?: string): Promise<boolean> => {
     if (!passwordInput || !passwordInput.trim() || !emailInput || !emailInput.trim()) {
@@ -3248,35 +3261,70 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const lowerInput = trimmedInput.toLowerCase();
     const normInputEmail = normalizeEmailDomain(lowerInput);
     const inputLocalPart = getLoginLocalPart(lowerInput);
-    const defaultStaffPasswords = ["123456", "Abc@123", "123", "admin@123", "daotao@123", "phhg@123"];
 
     // Phân loại tài khoản: Chỉ xét là sinh viên nếu đầu vào dạng DTG2451... hoặc số CCCD 12 số
     const isStudentCandidate = isStudentIdentifier(trimmedInput);
 
-    // Helper: test if password matches candidate
+    // Ưu tiên xác thực trực tiếp với Firebase Auth trước (cho tài khoản đã cấp trên Cloud Auth)
+    let preAuthCred: any = null;
+    const candidateAuthEmails = Array.from(new Set([
+      lowerInput.includes("@") ? normInputEmail : `${lowerInput}@phhg.edu.vn`,
+      ...(isStudentCandidate ? [getStudentAuthAliasEmail(trimmedInput)].filter(Boolean) : [])
+    ]));
+    for (const authEmail of candidateAuthEmails) {
+      try {
+        preAuthCred = await signInWithEmailAndPassword(auth, authEmail, trimmedPass);
+        if (preAuthCred?.user) break;
+      } catch {}
+    }
+
+    // Helper: kiểm tra mật khẩu nghiêm ngặt — KHÔNG bao giờ cho phép mật khẩu mặc định cứng ("123", "123456"...) vượt qua khi tài khoản đã có mật khẩu hoặc CCCD!
     const checkUserPassword = (u: UserAccount, s?: Student | null) => {
+      if (preAuthCred?.user) {
+        const authedEmail = (preAuthCred.user.email || "").toLowerCase();
+        const uEmail = (u.email || "").toLowerCase();
+        const uAlias = u.targetId ? getStudentAuthAliasEmail(u.targetId).toLowerCase() : "";
+        if (authedEmail && (authedEmail === uEmail || authedEmail === normalizeEmailDomain(uEmail) || authedEmail === uAlias)) {
+          return true;
+        }
+      }
       const effectiveRole = resolveRoleForAccount(u.email || u.username, u.role);
       if (effectiveRole === UserRole.STUDENT) {
         const stud = s || (isStudentCandidate ? students.find(x => isStudentCodeLoginMatch(x.id, u.targetId || u.username)) : null);
         const studPass = (stud as any)?.password?.trim();
         const explicitPass = (u as any)?.password?.trim();
-        if (studPass && studPass === trimmedPass) return true;
-        if (explicitPass && explicitPass === trimmedPass) return true;
-        if (stud?.idCard && isIdCardLoginMatch(stud.idCard, trimmedPass)) return true;
-        return trimmedPass === "123456" || trimmedPass === "123" || trimmedPass === "Abc@123";
+        // Nếu sinh viên đã đặt mật khẩu riêng -> BẮT BUỘC khớp mật khẩu đó (không rơi xuống CCCD)
+        if (studPass) return studPass === trimmedPass;
+        if (explicitPass) return explicitPass === trimmedPass;
+        // Chưa đổi mật khẩu lần đầu -> chỉ chấp nhận đúng số CCCD trong hồ sơ
+        if (stud?.idCard && String(stud.idCard).trim()) {
+          return isIdCardLoginMatch(stud.idCard, trimmedPass);
+        }
+        return false;
       } else {
         const explicitPass = (u as any)?.password?.trim();
-        if (explicitPass && explicitPass === trimmedPass) return true;
-        // Cho phép các mật khẩu mặc định phổ biến đối với cán bộ, giảng viên, tổ chức
-        return defaultStaffPasswords.includes(trimmedPass);
+        if (explicitPass) return explicitPass === trimmedPass;
+        // Tài khoản cán bộ không có mật khẩu cục bộ -> chỉ đăng nhập qua Firebase Auth (preAuthCred)
+        // Riêng môi trường phát triển cục bộ (DEV) cho phép mật khẩu khởi tạo duy nhất cho tài khoản mẫu chưa provision Firebase Auth
+        if ((import.meta as any)?.env?.DEV) {
+          return trimmedPass === "Phhg@2026";
+        }
+        return false;
       }
     };
 
     const checkStudentPassword = (s: Student) => {
+      if (preAuthCred?.user) {
+        const authedEmail = (preAuthCred.user.email || "").toLowerCase();
+        const sAlias = getStudentAuthAliasEmail(s.id).toLowerCase();
+        if (authedEmail && (authedEmail === sAlias || authedEmail === (s.email || "").toLowerCase())) {
+          return true;
+        }
+      }
       const studPass = (s as any)?.password?.trim();
-      if (studPass && studPass === trimmedPass) return true;
-      if (s.idCard && isIdCardLoginMatch(s.idCard, trimmedPass)) return true;
-      return trimmedPass === "123456" || trimmedPass === "123" || trimmedPass === "Abc@123";
+      if (studPass) return studPass === trimmedPass;
+      if (s.idCard && String(s.idCard).trim()) return isIdCardLoginMatch(s.idCard, trimmedPass);
+      return false;
     };
 
     // 1. TÌM VÀ ĐỐI CHIẾU TÀI KHOẢN TRONG LOCAL STATE
@@ -3395,24 +3443,26 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     // Đồng bộ Firebase Auth trong nền an toàn tuyệt đối, không làm sập luồng đăng nhập
-    let authCred: any = null;
-    try {
+    let authCred: any = preAuthCred || null;
+    if (!authCred) {
       try {
-        authCred = await signInWithEmailAndPassword(auth, targetEmail, trimmedPass);
-      } catch (err: any) {
-        const errorCode = err?.code || "";
-        if (
-          errorCode === "auth/invalid-credential" || 
-          errorCode === "auth/user-not-found" || 
-          errorCode === "auth/wrong-password"
-        ) {
-          try {
-            authCred = await createUserWithEmailAndPassword(auth, targetEmail, trimmedPass);
-          } catch {}
+        try {
+          authCred = await signInWithEmailAndPassword(auth, targetEmail, trimmedPass);
+        } catch (err: any) {
+          const errorCode = err?.code || "";
+          if (
+            errorCode === "auth/invalid-credential" || 
+            errorCode === "auth/user-not-found" || 
+            errorCode === "auth/wrong-password"
+          ) {
+            try {
+              authCred = await createUserWithEmailAndPassword(auth, targetEmail, trimmedPass);
+            } catch {}
+          }
         }
+      } catch (authErr) {
+        console.warn("Firebase Auth sync skipped after local login success:", authErr);
       }
-    } catch (authErr) {
-      console.warn("Firebase Auth sync skipped after local login success:", authErr);
     }
 
     // Xây dựng profile người dùng
@@ -3475,7 +3525,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     }
 
-    // Kiểm tra phân luồng 3 cổng: Sinh viên (unihubhg) vs Admin tối cao (unihub-admin) vs Cán bộ & Tổ chức (unihubhg-ad)
+    // Kiểm tra phân luồng 3 cổng: Sinh viên (unihubhg) vs Quản trị Hệ thống (unihub-admin) vs Cán bộ & Tổ chức (unihubhg-ad)
     const portalMode = getPortalMode();
     if (portalMode === "STUDENT" && !isRoleAllowedInStudentPortal(userDoc.role)) {
       console.warn(`Phân luồng: Chặn đăng nhập Cán bộ tại Cổng Sinh viên. Vai trò: ${userDoc.role}`);
@@ -3487,10 +3537,10 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     if (portalMode === "ADMIN" && !isRoleAllowedInAdminPortal(userDoc.role)) {
       if (isRoleAllowedInStaffPortal(userDoc.role)) {
-        console.warn(`Phân luồng: Chặn Cán bộ tại Cổng Admin tối cao. Vai trò: ${userDoc.role}`);
+        console.warn(`Phân luồng: Chặn Cán bộ tại Cổng Quản trị Hệ thống. Vai trò: ${userDoc.role}`);
         throw new Error(`PORTAL_MISMATCH_ADMIN_STAFF:${userDoc.role}`);
       } else {
-        console.warn(`Phân luồng: Chặn Sinh viên tại Cổng Admin tối cao. Vai trò: ${userDoc.role}`);
+        console.warn(`Phân luồng: Chặn Sinh viên tại Cổng Quản trị Hệ thống. Vai trò: ${userDoc.role}`);
         throw new Error(`PORTAL_MISMATCH_ADMIN_STUDENT:${userDoc.role}`);
       }
     }
@@ -3565,7 +3615,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const today = new Date().toISOString().split("T")[0];
     if (activityObj.registrationOpen === false || activityObj.status === "COMPLETED" || (activityObj.expiryDate && activityObj.expiryDate < today)) {
-      alert("Đăng ký thất bại: Hoạt động đã đóng đăng ký, đã hết hạn hoặc đã kết thúc!");
+      notifyToast("Đăng ký thất bại: Hoạt động đã đóng đăng ký, đã hết hạn hoặc đã kết thúc!");
       return false;
     }
 
@@ -3575,7 +3625,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (isInternalScope && currentUser.role !== UserRole.ADMIN) {
       const isMember = members.some(m => m.studentId?.toLowerCase() === effectiveStudentId.toLowerCase() && m.orgId === activityObj.orgId && m.status === "ACTIVE");
       if (!isMember) {
-        alert("Đăng ký thất bại: Đây là hoạt động nội bộ CLB, chỉ thành viên chính thức mới được đăng ký tham gia!");
+        notifyToast("Đăng ký thất bại: Đây là hoạt động nội bộ CLB, chỉ thành viên chính thức mới được đăng ký tham gia!");
         return false;
       }
     }
@@ -3592,7 +3642,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (activityObj.maxParticipants !== undefined && activityObj.maxParticipants > 0) {
       const currentCount = attendance.filter(a => a.activityId === cleanActivityId).length;
       if (currentCount >= activityObj.maxParticipants) {
-        alert("Đăng ký thất bại: Hoạt động đã đạt số lượng người tham gia tối đa!");
+        notifyToast("Đăng ký thất bại: Hoạt động đã đạt số lượng người tham gia tối đa!");
         return false;
       }
     }
@@ -3716,7 +3766,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const effectiveOrgId = targetOrg.id;
 
     if (currentUser.role !== UserRole.ADMIN && !targetOrg.recruitmentOpen) {
-      alert(`Câu lạc bộ "${targetOrg.name}" hiện chưa mở cổng hoặc đã kết thúc đợt tuyển thành viên mới!`);
+      notifyToast(`Câu lạc bộ "${targetOrg.name}" hiện chưa mở cổng hoặc đã kết thúc đợt tuyển thành viên mới!`);
       return;
     }
 
@@ -3728,7 +3778,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     );
     if (alreadyExists) {
       console.warn("Member request already exists or active");
-      alert("Bạn đã nộp đơn hoặc đang là thành viên chính thức của CLB này!");
+      notifyToast("Bạn đã nộp đơn hoặc đang là thành viên chính thức của CLB này!");
       return;
     }
 
@@ -3831,13 +3881,14 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const trimmedNewPass = (isAdmin || isSelf) && password && password.trim() ? password.trim() : undefined;
 
-    // Strip protected academic & administrative fields if not Admin
+    // Strip protected academic, administrative & tuition fields if not Admin or Training Dept
     const safeFields: Partial<Student> = { ...(additionalFields || {}) };
     delete (safeFields as any).id;
-    if (currentUser.role !== UserRole.ADMIN) {
+    if (currentUser.role !== UserRole.ADMIN && currentUser.role !== UserRole.TRAINING_DEPT) {
       delete safeFields.gpa;
       delete safeFields.gpa10;
       delete safeFields.creditsEarned;
+      delete safeFields.accumulatedCredits;
       delete safeFields.learningWarning;
       delete safeFields.learningStatus;
       delete safeFields.academicGrade;
@@ -3847,6 +3898,22 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       delete safeFields.facultyId;
       delete safeFields.learningDataLocked;
       delete safeFields.groupName;
+      delete safeFields.trainingSystem;
+      delete safeFields.trainingCourse;
+      delete safeFields.trainingMajor;
+      delete safeFields.specialization;
+      delete safeFields.facultyInCharge;
+      delete safeFields.academicYears;
+      delete safeFields.adviser;
+      delete safeFields.registeredSubjectsCount;
+      delete safeFields.creditClassesList;
+      delete safeFields.enrollmentNotes;
+      delete safeFields.totalTuition;
+      delete safeFields.paidTuition;
+      delete safeFields.debtTuition;
+      delete safeFields.paymentStatus;
+      delete (safeFields as any).isClassSecretary;
+      delete (safeFields as any).classSecretaryForClassId;
     }
     if (safeFields.classId) {
       safeFields.classId = normalizeClassId(safeFields.classId);
@@ -4339,19 +4406,19 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const targetStudent = students.find(s => s.id === cleanStudentId);
     if (!targetStudent) {
       console.warn("Cannot add member: student not found in students directory");
-      alert("Thêm thất bại: Không tìm thấy sinh viên có mã " + cleanStudentId + " trong cơ sở dữ liệu sinh viên.");
+      notifyToast("Thêm thất bại: Không tìm thấy sinh viên có mã " + cleanStudentId + " trong cơ sở dữ liệu sinh viên.");
       return false;
     }
     const isCleanDuplicate = members.some(m => m.orgId === member.orgId && m.studentId === cleanStudentId);
     const isDuplicate = members.some(m => m.orgId === member.orgId && m.studentId === member.studentId);
     if (isDuplicate) {
       console.warn("Student is already a member of this organization");
-      alert("Thêm thất bại: Sinh viên " + cleanStudentId + " đã là thành viên của tổ chức.");
+      notifyToast("Thêm thất bại: Sinh viên " + cleanStudentId + " đã là thành viên của tổ chức.");
       return false;
     }
     if (isCleanDuplicate) {
       console.warn("Student is already a member of this organization");
-      alert("Thêm thất bại: Sinh viên " + cleanStudentId + " đã là thành viên của tổ chức.");
+      notifyToast("Thêm thất bại: Sinh viên " + cleanStudentId + " đã là thành viên của tổ chức.");
       return false;
     }
     const newMember: OrganizationMember = {
@@ -4800,7 +4867,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         [targetSemesterId]: newSemesterData
       };
 
-      const isCurrent = targetSemesterId === "HOCKY_2_2025_2026";
+      const isCurrent = targetSemesterId === (period?.id || SEED_PERIOD.id);
       const { id: _ignoreId, classId: _ignoreClass, name: _ignoreName, facultyId: _ignoreFaculty, ...academicFields } = item;
       const mergedStudent: Student = {
         ...baseStudent,
@@ -4980,13 +5047,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         else if (criteriaCategory.includes("khen thưởng")) achievementPoints = Math.min(10, Math.max(0, achievementPoints + points));
 
         const totalPoints = studyPoints + violationPoints + extracurricularPoints + communityPoints + achievementPoints;
-        let grade: EvaluationResult["grade"] = "TRUNG BÌNH";
-        if (totalPoints >= 90) grade = "XUẤT SẮC";
-        else if (totalPoints >= 80) grade = "TỐT";
-        else if (totalPoints >= 70) grade = "KHÁ";
-        else if (totalPoints >= 50) grade = "TRUNG BÌNH";
-        else if (totalPoints >= 30) grade = "YẾU";
-        else grade = "KÉM";
+        const grade: EvaluationResult["grade"] = classifyConductGrade(totalPoints);
 
         return {
           ...res,
@@ -5657,7 +5718,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
     setResults(updatedResults);
     saveToStorage("unihub_results", updatedResults);
-    alert("Đã áp dụng toàn bộ điểm đề xuất của Tổ trưởng thành công!");
+    notifyToast("Đã áp dụng toàn bộ điểm đề xuất của Tổ trưởng thành công!");
   };
 
   const aggregateGroupAttendancesToDaily = (classId: string, date: string, reporterName: string) => {
@@ -5676,7 +5737,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const approvedReports = groupAttendances.filter(ga => (ga.classId === classId || normalizeClassId(ga.classId) === normClassId) && ga.date === date && ga.status === "APPROVED");
     if (approvedReports.length === 0) {
-      alert("Không có báo cáo chuyên cần cấp Tổ nào đã được duyệt cho ngày này!");
+      notifyToast("Không có báo cáo chuyên cần cấp Tổ nào đã được duyệt cho ngày này!");
       return;
     }
 
@@ -6131,7 +6192,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const normUsername = account.username.trim().toLowerCase();
     const existingUser = users.find(u => u.username.toLowerCase() === normUsername && u.id !== account.id);
     if (existingUser) {
-      alert(`Tên đăng nhập "${account.username}" đã tồn tại trên hệ thống! Vui lòng chọn tên đăng nhập khác.`);
+      notifyToast(`Tên đăng nhập "${account.username}" đã tồn tại trên hệ thống! Vui lòng chọn tên đăng nhập khác.`);
       return;
     }
 
@@ -6199,7 +6260,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!clubIdClean) return;
     const protectedOrgs = ["doantn", "hoisv", "doan_hoi"];
     if (protectedOrgs.includes(clubIdClean)) {
-      alert("Không thể xóa tổ chức Đoàn - Hội mặc định của Phân hiệu!");
+      notifyToast("Không thể xóa tổ chức Đoàn - Hội mặc định của Phân hiệu!");
       return;
     }
     const orgToDelete = organizations.find(o => o.id.toLowerCase() === clubIdClean);
@@ -6276,7 +6337,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const normUsername = account.username.trim().toLowerCase();
     const existingWithSameUsername = users.find(u => u.username.toLowerCase() === normUsername && u.id !== account.id);
     if (existingWithSameUsername) {
-      alert(`Tên đăng nhập "${account.username}" đã tồn tại trên hệ thống! Vui lòng chọn tên đăng nhập khác.`);
+      notifyToast(`Tên đăng nhập "${account.username}" đã tồn tại trên hệ thống! Vui lòng chọn tên đăng nhập khác.`);
       return;
     }
     const safeAccount = { ...account };
@@ -6307,7 +6368,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const normUsername = safeAccount.username.trim().toLowerCase();
       const existingWithSameUsername = users.find(u => u.username.toLowerCase() === normUsername && u.id !== userId);
       if (existingWithSameUsername) {
-        alert(`Tên đăng nhập "${safeAccount.username}" đã tồn tại trên hệ thống! Vui lòng chọn tên đăng nhập khác.`);
+        notifyToast(`Tên đăng nhập "${safeAccount.username}" đã tồn tại trên hệ thống! Vui lòng chọn tên đăng nhập khác.`);
         return;
       }
     }
@@ -6324,17 +6385,17 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       delete (safeAccount as any).username;
     } else {
       if (userId === currentUser.id && safeAccount.role && safeAccount.role !== UserRole.ADMIN) {
-        alert("Không thể tự hạ quyền tài khoản quản trị viên đang đăng nhập!");
+        notifyToast("Không thể tự hạ quyền tài khoản quản trị viên đang đăng nhập!");
         return;
       }
       const targetUser = users.find(u => u.id === userId);
       if (targetUser?.username === "admin" && safeAccount.role && safeAccount.role !== UserRole.ADMIN) {
-        alert("Không thể thay đổi vai trò của tài khoản quản trị viên hệ thống mặc định!");
+        notifyToast("Không thể thay đổi vai trò của tài khoản quản trị viên hệ thống mặc định!");
         return;
       }
       const otherRootAdmins = ["cthssv@phhg.edu.vn", "cthssv@hg.edu.vn", "pcthssv@hg.edu.vn", "admin@phhg.edu.vn", "superadmin"];
       if (targetUser && otherRootAdmins.includes(targetUser.username.toLowerCase()) && safeAccount.role && safeAccount.role !== UserRole.ADMIN) {
-        alert("Không thể thay đổi vai trò của tài khoản quản trị viên hệ thống mặc định!");
+        notifyToast("Không thể thay đổi vai trò của tài khoản quản trị viên hệ thống mặc định!");
         return;
       }
     }
@@ -6355,18 +6416,18 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     if (!userId || !userId.trim()) return;
     if (userId === currentUser.id) {
-      alert("Không thể tự xóa tài khoản quản trị viên đang đăng nhập!");
+      notifyToast("Không thể tự xóa tài khoản quản trị viên đang đăng nhập!");
       return;
     }
     const userToDelete = users.find(u => u.id === userId);
     if (!userToDelete) return;
     if (userToDelete?.username === "admin") {
-      alert("Không thể xóa tài khoản quản trị viên hệ thống mặc định!");
+      notifyToast("Không thể xóa tài khoản quản trị viên hệ thống mặc định!");
       return;
     }
     const otherRootAdmins = ["cthssv@phhg.edu.vn", "cthssv@hg.edu.vn", "pcthssv@hg.edu.vn", "admin@phhg.edu.vn", "superadmin"];
     if (userToDelete && otherRootAdmins.includes(userToDelete.username.toLowerCase())) {
-      alert("Không thể xóa tài khoản quản trị viên hệ thống mặc định!");
+      notifyToast("Không thể xóa tài khoản quản trị viên hệ thống mặc định!");
       return;
     }
     setUsers(prev => {
@@ -6648,9 +6709,9 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const classFeedbacks = feedbacks.filter(fb => normalizeClassId(fb.toClassId) === norm);
     const classUnlockReqs = unlockRequests.filter(ur => normalizeClassId(ur.classId) === norm);
     const classGradeAppeals = gradeAppeals.filter(ga => normalizeClassId(ga.classId) === norm);
-    const classEvidence = evidence.filter(ev => normalizeClassId(ev.classId) !== norm && !deletedStudentIds.has(ev.studentId));
-    const classMembers = members.filter(m => !deletedStudentIds.has(m.studentId) && normalizeClassId(m.classId) !== norm);
-    const classAttendance = attendance.filter(a => !deletedStudentIds.has(a.studentId));
+    const classEvidence = evidence.filter(ev => normalizeClassId(ev.classId) === norm || deletedStudentIds.has(ev.studentId));
+    const classMembers = members.filter(m => deletedStudentIds.has(m.studentId) || normalizeClassId(m.classId) === norm);
+    const classAttendance = attendance.filter(a => deletedStudentIds.has(a.studentId));
     const isCustom = customClasses.some(c => normalizeClassId(c) === norm);
 
     const recycleItem: RecycleBinItem = {
@@ -7040,13 +7101,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         else if (category.toLowerCase().includes("khen thưởng") || category.includes("TC5")) achievementPoints = Math.min(10, Math.max(0, achievementPoints + safePoints));
 
         const totalPoints = studyPoints + violationPoints + extracurricularPoints + communityPoints + achievementPoints;
-        let grade: EvaluationResult["grade"] = "TRUNG BÌNH";
-        if (totalPoints >= 90) grade = "XUẤT SẮC";
-        else if (totalPoints >= 80) grade = "TỐT";
-        else if (totalPoints >= 70) grade = "KHÁ";
-        else if (totalPoints >= 50) grade = "TRUNG BÌNH";
-        else if (totalPoints >= 30) grade = "YẾU";
-        else grade = "KÉM";
+        const grade: EvaluationResult["grade"] = classifyConductGrade(totalPoints);
 
         const adjusterSource = currentUser.role === UserRole.ADVISER ? "GV_ĐIỀU_CHỈNH" : currentUser.role === UserRole.ADMIN ? "ADMIN" : "BCS_DUYỆT";
         const updatedLogs = [
@@ -7677,11 +7732,11 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!congress) return;
 
     if (!congress.isYouthUnionApproved) {
-      alert("Chi đoàn chưa được BCH Đoàn TNCS Hồ Chí Minh Phân hiệu cấp phép mở Đại hội! Vui lòng liên hệ Đoàn cấp trên phê duyệt trước khi mở hòm phiếu.");
+      notifyToast("Chi đoàn chưa được BCH Đoàn TNCS Hồ Chí Minh Phân hiệu cấp phép mở Đại hội! Vui lòng liên hệ Đoàn cấp trên phê duyệt trước khi mở hòm phiếu.");
       return;
     }
     if (congress.isYouthUnionClosed) {
-      alert("Đại hội Chi đoàn hiện đang bị ĐÓNG / KHÓA bởi BCH Đoàn Phân hiệu. Không thể mở hòm phiếu!");
+      notifyToast("Đại hội Chi đoàn hiện đang bị ĐÓNG / KHÓA bởi BCH Đoàn Phân hiệu. Không thể mở hòm phiếu!");
       return;
     }
 
@@ -7782,36 +7837,32 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return { success: false, message: `Bạn chỉ được chọn tối đa ${box.maxVotesPerBallot} ứng viên.` };
     }
 
-    // Safe UTF-8 Base64 hash
-    const rawHash = `${congress.campaignId}_${congress.classId}_${ballotBoxId}_${voterStudentId.trim().toUpperCase()}`;
-    let voterHash = "";
-    try {
-      voterHash = btoa(encodeURIComponent(rawHash));
-    } catch {
-      voterHash = btoa(rawHash);
-    }
-    const legacyHash = (() => {
-      try { return btoa(rawHash); } catch { return ""; }
-    })();
+    // Mã băm một chiều SHA-256 chống truy ngược danh tính cử tri (kèm kiểm tra tương thích ngược chống bỏ phiếu lặp)
+    const voterHash = await hashCongressVoter(congress.campaignId, congress.classId, ballotBoxId, voterStudentId);
+    const legacyHashes = getLegacyCongressVoterHashes(congress.campaignId, congress.classId, ballotBoxId, voterStudentId);
 
     const existingVotes = box.votes || [];
-    if (existingVotes.some(v => v.voterHash === voterHash || (legacyHash && v.voterHash === legacyHash))) {
+    if (existingVotes.some(v => v.voterHash === voterHash || legacyHashes.includes(v.voterHash))) {
       return { success: false, message: "Bạn đã hoàn thành bỏ phiếu cho hòm phiếu này rồi." };
     }
 
     const newVote: CongressVote = {
-      id: `VOTE_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      id: `VOTE_${Math.random().toString(36).substring(2, 10)}_${Math.random().toString(36).substring(2, 6)}`,
       ballotBoxId,
       voterHash,
       selectedCandidateIds,
-      submittedAt: new Date().toISOString()
+      submittedAt: new Date().toISOString().split("T")[0]
     };
 
-    const nextVotes = [...existingVotes, newVote];
+    // Chèn ngẫu nhiên vào hòm phiếu để không thể đối chiếu theo thứ tự thời gian với danh sách cử tri đã bỏ phiếu
+    const nextVotes = [...existingVotes];
+    const insertIdx = Math.floor(Math.random() * (nextVotes.length + 1));
+    nextVotes.splice(insertIdx, 0, newVote);
     const nextBoxes = [...congress.ballotBoxes];
     nextBoxes[boxIdx] = { ...box, votes: nextVotes };
 
-    const nextVoterIds = Array.from(new Set([...(congress.voterIds || []), voterStudentId.trim()]));
+    // Sắp xếp danh sách cử tri đã bỏ phiếu theo thứ tự từ điển (không theo thứ tự thời gian)
+    const nextVoterIds = Array.from(new Set([...(congress.voterIds || []), voterStudentId.trim()])).sort((a, b) => a.localeCompare(b));
     const updatedCongress: ClassCongress = {
       ...congress,
       voterIds: nextVoterIds,
@@ -7820,7 +7871,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     await saveClassCongress(updatedCongress);
-    return { success: true, message: "Bỏ phiếu thành công! Phiếu bầu của bạn đã được ghi nhận ẩn danh." };
+    return { success: true, message: "Bỏ phiếu thành công! Phiếu bầu của bạn đã được mã hóa một chiều và ghi nhận ẩn danh." };
   };
 
   const appointCongressRoles = async (congressId: string, appointments: CongressAppointment[]) => {

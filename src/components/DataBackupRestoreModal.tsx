@@ -2,6 +2,7 @@ import React, { useState, useRef } from "react";
 import { Download, Upload, ShieldCheck, Database, RefreshCw, X, AlertTriangle, CheckCircle2, FileJson, Trash2, RotateCcw, Clock } from "lucide-react";
 import { useUniHub } from "../state";
 import { UserRole } from "../types";
+import { notifyToast, requestConfirm } from "./UiFeedback";
 
 interface DataBackupRestoreModalProps {
   isOpen: boolean;
@@ -67,7 +68,7 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
   // 1. Export JSON backup of entire database
   const handleExportBackup = () => {
     if (!currentUser || (currentUser.role !== UserRole.ADMIN && currentUser.role !== UserRole.TRAINING_DEPT)) {
-      alert("Chỉ Quản trị viên hệ thống (Admin) hoặc Phòng Đào tạo mới có quyền xuất bản sao lưu CSDL.");
+      notifyToast("Chỉ Quản trị viên hệ thống (Admin) hoặc Phòng Đào tạo mới có quyền xuất bản sao lưu CSDL.");
       return;
     }
     try {
@@ -122,7 +123,7 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      alert("Lỗi khi xuất file sao lưu: " + (err?.message || err));
+      notifyToast("Lỗi khi xuất file sao lưu: " + (err?.message || err));
     }
   };
 
@@ -179,28 +180,28 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
   };
 
   // Phục hồi nhanh từ bản sao lưu Local Storage tự động
-  const handleRestoreFromLocalShield = () => {
+  const handleRestoreFromLocalShield = async () => {
     try {
       if (currentUser?.role !== UserRole.ADMIN) {
-        alert("Chỉ Quản trị viên hệ thống (Admin) mới có quyền khôi phục dữ liệu.");
+        notifyToast("Chỉ Quản trị viên hệ thống (Admin) mới có quyền khôi phục dữ liệu.");
         return;
       }
       const backupStuds = localStorage.getItem("unihub_students_backup");
       const backupUsers = localStorage.getItem("unihub_users_backup");
       if (!backupStuds && !backupUsers) {
-        alert("Chưa có bản sao lưu dự phòng tự động nào được ghi nhận trên trình duyệt này!");
+        notifyToast("Chưa có bản sao lưu dự phòng tự động nào được ghi nhận trên trình duyệt này!");
         return;
       }
       const studs = backupStuds ? JSON.parse(backupStuds) : [];
       const usrs = backupUsers ? JSON.parse(backupUsers) : [];
-      if (confirm(`Tìm thấy bản sao lưu bảo vệ gồm ${studs.length} sinh viên và ${usrs.length} tài khoản. Bạn có chắc chắn muốn khôi phục ngay không?`)) {
+      if ((await requestConfirm(`Tìm thấy bản sao lưu bảo vệ gồm ${studs.length} sinh viên và ${usrs.length} tài khoản. Bạn có chắc chắn muốn khôi phục ngay không?`))) {
         if (restoreAllDataBackup) {
           restoreAllDataBackup({ students: studs, users: usrs });
         }
-        alert("Đã khôi phục thành công từ bản sao lưu dự phòng tự động!");
+        notifyToast("Đã khôi phục thành công từ bản sao lưu dự phòng tự động!");
       }
     } catch (e: any) {
-      alert("Lỗi khi khôi phục từ bản dự phòng: " + e.message);
+      notifyToast("Lỗi khi khôi phục từ bản dự phòng: " + e.message);
     }
   };
 
@@ -215,7 +216,7 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
             </span>
             <div>
               <h3 className="text-sm font-black uppercase tracking-wide">Trung Tâm Bảo Vệ & Sao Lưu Dữ Liệu</h3>
-              <p className="text-[10.5px] text-slate-300">Bảo toàn vĩnh viễn dữ liệu sinh viên, học vụ và tài khoản người dùng</p>
+              <p className="text-xs text-slate-300">Bảo toàn vĩnh viễn dữ liệu sinh viên, học vụ và tài khoản người dùng</p>
             </div>
           </div>
           <button 
@@ -229,17 +230,17 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
         {/* Content */}
         <div className="p-6 space-y-5 text-xs text-slate-700 max-h-[75vh] overflow-y-auto">
           {/* Status summary banner */}
-          <div className="p-3.5 bg-indigo-50/80 border border-indigo-150 rounded-xl flex items-center justify-between">
+          <div className="p-3.5 bg-indigo-50/80 border border-indigo-200 rounded-xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <Database className="text-indigo-600" size={18} />
               <div>
-                <span className="text-[10px] text-slate-500 font-bold uppercase block">Trạng thái CSDL hiện thời</span>
+                <span className="text-xs text-slate-500 font-bold uppercase block">Trạng thái CSDL hiện thời</span>
                 <span className="text-xs font-black text-slate-900">
                   {students.length} Sinh viên &bull; {users.length} Tài khoản &bull; {teacherAssignments.length} Lớp học phần
                 </span>
               </div>
             </div>
-            <span className="px-2 py-1 text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 rounded-md border border-emerald-200">
+            <span className="px-2 py-1 text-xs font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 rounded-md border border-emerald-200">
               Đã kích hoạt lá chắn bảo vệ
             </span>
           </div>
@@ -252,7 +253,7 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
                   <Download size={14} className="text-indigo-600" />
                   <span>1. Xuất file Sao lưu Toàn bộ CSDL về Máy tính (.json)</span>
                 </div>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
+                <p className="text-xs text-slate-500 leading-relaxed">
                   Tải về bản sao lưu toàn vẹn chứa tất cả danh sách sinh viên, điểm GPA, thời khóa biểu, tài khoản và quy chế. Quý Thầy/Cô có thể lưu vào máy cá nhân hoặc Google Drive để không bao giờ bị mất dữ liệu.
                 </p>
               </div>
@@ -275,7 +276,7 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
                     <Upload size={14} className="text-emerald-600" />
                     <span>2. Khôi phục CSDL từ File Sao lưu (.json)</span>
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                  <p className="text-xs text-slate-500 leading-relaxed">
                     Khôi phục lại toàn bộ sinh viên và tài khoản từ file backup đã lưu trước đó. Dữ liệu sẽ được ghi đè an toàn và đồng bộ ngay tức thì lên đám mây.
                   </p>
                 </div>
@@ -304,13 +305,13 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
                     <RefreshCw size={13} className="text-amber-700" />
                     <span>3. Phục hồi khẩn cấp từ Bản sao ngầm (Local Backup Slot)</span>
                   </div>
-                  <p className="text-[11px] text-amber-800 leading-relaxed">
+                  <p className="text-xs text-amber-800 leading-relaxed">
                     Hệ thống luôn tự động lưu riêng một bản sao dự phòng của danh sách sinh viên & tài khoản. Nếu vừa bấm nhầm hoặc bị lỗi hiển thị, Thầy/Cô có thể bấm khôi phục ngay.
                   </p>
                 </div>
                 <button
                   onClick={handleRestoreFromLocalShield}
-                  className="px-3.5 py-1.5 bg-amber-700 hover:bg-amber-800 text-white font-bold text-[11px] rounded-lg inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
+                  className="px-3.5 py-1.5 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
                 >
                   <RefreshCw size={12} />
                   <span>Khôi Phục Bản Sao Ngầm</span>
@@ -323,7 +324,7 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
                 <AlertTriangle size={14} className="text-amber-500" />
                 <span>Quyền khôi phục CSDL dành riêng cho Quản trị viên (Admin)</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-slate-500">
+              <p className="text-xs leading-relaxed text-slate-500">
                 Cán bộ Phòng Đào tạo được phép xuất file sao lưu để lưu trữ ngoại tuyến an toàn. Để khôi phục dữ liệu toàn hệ thống từ tệp sao lưu, vui lòng liên hệ Quản trị viên.
               </p>
             </div>
@@ -336,16 +337,16 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
                 <Trash2 size={14} className="text-rose-600" />
                 <span>Thùng Rác Lớp Học (Tự Động Xóa Sau 7 Ngày)</span>
               </div>
-              <span className="px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-full">
+              <span className="px-2 py-0.5 bg-rose-100 text-rose-700 text-xs font-bold rounded-full">
                 {recycleBin.length} mục
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-500 leading-relaxed">
               Các lớp đã xóa được đóng gói lưu ngầm trong 7 ngày để đảm bảo an toàn. Chỉ khôi phục khi cán bộ bấm thủ công bên dưới. Sau 7 ngày, hệ thống sẽ tự động tiêu hủy vĩnh viễn.
             </p>
 
             {recycleBin.length === 0 ? (
-              <div className="p-3 bg-white border border-dashed border-slate-250 rounded-lg text-center text-slate-400 text-[11px]">
+              <div className="p-3 bg-white border border-dashed border-slate-200 rounded-lg text-center text-slate-400 text-xs">
                 Thùng rác trống. Không có lớp nào bị xóa trong 7 ngày qua.
               </div>
             ) : (
@@ -360,12 +361,12 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="font-black text-slate-900 text-xs truncate">{item.name}</span>
-                          <span className={`px-2 py-0.5 text-[9.5px] font-bold rounded flex items-center gap-1 ${daysLeft <= 2 ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-800"}`}>
+                          <span className={`px-2 py-0.5 text-xs font-bold rounded flex items-center gap-1 ${daysLeft <= 2 ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-800"}`}>
                             <Clock size={10} />
                             <span>Còn {daysLeft} ngày</span>
                           </span>
                         </div>
-                        <div className="text-[10px] text-slate-450 mt-0.5">
+                        <div className="text-xs text-slate-500 mt-0.5">
                           {item.itemCount || item.data?.students?.length || 0} SV &bull; Xóa bởi {item.deletedBy} &bull; {new Date(item.deletedAt).toLocaleDateString("vi-VN")}
                         </div>
                       </div>
@@ -373,7 +374,7 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           onClick={async () => {
-                            if (confirm(`Bạn có chắc muốn khôi phục Lớp "${item.name}" cùng toàn bộ sinh viên và dữ liệu học vụ trở lại hệ thống hoạt động?`)) {
+                            if ((await requestConfirm(`Bạn có chắc muốn khôi phục Lớp "${item.name}" cùng toàn bộ sinh viên và dữ liệu học vụ trở lại hệ thống hoạt động?`))) {
                               setIsProcessing(true);
                               try {
                                 await restoreClassFromRecycleBin(item.name);
@@ -386,7 +387,7 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
                             }
                           }}
                           disabled={isProcessing}
-                          className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px] rounded-lg inline-flex items-center gap-1 cursor-pointer shadow-xs transition-all disabled:opacity-50"
+                          className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg inline-flex items-center gap-1 cursor-pointer shadow-xs transition-all disabled:opacity-50"
                           title="Khôi phục lớp học này"
                         >
                           <RotateCcw size={11} />
@@ -395,7 +396,7 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
 
                         <button
                           onClick={async () => {
-                            if (confirm(`CẢNH BÁO: Bạn có chắc muốn XÓA VĨNH VIỄN Lớp "${item.name}" khỏi Thùng rác ngay bây giờ? Hành động này không thể hoàn tác!`)) {
+                            if ((await requestConfirm(`CẢNH BÁO: Bạn có chắc muốn XÓA VĨNH VIỄN Lớp "${item.name}" khỏi Thùng rác ngay bây giờ? Hành động này không thể hoàn tác!`))) {
                               setIsProcessing(true);
                               try {
                                 await purgeClassPermanently(item.name);
@@ -408,7 +409,7 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
                             }
                           }}
                           disabled={isProcessing}
-                          className="px-2 py-1.5 bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 font-bold text-[10.5px] rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                          className="px-2 py-1.5 bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 font-bold text-xs rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
                           title="Xóa vĩnh viễn khỏi thùng rác ngay"
                         >
                           <Trash2 size={11} />
@@ -426,20 +427,20 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
           {restoreStatus && (
             <div className="p-3.5 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-200 flex items-start gap-2">
               <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
-              <div className="text-[11px] font-medium leading-relaxed">{restoreStatus}</div>
+              <div className="text-xs font-medium leading-relaxed">{restoreStatus}</div>
             </div>
           )}
 
           {restoreError && (
             <div className="p-3.5 bg-rose-50 text-rose-800 rounded-xl border border-rose-200 flex items-start gap-2">
               <AlertTriangle size={16} className="text-rose-600 shrink-0 mt-0.5" />
-              <div className="text-[11px] font-medium leading-relaxed">{restoreError}</div>
+              <div className="text-xs font-medium leading-relaxed">{restoreError}</div>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="bg-slate-50 px-6 py-3.5 border-t border-slate-150 flex justify-end">
+        <div className="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-end">
           <button
             onClick={onClose}
             className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs rounded-xl cursor-pointer transition-colors"

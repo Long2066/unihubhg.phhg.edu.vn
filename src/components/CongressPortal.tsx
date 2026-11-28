@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { useUniHub, normalizeClassId } from "../state";
 import { SEED_STUDENTS } from "../data";
+import { hashCongressVoter, getLegacyCongressVoterHashes } from "../utils/academicRules";
 import { 
   UserRole, 
   CongressCampaign, 
@@ -43,6 +44,7 @@ import {
   CheckCheck,
   FileCheck
 } from "lucide-react";
+import { requestConfirm } from "./UiFeedback";
 
 const APPOINTMENT_ROLE_LABELS: Record<string, string> = {
   BI_THU_CHI_DOAN: "Bí thư Chi đoàn",
@@ -272,21 +274,35 @@ export const CongressPortal: React.FC = () => {
   };
 
   const currentVoterId = currentUser?.targetId || currentUser?.username || "";
+  const [voterBoxHashMap, setVoterBoxHashMap] = useState<Record<string, string>>({});
 
-  // Hash kiểm tra đã bầu
+  React.useEffect(() => {
+    if (!currentCongress || !currentVoterId) {
+      setVoterBoxHashMap({});
+      return;
+    }
+    let cancelled = false;
+    Promise.all(
+      (currentCongress.ballotBoxes || []).map(async box => {
+        const digest = await hashCongressVoter(currentCongress.campaignId, currentCongress.classId, box.id, currentVoterId);
+        return [box.id, digest] as const;
+      })
+    ).then(entries => {
+      if (!cancelled) {
+        setVoterBoxHashMap(Object.fromEntries(entries));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentCongress?.id, currentCongress?.campaignId, currentCongress?.classId, currentCongress?.ballotBoxes?.length, currentVoterId]);
+
+  // Hash một chiều SHA-256 kiểm tra đã bầu (tương thích ngược với phiếu cũ)
   const hasVotedForBox = (box: BallotBox) => {
     if (!currentCongress || !currentVoterId) return false;
-    const rawHash = `${currentCongress.campaignId}_${currentCongress.classId}_${box.id}_${currentVoterId.trim().toUpperCase()}`;
-    let utf8Hash = "";
-    try {
-      utf8Hash = btoa(encodeURIComponent(rawHash));
-    } catch {
-      utf8Hash = btoa(rawHash);
-    }
-    const legacyHash = (() => {
-      try { return btoa(rawHash); } catch { return ""; }
-    })();
-    return (box.votes || []).some(v => v.voterHash === utf8Hash || (legacyHash && v.voterHash === legacyHash));
+    const shaHash = voterBoxHashMap[box.id];
+    const legacyHashes = getLegacyCongressVoterHashes(currentCongress.campaignId, currentCongress.classId, box.id, currentVoterId);
+    return (box.votes || []).some(v => (shaHash && v.voterHash === shaHash) || legacyHashes.includes(v.voterHash));
   };
 
   const handleToggleCandidate = (boxId: string, candidateId: string, maxVotes: number) => {
@@ -604,7 +620,7 @@ export const CongressPortal: React.FC = () => {
             <Award size={20} />
           </div>
           <div>
-            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Bí thư Chi đoàn lớp hiện tại</span>
+            <span className="text-xs text-slate-500 font-bold uppercase tracking-wider block">Bí thư Chi đoàn lớp hiện tại</span>
             <span className="font-bold text-slate-900 text-sm">
               {currentSecretaryStudent ? `${currentSecretaryStudent.name} (${currentSecretaryStudent.id})` : (currentCongress.secretaryStudentId || "Chưa chỉ định Bí thư")}
             </span>
@@ -616,7 +632,7 @@ export const CongressPortal: React.FC = () => {
           {(isAdminOrYouthUnion || isAdviser) && (
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <div className="flex items-center gap-1.5 flex-1 sm:flex-initial">
-                <span className="text-[11px] text-slate-500 font-semibold whitespace-nowrap">Chỉ định Bí thư:</span>
+                <span className="text-xs text-slate-500 font-semibold whitespace-nowrap">Chỉ định Bí thư:</span>
                 <select
                   value={selectedSecStudentId}
                   onChange={(e) => setSelectedSecStudentId(e.target.value)}
@@ -724,15 +740,15 @@ export const CongressPortal: React.FC = () => {
         <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/10">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/10">
                 <Flag size={12} />
                 Chiến dịch Đoàn Phân hiệu
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase bg-slate-100 text-slate-700 font-mono">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-slate-100 text-slate-700 font-mono">
                 {activeCampaign?.academicYear || "2026-2027"}
               </span>
               {currentCongress && (
-                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase ${
+                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold tracking-wider uppercase ${
                   currentCongress.status === "VOTING" 
                     ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/10 animate-pulse"
                     : currentCongress.status === "APPROVED"
@@ -760,7 +776,7 @@ export const CongressPortal: React.FC = () => {
                   <Users size={16} />
                 </div>
                 <div className="text-left">
-                  <span className="text-[10px] text-indigo-700 block font-bold uppercase tracking-wider">Chi đoàn lớp của bạn</span>
+                  <span className="text-xs text-indigo-700 block font-bold uppercase tracking-wider">Chi đoàn lớp của bạn</span>
                   <span className="text-xs font-black text-indigo-950 font-mono tracking-tight">
                     {myOfficialClassId || <span className="text-rose-600 font-semibold">Chưa được xếp lớp</span>}
                   </span>
@@ -770,7 +786,7 @@ export const CongressPortal: React.FC = () => {
               <div className="bg-slate-50 p-2 rounded-2xl ring-1 ring-slate-900/5 flex items-center gap-2 min-h-[44px]">
                 <Users size={16} className="text-slate-400 ml-2" />
                 <div className="text-left pr-3">
-                  <span className="text-[10px] text-slate-400 block font-semibold uppercase tracking-wider">Lớp phụ trách</span>
+                  <span className="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Lớp phụ trách</span>
                   <span className="text-xs font-bold text-slate-900 font-mono">{myOfficialClassId || selectedClassId}</span>
                 </div>
               </div>
@@ -778,7 +794,7 @@ export const CongressPortal: React.FC = () => {
               <div className="bg-slate-50 p-2 rounded-2xl ring-1 ring-slate-900/5 flex items-center gap-2 min-h-[44px]">
                 <Users size={16} className="text-slate-400 ml-2" />
                 <div className="text-left">
-                  <span className="text-[10px] text-slate-400 block font-semibold uppercase tracking-wider">Chi đoàn lớp</span>
+                  <span className="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Chi đoàn lớp</span>
                   <select
                     value={selectedClassId}
                     onChange={(e) => setSelectedClassId(e.target.value)}
@@ -793,13 +809,13 @@ export const CongressPortal: React.FC = () => {
             )}
 
             {/* Quick info vai trò */}
-            <div className="px-3.5 py-2.5 rounded-2xl bg-indigo-50/50 border border-indigo-150/60 text-indigo-900 text-xs flex items-center gap-2 min-h-[44px]">
+            <div className="px-3.5 py-2.5 rounded-2xl bg-indigo-50/50 border border-indigo-200/60 text-indigo-900 text-xs flex items-center gap-2 min-h-[44px]">
               <Award size={15} className="text-indigo-600 shrink-0" />
               <div className="text-left">
                 <span className="font-bold block leading-none">
                   {isClassSecretary ? "Bí thư Chi đoàn" : isAdviser ? "Cố vấn học tập" : isAdminOrYouthUnion ? "Đoàn Phân hiệu / Admin" : "Cử tri Chi đoàn"}
                 </span>
-                <span className="text-[10px] text-indigo-700/80">
+                <span className="text-xs text-indigo-700/80">
                   {currentUser?.name || "Người dùng"}
                 </span>
               </div>
@@ -821,7 +837,7 @@ export const CongressPortal: React.FC = () => {
                       <h4 className="font-bold text-xs uppercase tracking-wider text-amber-900">
                         Chưa được Đoàn Phân hiệu cấp phép mở Đại hội
                       </h4>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/70 text-amber-800">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-200/70 text-amber-800">
                         CHỜ ĐTN CẤP PHÉP
                       </span>
                     </div>
@@ -854,7 +870,7 @@ export const CongressPortal: React.FC = () => {
                       <h4 className="font-bold text-xs uppercase tracking-wider text-rose-900">
                         Đại hội đã được Đoàn Phân hiệu đóng / khóa
                       </h4>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-200/70 text-rose-800">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-200/70 text-rose-800">
                         ĐÃ KHÓA / ĐÓNG
                       </span>
                     </div>
@@ -887,11 +903,11 @@ export const CongressPortal: React.FC = () => {
                       <h4 className="font-bold text-xs uppercase tracking-wider text-emerald-900">
                         Đã được BCH Đoàn Phân hiệu cấp phép mở Đại hội
                       </h4>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-200/70 text-emerald-800">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-200/70 text-emerald-800">
                         ✓ ĐANG MỞ
                       </span>
                     </div>
-                    <p className="text-[11px] text-emerald-800/90 mt-0.5">
+                    <p className="text-xs text-emerald-800/90 mt-0.5">
                       Cấp phép bởi: <strong>{currentCongress.youthUnionApprovedBy || "BCH Đoàn Phân hiệu"}</strong> {currentCongress.youthUnionApprovedAt ? `• ${new Date(currentCongress.youthUnionApprovedAt).toLocaleString("vi-VN")}` : ""}. Chi đoàn đủ thẩm quyền tiến hành bỏ phiếu.
                     </p>
                   </div>
@@ -899,7 +915,7 @@ export const CongressPortal: React.FC = () => {
                 {isAdminOrYouthUnion && (
                   <button
                     onClick={async () => {
-                      if (confirm(`Xác nhận ĐÓNG / KHÓA phiên Đại hội của Chi đoàn "${currentCongress.classId}"? Hòm phiếu sẽ lập tức dừng nhận phiếu.`)) {
+                      if ((await requestConfirm(`Xác nhận ĐÓNG / KHÓA phiên Đại hội của Chi đoàn "${currentCongress.classId}"? Hòm phiếu sẽ lập tức dừng nhận phiếu.`))) {
                         await setCongressYouthUnionPermission(currentCongress.id, "CLOSE");
                         showToast("success", `Đã đóng phiên Đại hội của Chi đoàn ${currentCongress.classId}!`);
                       }
@@ -919,7 +935,7 @@ export const CongressPortal: React.FC = () => {
         <div className="mt-6 pt-5 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-slate-50 rounded-2xl p-4 ring-1 ring-slate-900/5 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block">Sĩ số cử tri lớp</span>
+              <span className="text-xs font-semibold text-slate-500 block">Sĩ số cử tri lớp</span>
               <span className="text-lg font-black text-slate-900 tabular-nums font-mono">{voterStats.total}</span>
               <span className="text-xs text-slate-400 ml-1">sinh viên</span>
             </div>
@@ -930,7 +946,7 @@ export const CongressPortal: React.FC = () => {
 
           <div className="bg-slate-50 rounded-2xl p-4 ring-1 ring-slate-900/5 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block">Đã bỏ phiếu</span>
+              <span className="text-xs font-semibold text-slate-500 block">Đã bỏ phiếu</span>
               <span className="text-lg font-black text-emerald-600 tabular-nums font-mono">{voterStats.voted}</span>
               <span className="text-xs text-slate-400 ml-1">cử tri ({voterStats.ratio}%)</span>
             </div>
@@ -953,7 +969,7 @@ export const CongressPortal: React.FC = () => {
               <span className="font-bold block">
                 {voterStats.isTwoThirds ? "Đạt chuẩn 2/3 cử tri tham gia" : "Chưa đạt 2/3 tổng số cử tri"}
               </span>
-              <span className="text-[11px] opacity-85">
+              <span className="text-xs opacity-85">
                 {voterStats.isTwoThirds 
                   ? "Hợp lệ theo quy định đại hội." 
                   : "Hệ thống không chặn quy trình, ghi nhận biên bản để CVHT phê duyệt tiếp tục."}
@@ -1042,7 +1058,7 @@ export const CongressPortal: React.FC = () => {
             <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white rounded-3xl p-5 sm:p-6 shadow-md border border-indigo-500/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-left">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 flex items-center gap-1 shadow-xs">
+                  <span className="text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 flex items-center gap-1 shadow-xs">
                     <ShieldCheck size={12} />
                     ⭐ Thẩm Quyền Bí Thư Chi Đoàn
                   </span>
@@ -1265,14 +1281,14 @@ export const CongressPortal: React.FC = () => {
                     {/* Header box */}
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100 gap-2">
                       <div className="flex items-center gap-2">
-                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                        <span className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
                           box.type === "BCH_CHI_DOAN" ? "bg-rose-50 text-rose-700 ring-1 ring-rose-600/10" :
                           box.type === "BCH_CHI_HOI" ? "bg-blue-50 text-blue-700 ring-1 ring-blue-600/10" :
                           "bg-purple-50 text-purple-700 ring-1 ring-purple-600/10"
                         }`}>
                           {box.type === "BCH_CHI_DOAN" ? "BCH Chi đoàn" : box.type === "BCH_CHI_HOI" ? "BCH Chi hội" : "Ban cán sự lớp"}
                         </span>
-                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                           isOpen ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/10" :
                           box.status === "CLOSED" ? "bg-rose-50 text-rose-700 ring-1 ring-rose-600/10" :
                           box.status === "APPROVED" ? "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/10" :
@@ -1293,7 +1309,7 @@ export const CongressPortal: React.FC = () => {
                                 closeCongressBallotBox(currentCongress.id, box.id);
                                 showToast("success", `Bí thư đã khóa hòm phiếu ${box.title}.`);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 ring-1 ring-rose-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+                              className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 ring-1 ring-rose-200 text-xs font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
                               title="Bí thư Chi đoàn khóa hòm này"
                             >
                               <Lock size={11} />
@@ -1307,7 +1323,7 @@ export const CongressPortal: React.FC = () => {
                                 openCongressBallotBox(currentCongress.id, box.id);
                                 showToast("success", `Bí thư đã mở hòm phiếu ${box.title} cho cử tri.`);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 ring-1 ring-emerald-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+                              className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 ring-1 ring-emerald-200 text-xs font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
                               title="Bí thư Chi đoàn mở hòm này"
                             >
                               <Unlock size={11} />
@@ -1327,7 +1343,7 @@ export const CongressPortal: React.FC = () => {
 
                     {/* Danh sách ứng viên */}
                     <div className="mt-4 space-y-2.5">
-                      <div className="flex justify-between items-center text-[11px] text-slate-500 font-medium">
+                      <div className="flex justify-between items-center text-xs text-slate-500 font-medium">
                         <span>Danh sách ứng cử viên ({box.candidates.length})</span>
                         <span className="font-mono text-indigo-600 font-bold">
                           Đã chọn: {selectedList.length}/{box.maxVotesPerBallot}
@@ -1372,11 +1388,11 @@ export const CongressPortal: React.FC = () => {
                                 <span className="text-xs font-bold text-slate-900 block truncate">
                                   {cand.studentName || cand.studentId}
                                 </span>
-                                <span className="text-[11px] text-slate-500 font-mono block">
+                                <span className="text-xs text-slate-500 font-mono block">
                                   Mã SV: {cand.studentId}
                                 </span>
                                 {cand.manifesto && (
-                                  <p className="text-[11px] text-slate-600 mt-1 italic line-clamp-2">
+                                  <p className="text-xs text-slate-600 mt-1 italic line-clamp-2">
                                     "{cand.manifesto}"
                                   </p>
                                 )}
@@ -1485,7 +1501,7 @@ export const CongressPortal: React.FC = () => {
               </ul>
             </div>
 
-            <p className="text-[11px] text-amber-700 bg-amber-50 p-3 rounded-xl border border-amber-200">
+            <p className="text-xs text-amber-700 bg-amber-50 p-3 rounded-xl border border-amber-200">
               ⚠️ Phiếu bầu là hoàn toàn <strong>ẩn danh</strong> và <strong>không thể chỉnh sửa</strong> sau khi xác nhận.
             </p>
 
@@ -1534,7 +1550,7 @@ export const CongressPortal: React.FC = () => {
           {/* Banner Bí thư Chi đoàn */}
           <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 block mb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-300 block mb-1">
                 ⭐ Thẩm Quyền Bí thư Chi đoàn • Điều Hành Bầu Cử & Đề Xuất Nhân Sự
               </span>
               <h2 className="text-lg font-bold text-white">
@@ -1626,7 +1642,7 @@ export const CongressPortal: React.FC = () => {
           {currentCongress.submittedAt && (
             <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div className="space-y-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 block">
+                <span className="text-xs font-black uppercase tracking-wider text-indigo-600 block">
                   Tiến trình tiếp nhận hồ sơ Đại hội
                 </span>
                 <p className="text-xs text-slate-700">
@@ -1666,11 +1682,11 @@ export const CongressPortal: React.FC = () => {
                 <div>
                   <div className="flex justify-between items-start pb-3 border-b border-slate-100">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Hòm phiếu</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">Hòm phiếu</span>
                       <h4 className="text-sm font-bold text-slate-900">{box.title}</h4>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
                         box.status === "OPEN" ? "bg-emerald-100 text-emerald-800" :
                         box.status === "CLOSED" ? "bg-rose-100 text-rose-800" :
                         box.status === "APPROVED" ? "bg-indigo-100 text-indigo-800" :
@@ -1685,7 +1701,7 @@ export const CongressPortal: React.FC = () => {
                             closeCongressBallotBox(currentCongress.id, box.id);
                             showToast("success", `Đã khóa hòm phiếu ${box.title}.`);
                           }}
-                          className="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+                          className="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
                           title="Khóa riêng hòm này"
                         >
                           <Lock size={11} />
@@ -1698,7 +1714,7 @@ export const CongressPortal: React.FC = () => {
                             openCongressBallotBox(currentCongress.id, box.id);
                             showToast("success", `Đã mở hòm phiếu ${box.title} cho cử tri.`);
                           }}
-                          className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+                          className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95"
                           title="Mở riêng hòm này"
                         >
                           <Unlock size={11} />
@@ -1712,7 +1728,7 @@ export const CongressPortal: React.FC = () => {
                   <div className="mt-4 p-3 bg-slate-50 rounded-2xl ring-1 ring-slate-900/5 flex items-center justify-between">
                     <div>
                       <span className="text-xs font-bold text-slate-700 block">Số lượng cần bầu:</span>
-                      <span className="text-[10px] text-slate-500">Bí thư tùy chỉnh số ghế</span>
+                      <span className="text-xs text-slate-500">Bí thư tùy chỉnh số ghế</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -1737,7 +1753,7 @@ export const CongressPortal: React.FC = () => {
 
                   {/* Cảnh báo nếu số ghế > 50% sĩ số lớp */}
                   {box.maxWinners > (classStudents.length * 0.5) && (
-                    <div className="mt-2 text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 flex items-center gap-2">
+                    <div className="mt-2 text-xs text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 flex items-center gap-2">
                       <AlertTriangle size={14} className="shrink-0" />
                       <span>Số lượng bầu lớn hơn 50% sĩ số lớp. Hệ thống cảnh báo mềm nhưng không chặn.</span>
                     </div>
@@ -1766,10 +1782,10 @@ export const CongressPortal: React.FC = () => {
                         <div key={cand.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
                           <div className="min-w-0 pr-2">
                             <span className="font-bold text-slate-900 block truncate">{cand.studentName}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">{cand.studentId}</span>
+                            <span className="text-xs text-slate-400 font-mono">{cand.studentId}</span>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                            <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${
                               cand.status === "APPROVED" ? "bg-emerald-100 text-emerald-800" :
                               cand.status === "REJECTED" ? "bg-rose-100 text-rose-800" :
                               "bg-slate-200 text-slate-700"
@@ -1791,7 +1807,7 @@ export const CongressPortal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mt-5 pt-3 border-t border-slate-100 text-[11px] text-slate-400 text-center">
+                <div className="mt-5 pt-3 border-t border-slate-100 text-xs text-slate-400 text-center">
                   {box.candidates.length < box.maxWinners ? (
                     <span className="text-rose-600 font-semibold">Cần thêm tối thiểu {box.maxWinners - box.candidates.length} ứng viên nữa để gửi duyệt</span>
                   ) : (
@@ -1888,9 +1904,9 @@ export const CongressPortal: React.FC = () => {
                       >
                         <div className="min-w-0 pr-2">
                           <span className="font-semibold text-slate-900 block truncate">{s.name}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">{s.id}</span>
+                          <span className="text-xs text-slate-400 font-mono">{s.id}</span>
                         </div>
-                        <span className="text-[10px] font-bold text-indigo-600 shrink-0">
+                        <span className="text-xs font-bold text-indigo-600 shrink-0">
                           {s.isAlreadyNominated ? "Đã có trong DS" : "Chọn"}
                         </span>
                       </button>
@@ -1907,13 +1923,13 @@ export const CongressPortal: React.FC = () => {
                         <CheckCircle size={15} className="text-indigo-600 shrink-0" />
                         <div className="min-w-0">
                           <span className="font-bold text-indigo-950 block truncate">{sel.name}</span>
-                          <span className="text-[10px] text-indigo-600 font-mono">{sel.id}</span>
+                          <span className="text-xs text-indigo-600 font-mono">{sel.id}</span>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => setCandidateForm({ ...candidateForm, studentId: "" })}
-                        className="text-[11px] text-slate-500 hover:text-rose-600 font-semibold px-2 py-1 rounded-lg hover:bg-white cursor-pointer shrink-0"
+                        className="text-xs text-slate-500 hover:text-rose-600 font-semibold px-2 py-1 rounded-lg hover:bg-white cursor-pointer shrink-0"
                       >
                         Bỏ chọn
                       </button>
@@ -1965,7 +1981,7 @@ export const CongressPortal: React.FC = () => {
           {/* Banner CVHT */}
           <div className="bg-gradient-to-r from-blue-900 to-indigo-950 text-white rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300 block mb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-300 block mb-1">
                 Không gian Cố vấn học tập (CVHT / GVCN)
               </span>
               <h2 className="text-lg font-bold text-white">
@@ -1974,7 +1990,7 @@ export const CongressPortal: React.FC = () => {
               <p className="text-xs text-blue-200 mt-0.5 leading-relaxed">
                 Thẩm quyền CVHT (GVCN): Phê duyệt danh sách ứng viên, quan sát kiểm phiếu, bổ nhiệm chức danh và ký xác nhận biên bản.
               </p>
-              <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-950/70 border border-blue-400/30 text-[11px] font-semibold text-amber-300">
+              <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-950/70 border border-blue-400/30 text-xs font-semibold text-amber-300">
                 <ShieldCheck size={13} className="text-amber-400 shrink-0" />
                 <span>Quy chuẩn: Quyền khóa và mở cho phép cử tri bầu cử thuộc về Bí thư Chi đoàn điều hành Đại hội.</span>
               </div>
@@ -2021,7 +2037,7 @@ export const CongressPortal: React.FC = () => {
             }`}>
               <div className="space-y-1 max-w-xl">
                 <div className="flex items-center gap-2">
-                  <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                  <span className={`text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                     currentCongress.adviserReceived 
                       ? "bg-emerald-100 text-emerald-800 border-emerald-300" 
                       : "bg-blue-100 text-blue-800 border-blue-300"
@@ -2082,7 +2098,7 @@ export const CongressPortal: React.FC = () => {
                   <div>
                     <div className="flex justify-between items-center pb-2 border-b border-slate-200">
                       <span className="text-xs font-bold text-slate-900">{box.title}</span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded ${
                         box.status === "APPROVED" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
                       }`}>
                         {box.status}
@@ -2093,7 +2109,7 @@ export const CongressPortal: React.FC = () => {
                       {box.candidates.map(cand => (
                         <div key={cand.id} className="p-2 rounded-xl bg-white border border-slate-200/70 text-xs">
                           <span className="font-bold text-slate-900 block">{cand.studentName}</span>
-                          <p className="text-[11px] text-slate-500 italic mt-0.5">"{cand.manifesto}"</p>
+                          <p className="text-xs text-slate-500 italic mt-0.5">"{cand.manifesto}"</p>
                         </div>
                       ))}
                     </div>
@@ -2312,7 +2328,7 @@ export const CongressPortal: React.FC = () => {
           {/* Header Quản lý Chiến dịch */}
           <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block mb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 block mb-1">
                 BCH Đoàn TNCS Hồ Chí Minh Phân hiệu Hà Giang
               </span>
               <h2 className="text-base font-bold text-slate-900">
@@ -2357,7 +2373,7 @@ export const CongressPortal: React.FC = () => {
                 <h3 className="text-sm font-bold text-slate-900">
                   Bảng theo dõi tiến độ & Thẩm quyền Mở / Đóng Đại hội ({classCongresses.length} Chi đoàn)
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   BCH Đoàn Phân hiệu nắm thẩm quyền cấp phép mở và đóng Đại hội cho từng hoặc toàn bộ Chi đoàn.
                 </p>
               </div>
@@ -2366,7 +2382,7 @@ export const CongressPortal: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={async () => {
-                      if (confirm(`Xác nhận CẤP PHÉP & MỞ ĐẠI HỘI cho toàn bộ ${classCongresses.length} Chi đoàn?`)) {
+                      if ((await requestConfirm(`Xác nhận CẤP PHÉP & MỞ ĐẠI HỘI cho toàn bộ ${classCongresses.length} Chi đoàn?`))) {
                         await setCongressYouthUnionPermission("ALL", "OPEN");
                         showToast("success", `Đoàn Phân hiệu đã cấp phép & mở Đại hội cho toàn bộ ${classCongresses.length} Chi đoàn!`);
                       }
@@ -2379,7 +2395,7 @@ export const CongressPortal: React.FC = () => {
 
                   <button
                     onClick={async () => {
-                      if (confirm(`Xác nhận ĐÓNG / KHÓA toàn bộ Đại hội các Chi đoàn trong Phân hiệu? Hòm phiếu sẽ lập tức đóng.`)) {
+                      if ((await requestConfirm(`Xác nhận ĐÓNG / KHÓA toàn bộ Đại hội các Chi đoàn trong Phân hiệu? Hòm phiếu sẽ lập tức đóng.`))) {
                         await setCongressYouthUnionPermission("ALL", "CLOSE");
                         showToast("success", `Đoàn Phân hiệu đã đóng toàn bộ Đại hội các Chi đoàn!`);
                       }
@@ -2395,7 +2411,7 @@ export const CongressPortal: React.FC = () => {
 
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200">
+                <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-xs border-b border-slate-200">
                   <tr>
                     <th className="p-3">Chi đoàn lớp</th>
                     <th className="p-3">Bí thư phụ trách</th>
@@ -2423,21 +2439,21 @@ export const CongressPortal: React.FC = () => {
                         </td>
                         <td className="p-3">
                           {!cong.isYouthUnionApproved ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
                               <Clock size={11} /> Chờ cấp phép
                             </span>
                           ) : cong.isYouthUnionClosed ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
                               <Lock size={11} /> Đã đóng
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
                               <ShieldCheck size={11} /> Đang mở
                             </span>
                           )}
                         </td>
                         <td className="p-3">
-                          <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-bold ${
                             cong.status === "APPROVED" ? "bg-emerald-100 text-emerald-800" :
                             cong.status === "SUBMITTED" ? "bg-blue-100 text-blue-800" :
                             cong.status === "VOTING" ? "bg-purple-100 text-purple-800" :
@@ -2448,35 +2464,35 @@ export const CongressPortal: React.FC = () => {
                         </td>
                         <td className="p-3 space-y-1">
                           <div className="flex items-center gap-1">
-                            <span className="text-[10px] text-slate-400 font-semibold w-10">GVCN:</span>
+                            <span className="text-xs text-slate-400 font-semibold w-10">GVCN:</span>
                             {cong.minutesSignedAt ? (
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800">
+                              <span className="px-1.5 py-0.2 rounded text-xs font-bold bg-emerald-100 text-emerald-800">
                                 ✓ Đã ký
                               </span>
                             ) : cong.adviserReceived ? (
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-100 text-blue-800">
+                              <span className="px-1.5 py-0.2 rounded text-xs font-bold bg-blue-100 text-blue-800">
                                 ✓ Đã nhận
                               </span>
                             ) : (
-                              <span className="text-[9px] text-slate-400 italic">Chờ nhận</span>
+                              <span className="text-xs text-slate-400 italic">Chờ nhận</span>
                             )}
                           </div>
                           <div className="flex items-center gap-1">
-                            <span className="text-[10px] text-slate-400 font-semibold w-10">ĐTN:</span>
+                            <span className="text-xs text-slate-400 font-semibold w-10">ĐTN:</span>
                             {cong.status === "APPROVED" ? (
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800">
+                              <span className="px-1.5 py-0.2 rounded text-xs font-bold bg-emerald-100 text-emerald-800">
                                 ✓ Chuẩn y
                               </span>
                             ) : cong.youthUnionReceived ? (
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-100 text-blue-800">
+                              <span className="px-1.5 py-0.2 rounded text-xs font-bold bg-blue-100 text-blue-800">
                                 ✓ Đã nhận
                               </span>
                             ) : cong.submittedAt ? (
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800">
+                              <span className="px-1.5 py-0.2 rounded text-xs font-bold bg-amber-100 text-amber-800">
                                 📥 Chờ nhận
                               </span>
                             ) : (
-                              <span className="text-[9px] text-slate-400 italic">Chưa gửi</span>
+                              <span className="text-xs text-slate-400 italic">Chưa gửi</span>
                             )}
                           </div>
                         </td>
@@ -2507,7 +2523,7 @@ export const CongressPortal: React.FC = () => {
                             ) : (
                               <button
                                 onClick={async () => {
-                                  if (confirm(`Xác nhận ĐÓNG Đại hội Chi đoàn "${cong.classId}"?`)) {
+                                  if ((await requestConfirm(`Xác nhận ĐÓNG Đại hội Chi đoàn "${cong.classId}"?`))) {
                                     await setCongressYouthUnionPermission(cong.id, "CLOSE");
                                     showToast("success", `Đoàn Phân hiệu đã đóng Đại hội Chi đoàn ${cong.classId}!`);
                                   }
@@ -2572,7 +2588,7 @@ export const CongressPortal: React.FC = () => {
           <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-5">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block mb-0.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 block mb-0.5">
                   Quy trình gửi & tiếp nhận biên bản
                 </span>
                 <h3 className="text-base font-bold text-slate-900">
@@ -2613,16 +2629,16 @@ export const CongressPortal: React.FC = () => {
               {/* 1. Phía Bí thư Chi đoàn */}
               <div className="p-4 rounded-2xl bg-slate-50 ring-1 ring-slate-900/5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-700 uppercase text-[10px] tracking-wider flex items-center gap-1.5">
+                  <span className="font-bold text-slate-700 uppercase text-xs tracking-wider flex items-center gap-1.5">
                     <UserCheck size={13} className="text-indigo-600" />
                     Bí thư Chi đoàn gửi
                   </span>
                   {currentCongress.submittedAt ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
                       ✓ Đã gửi
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
                       ⏳ Chưa gửi
                     </span>
                   )}
@@ -2640,20 +2656,20 @@ export const CongressPortal: React.FC = () => {
               <div className="p-4 rounded-2xl bg-slate-50 ring-1 ring-slate-900/5 space-y-2.5 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-700 uppercase text-[10px] tracking-wider flex items-center gap-1.5">
+                    <span className="font-bold text-slate-700 uppercase text-xs tracking-wider flex items-center gap-1.5">
                       <GraduationCap size={13} className="text-blue-600" />
                       Đầu nhận: CVHT (GVCN)
                     </span>
                     {currentCongress.minutesSignedAt ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
                         ✓ Đã ký duyệt
                       </span>
                     ) : currentCongress.adviserReceived ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
                         ✓ Đã tiếp nhận
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
                         ⏳ Chờ tiếp nhận
                       </span>
                     )}
@@ -2706,20 +2722,20 @@ export const CongressPortal: React.FC = () => {
               <div className="p-4 rounded-2xl bg-slate-50 ring-1 ring-slate-900/5 space-y-2.5 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-700 uppercase text-[10px] tracking-wider flex items-center gap-1.5">
+                    <span className="font-bold text-slate-700 uppercase text-xs tracking-wider flex items-center gap-1.5">
                       <ShieldCheck size={13} className="text-rose-600" />
                       Đầu nhận: Đoàn Phân hiệu (ĐTN)
                     </span>
                     {currentCongress.status === "APPROVED" ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
                         ✓ Đã chuẩn y cuối
                       </span>
                     ) : currentCongress.youthUnionReceived ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
                         ✓ Đã tiếp nhận
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
                         ⏳ Chờ tiếp nhận
                       </span>
                     )}
@@ -2859,7 +2875,7 @@ export const CongressPortal: React.FC = () => {
                         <p className="font-bold text-slate-800">
                           {bIdx + 1}. {box.title} (Số lượng cần bầu: {box.maxWinners})
                         </p>
-                        <p className="text-slate-500 text-[11px]">
+                        <p className="text-slate-500 text-xs">
                           Số phiếu thu về: <strong className="font-mono text-slate-800">{totalBoxVotes}</strong> | Quá bán: <strong className="font-mono text-slate-800">&gt;{totalBoxVotes / 2}</strong> ({majorityThreshold} phiếu)
                         </p>
                       </div>
@@ -2940,7 +2956,7 @@ export const CongressPortal: React.FC = () => {
               <div className="space-y-12">
                 <div>
                   <p className="font-bold uppercase">BÍ THƯ CHI ĐOÀN</p>
-                  <p className="text-[11px] text-slate-500 italic">(Ký và ghi rõ họ tên)</p>
+                  <p className="text-xs text-slate-500 italic">(Ký và ghi rõ họ tên)</p>
                 </div>
                 <p className="font-bold text-slate-900">{secretaryDisplayName}</p>
               </div>
@@ -2948,7 +2964,7 @@ export const CongressPortal: React.FC = () => {
               <div className="space-y-12">
                 <div>
                   <p className="font-bold uppercase">CỐ VẤN HỌC TẬP</p>
-                  <p className="text-[11px] text-slate-500 italic">(Ký và xác nhận biên bản)</p>
+                  <p className="text-xs text-slate-500 italic">(Ký và xác nhận biên bản)</p>
                 </div>
                 <p className="font-bold text-slate-900">{adviserDisplayName}</p>
               </div>

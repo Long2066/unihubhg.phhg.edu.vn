@@ -16,6 +16,7 @@ import {
   Sparkles
 } from "lucide-react";
 import { SrcClubApplication } from "../types";
+import { notifyToast } from "./UiFeedback";
 
 interface SrcApplicationModalProps {
   isOpen: boolean;
@@ -173,34 +174,34 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
     if (isReadOnly) return;
 
     if (!fullName.trim() || !dob || !phone.trim() || !email.trim()) {
-      alert("Vui lòng điền đầy đủ thông tin cá nhân bắt buộc (*)");
+      notifyToast("Vui lòng điền đầy đủ thông tin cá nhân bắt buộc (*)");
       return;
     }
 
     const phoneRegex = /^[0-9+() -]{8,15}$/;
     if (!phoneRegex.test(phone.trim())) {
-      alert("Số điện thoại không hợp lệ (8 - 15 ký tự số)!");
+      notifyToast("Số điện thoại không hợp lệ (8 - 15 ký tự số)!");
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
-      alert("Địa chỉ Email không đúng định dạng!");
+      notifyToast("Địa chỉ Email không đúng định dạng!");
       return;
     }
 
     if (!joinReason.trim()) {
-      alert(`Vui lòng nêu rõ lý do mong muốn gia nhập ${displayClubShort} (*)`);
+      notifyToast(`Vui lòng nêu rõ lý do mong muốn gia nhập ${displayClubShort} (*)`);
       return;
     }
 
     if (!firstYearGoal.trim()) {
-      alert(`Vui lòng nêu mục tiêu cá nhân trong 01 năm đầu tham gia ${displayClubShort} (*)`);
+      notifyToast(`Vui lòng nêu mục tiêu cá nhân trong 01 năm đầu tham gia ${displayClubShort} (*)`);
       return;
     }
 
     if (!agreedTerms) {
-      alert("Bạn cần tích chọn xác nhận đồng ý với các cam kết và quy định bảo vệ thông tin!");
+      notifyToast("Bạn cần tích chọn xác nhận đồng ý với các cam kết và quy định bảo vệ thông tin!");
       return;
     }
 
@@ -242,7 +243,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
               {isSrc ? "SRC" : "CLB"}
             </div>
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-indigo-200 block">
+              <span className="text-xs font-black uppercase tracking-wider text-indigo-200 block">
                 {mode === "APPLY" ? "NỘP ĐƠN GIA NHẬP TRỰC TUYẾN" : mode === "REVIEW_ORGANIZER" ? "XÉT DUYỆT ĐƠN GIA NHẬP CLB" : "HỒ SƠ ĐƠN GIA NHẬP ĐÃ NỘP"}
               </span>
               <h3 className="text-sm sm:text-base font-extrabold text-white">
@@ -264,7 +265,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
           <div className="p-4 bg-rose-50 border-b border-rose-200 flex items-start gap-3 text-xs text-rose-900 shrink-0">
             <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <span className="font-extrabold uppercase text-[11px] text-rose-800 tracking-wider">
+              <span className="font-extrabold uppercase text-xs text-rose-800 tracking-wider">
                 Kết quả xét duyệt: Không được phê duyệt
               </span>
               <p className="text-slate-700 leading-relaxed">
@@ -314,7 +315,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
               </div>
               <div className="font-bold uppercase tracking-wide text-slate-800 text-center sm:text-right">
                 CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br />
-                <span className="text-[10px] lowercase italic font-medium">Độc lập - Tự do - Hạnh phúc</span>
+                <span className="text-xs lowercase italic font-medium">Độc lập - Tự do - Hạnh phúc</span>
               </div>
             </div>
 
@@ -330,7 +331,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
               </p>
             </div>
 
-            <p className="text-[11px] sm:text-xs text-slate-600 text-justify leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-150">
+            <p className="text-xs text-slate-600 text-justify leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200">
               Tôi làm đơn này với nguyện vọng được gia nhập {displayClubName}, tham gia các hoạt động phong trào, chuyên môn, rèn luyện kỹ năng và các chương trình do Câu lạc bộ tổ chức. Tôi xin cung cấp các thông tin sau:
             </p>
           </div>
@@ -356,7 +357,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     onChange={e => setFullName(e.target.value)}
                     required
                     placeholder="Nguyễn Văn A"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
                   />
                 </div>
 
@@ -368,7 +369,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     disabled={isReadOnly}
                     value={gender}
                     onChange={e => setGender(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white font-medium focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
                   >
                     <option value="Nam">Nam</option>
                     <option value="Nữ">Nữ</option>
@@ -386,7 +387,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     value={dob}
                     onChange={e => setDob(e.target.value)}
                     required
-                    className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white font-mono focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
                   />
                 </div>
 
@@ -412,7 +413,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     value={academicYear}
                     onChange={e => setAcademicYear(e.target.value)}
                     placeholder="e.g. K20 hoặc K2"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white font-medium focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
                   />
                 </div>
 
@@ -426,7 +427,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     value={classId}
                     onChange={e => setClassId(e.target.value)}
                     placeholder="e.g. K2 GDTH A"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white font-medium focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
                   />
                 </div>
 
@@ -440,7 +441,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     value={major}
                     onChange={e => setMajor(e.target.value)}
                     placeholder="e.g. Sư phạm Giáo dục Tiểu học"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white font-medium focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
                   />
                 </div>
 
@@ -454,7 +455,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     value={faculty}
                     onChange={e => setFaculty(e.target.value)}
                     placeholder="Khoa Giáo dục Tiểu học & Mầm non"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white font-medium focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
                   />
                 </div>
 
@@ -469,7 +470,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     onChange={e => setPhone(e.target.value)}
                     placeholder="098xxxxxxx"
                     required
-                    className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white font-mono focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
                   />
                 </div>
 
@@ -484,7 +485,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     onChange={e => setEmail(e.target.value)}
                     placeholder="student@phhg.edu.vn"
                     required
-                    className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
                   />
                 </div>
 
@@ -498,7 +499,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     value={zalo}
                     onChange={e => setZalo(e.target.value)}
                     placeholder="Số điện thoại hoặc link Zalo"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-250 bg-white focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-blue-500 disabled:bg-slate-100 disabled:text-slate-600"
                   />
                 </div>
               </div>
@@ -544,7 +545,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     placeholder="Lĩnh vực khác nếu có (e.g. Tâm lý học, Du lịch, Quản trị, Nghệ thuật...)"
                     value={otherResearchField}
                     onChange={e => setOtherResearchField(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-250 bg-white placeholder:text-slate-400 focus:border-blue-500 disabled:bg-slate-100"
+                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white placeholder:text-slate-400 focus:border-blue-500 disabled:bg-slate-100"
                   />
                 </div>
               </div>
@@ -582,7 +583,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                     placeholder="Kỹ năng khác (nếu có)..."
                     value={otherSkill}
                     onChange={e => setOtherSkill(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-250 bg-white placeholder:text-slate-400 focus:border-blue-500 disabled:bg-slate-100"
+                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white placeholder:text-slate-400 focus:border-blue-500 disabled:bg-slate-100"
                   />
                 </div>
               </div>
@@ -598,7 +599,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                   placeholder="Ghi rõ đề tài, hội thảo, bài viết học thuật đã tham gia hoặc ghi 'Chưa có kinh nghiệm, mong muốn học hỏi'..."
                   value={academicExperience}
                   onChange={e => setAcademicExperience(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-250 bg-white placeholder:text-slate-400 focus:border-blue-500 disabled:bg-slate-100 leading-relaxed"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-white placeholder:text-slate-400 focus:border-blue-500 disabled:bg-slate-100 leading-relaxed"
                 />
               </div>
             </div>
@@ -622,7 +623,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                   placeholder={`Tại sao bạn muốn tham gia ${displayClubName}? Bạn mong muốn phát triển những gì tại CLB?`}
                   value={joinReason}
                   onChange={e => setJoinReason(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-250 bg-white placeholder:text-slate-400 focus:border-blue-500 disabled:bg-slate-100 leading-relaxed"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-white placeholder:text-slate-400 focus:border-blue-500 disabled:bg-slate-100 leading-relaxed"
                 />
               </div>
 
@@ -666,7 +667,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                   placeholder={`Nêu rõ mục tiêu bạn muốn đạt được (kỹ năng, kinh nghiệm, hoạt động đóng góp cho ${displayClubShort})...`}
                   value={firstYearGoal}
                   onChange={e => setFirstYearGoal(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-250 bg-white placeholder:text-slate-400 focus:border-blue-500 disabled:bg-slate-100 leading-relaxed"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-white placeholder:text-slate-400 focus:border-blue-500 disabled:bg-slate-100 leading-relaxed"
                 />
               </div>
             </div>
@@ -678,7 +679,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                 <span>IV. CAM KẾT CỦA NGƯỜI ĐĂNG KÝ</span>
               </div>
 
-              <div className="space-y-2 text-xs text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-150">
+              <div className="space-y-2 text-xs text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200">
                 {COMMITMENTS.map((com, idx) => (
                   <div key={idx} className="flex items-start gap-2">
                     <span className="font-bold text-blue-700 shrink-0">{idx + 1}.</span>
@@ -715,7 +716,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                 <div>
                   Ký bởi: <strong className="text-slate-900">{fullName || studentDefaults?.name || "Người làm đơn"}</strong>
                 </div>
-                <div className="font-mono text-[11px]">
+                <div className="font-mono text-xs">
                   Thời gian: {initialData?.submittedAt ? new Date(initialData.submittedAt).toLocaleString("vi-VN") : new Date().toLocaleDateString("vi-VN")}
                 </div>
               </div>
@@ -779,7 +780,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
 
         {/* Reject Dialog */}
         {showRejectModal && (
-          <div className="fixed inset-0 z-60 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[60] bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4 animate-scale-up">
               <div className="flex items-center gap-2 text-rose-600 font-extrabold text-sm">
                 <AlertCircle size={18} />
@@ -806,7 +807,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                 <button
                   onClick={() => {
                     if (!inputRejectReason.trim()) {
-                      alert("Vui lòng nhập lý do từ chối!");
+                      notifyToast("Vui lòng nhập lý do từ chối!");
                       return;
                     }
                     onReject?.(inputRejectReason.trim());
@@ -824,7 +825,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
 
         {/* Approve Dialog */}
         {showApproveModal && (
-          <div className="fixed inset-0 z-60 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[60] bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4 animate-scale-up">
               <div className="flex items-center gap-2 text-emerald-600 font-extrabold text-sm">
                 <CheckCircle2 size={18} />
@@ -834,7 +835,7 @@ export const SrcApplicationModal: React.FC<SrcApplicationModalProps> = ({
                 Bạn chuẩn bị kết nạp sinh viên <strong>{fullName}</strong> ({studentId} - {classId}) trở thành thành viên chính thức của CLB.
               </p>
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
                   Lời nhắn chào mừng / Hướng dẫn sinh hoạt (tùy chọn):
                 </label>
                 <input

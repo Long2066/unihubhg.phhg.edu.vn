@@ -69,8 +69,9 @@ body {
   background: var(--accent-cyan);
   color: #ffffff;
   border: 1px solid var(--accent-cyan);
+  min-height: 44px;
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -81,18 +82,30 @@ body {
   box-shadow: 0 1px 3px rgba(14, 165, 233, 0.2);
 }
 .btn-neon-cyan:hover:not(:disabled) {
-  background: #0284c7;
+  background: #0369a1;
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
   text-shadow: none;
+}
+.btn-neon-cyan:focus-visible,
+.btn-neon-purple:focus-visible,
+.btn-solid-danger:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+.btn-neon-cyan:active:not(:disabled),
+.btn-neon-purple:active:not(:disabled),
+.btn-solid-danger:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn-neon-purple {
   background: var(--accent-purple);
   color: #ffffff;
   border: 1px solid var(--accent-purple);
+  min-height: 44px;
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -102,7 +115,7 @@ body {
   text-shadow: none;
 }
 .btn-neon-purple:hover:not(:disabled) {
-  background: #7c3aed;
+  background: #6d28d9;
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
   text-shadow: none;
@@ -112,14 +125,19 @@ body {
   background: rgba(239, 68, 68, 0.08);
   color: #dc2626;
   border: 1px solid rgba(239, 68, 68, 0.2);
+  min-height: 44px;
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   transition: all 0.2s;
+}
+
+table td, table th {
+  font-variant-numeric: tabular-nums;
 }
 .btn-solid-danger:hover:not(:disabled) {
   background: var(--danger);
@@ -198,14 +216,14 @@ body {
     gap: 8px;
   }
   .mobile-current-tab-badge {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--accent-cyan);
     background: rgba(14, 165, 233, 0.08);
     border: 1px solid rgba(14, 165, 233, 0.2);
     padding: 4px 10px;
     border-radius: 9999px;
-    max-width: 145px;
+    max-width: 165px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

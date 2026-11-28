@@ -6,8 +6,11 @@ import {
   setDoc, 
   deleteDoc, 
   getDocs,
-  getDoc 
+  getDoc,
+  writeBatch
 } from "firebase/firestore";
+import { classifyConductGrade } from "./utils/academicRules";
+import { UiFeedbackHost, notifyToast, requestConfirm, requestPrompt } from "./UiFeedback";
 import { db, auth, firebaseConfig, storage } from "./firebase";
 import { 
   getAuth,
@@ -605,7 +608,7 @@ export default function App() {
       case "USERS": return "Tài khoản & Phân quyền";
       case "DATABASE": return "Khám phá dữ liệu thô";
       case "RULES": return "Quy chế chấm điểm";
-      case "TOOLS": return "Công cụ Hạt nhân";
+      case "TOOLS": return "Bảo trì Cơ sở dữ liệu";
       case "FEEDBACK": return "Hòm thư góp ý";
       case "THEME": return "Ảnh giao diện";
       default: return "Admin";
@@ -658,7 +661,7 @@ export default function App() {
       setThemeConfig(prev => ({ ...prev, logoUrl }));
       queueThemeFileDeletion(previousLogoUrl);
     } catch (err: any) {
-      alert("Lỗi khi tải ảnh logo lên Firebase Storage: " + err.message);
+      notifyToast("Lỗi khi tải ảnh logo lên Firebase Storage: " + err.message);
     } finally {
       setLogoUploading(false);
       setStatusMessage("");
@@ -681,7 +684,7 @@ export default function App() {
     const availableSlots = Math.max(THEME_BACKGROUND_LIMIT - currentList.length, 0);
 
     if (availableSlots === 0) {
-      alert(`Danh sách đã đủ ${THEME_BACKGROUND_LIMIT} ảnh. Vui lòng xóa bớt ảnh cũ trước khi tải thêm.`);
+      notifyToast(`Danh sách đã đủ ${THEME_BACKGROUND_LIMIT} ảnh. Vui lòng xóa bớt ảnh cũ trước khi tải thêm.`);
       if (e.target) e.target.value = "";
       return;
     }
@@ -713,10 +716,10 @@ export default function App() {
       });
 
       if (files.length > filesToUpload.length) {
-        alert(`Đã tải ${filesToUpload.length} ảnh đầu tiên. ${files.length - filesToUpload.length} ảnh còn lại chưa tải vì giới hạn ${THEME_BACKGROUND_LIMIT} ảnh nền.`);
+        notifyToast(`Đã tải ${filesToUpload.length} ảnh đầu tiên. ${files.length - filesToUpload.length} ảnh còn lại chưa tải vì giới hạn ${THEME_BACKGROUND_LIMIT} ảnh nền.`);
       }
     } catch (err: any) {
-      alert("Lỗi khi tải ảnh nền lên Firebase Storage: " + err.message);
+      notifyToast("Lỗi khi tải ảnh nền lên Firebase Storage: " + err.message);
     } finally {
       setBgUploading(false);
       setStatusMessage("");
@@ -745,14 +748,14 @@ export default function App() {
     const raw = newBgUrlInput.trim();
 
     if (looksLikeInlineImagePayload(raw) || (raw.length > 500 && !/^https?:\/\//i.test(raw))) {
-      alert("Không được dán chuỗi ảnh Base64 vào đây (gây quá giới hạn 1MB Firestore). Vui lòng chọn nút 'Tối ưu & tải ảnh lên Storage' hoặc dán link URL HTTP/HTTPS.");
+      notifyToast("Không được dán chuỗi ảnh Base64 vào đây (gây quá giới hạn 1MB Firestore). Vui lòng chọn nút 'Tối ưu & tải ảnh lên Storage' hoặc dán link URL HTTP/HTTPS.");
       setNewBgUrlInput("");
       return;
     }
 
     // Check if user pasted a Google Drive FOLDER link
     if (/\/(?:drive|u\/\d+)\/folders\/([a-zA-Z0-9_-]+)/i.test(raw)) {
-      alert(
+      notifyToast(
         "⚠️ Bạn vừa dán link Thư mục Google Drive (Folder Link).\n\n" +
         "Do chính sách bảo mật CORS của Google, trình duyệt không thể tự động chui vào folder để lấy danh sách ảnh.\n\n" +
         "💡 MẸO LẤY TẤT CẢ LINK ẢNH TRONG FOLDER CỰC NHANH (3 GIÂY):\n" +
@@ -770,7 +773,7 @@ export default function App() {
       const availableSlots = Math.max(THEME_BACKGROUND_LIMIT - currentList.length, 0);
 
       if (availableSlots === 0) {
-        alert(`Danh sách đã đủ ${THEME_BACKGROUND_LIMIT} ảnh nền. Vui lòng xóa bớt ảnh cũ trước khi thêm.`);
+        notifyToast(`Danh sách đã đủ ${THEME_BACKGROUND_LIMIT} ảnh nền. Vui lòng xóa bớt ảnh cũ trước khi thêm.`);
         return;
       }
 
@@ -788,19 +791,19 @@ export default function App() {
       });
 
       setNewBgUrlInput("");
-      alert(`Đã nhận diện và thêm thành công ${urlsToAdd.length} ảnh từ Google Drive vào danh sách Slide!`);
+      notifyToast(`Đã nhận diện và thêm thành công ${urlsToAdd.length} ảnh từ Google Drive vào danh sách Slide!`);
       return;
     }
 
     const directUrl = convertGoogleDriveUrlToDirectUrl(raw);
     if (!/^https?:\/\//i.test(directUrl)) {
-      alert("Đường dẫn không hợp lệ. Vui lòng nhập URL bắt đầu bằng http:// hoặc https://");
+      notifyToast("Đường dẫn không hợp lệ. Vui lòng nhập URL bắt đầu bằng http:// hoặc https://");
       return;
     }
 
     const currentList = getCompactThemeConfig(themeConfig).loginBgUrls || [];
     if (currentList.length >= THEME_BACKGROUND_LIMIT) {
-      alert(`Danh sách đã đủ ${THEME_BACKGROUND_LIMIT} ảnh nền. Vui lòng xóa bớt ảnh cũ trước khi thêm.`);
+      notifyToast(`Danh sách đã đủ ${THEME_BACKGROUND_LIMIT} ảnh nền. Vui lòng xóa bớt ảnh cũ trước khi thêm.`);
       return;
     }
 
@@ -822,8 +825,8 @@ export default function App() {
     queueThemeFileDeletion(removedUrl);
   };
 
-  const handleClearAllBgImages = () => {
-    if (!window.confirm("Bạn có chắc chắn muốn xóa tất cả ảnh nền hiện tại không? Các ảnh đã tải qua Storage sẽ được dọn dẹp sau khi bạn bấm Lưu cấu hình.")) return;
+  const handleClearAllBgImages = async () => {
+    if (!(await requestConfirm("Bạn có chắc chắn muốn xóa tất cả ảnh nền hiện tại không? Các ảnh đã tải qua Storage sẽ được dọn dẹp sau khi bạn bấm Lưu cấu hình."))) return;
 
     const currentList = getCompactThemeConfig(themeConfig).loginBgUrls || [];
     currentList.forEach(queueThemeFileDeletion);
@@ -1154,7 +1157,7 @@ export default function App() {
         await signOut(auth).catch(() => {});
         setIsAuthenticated(false);
         localStorage.removeItem("unihub_superadmin_auth");
-        setLoginError("Tài khoản không có quyền quản trị Super Admin.");
+        setLoginError("Tài khoản không có quyền Quản trị Hệ thống.");
         return;
       }
 
@@ -1204,12 +1207,12 @@ export default function App() {
         await flushPendingThemeFileDeletions(safeConfig);
       }
 
-      alert(removedLegacyImages
+      notifyToast(removedLegacyImages
         ? "Đã lưu cấu hình thành công. Ảnh cũ dạng Base64 đã được loại bỏ khỏi Firestore; vui lòng tải lại ảnh gốc qua Firebase Storage nếu cần."
         : "Đã lưu cấu hình Ảnh & Giao diện thành công!");
     } catch (err: any) {
       console.error("Save theme config error", err);
-      alert("Lỗi khi lưu cấu hình giao diện: " + err.message);
+      notifyToast("Lỗi khi lưu cấu hình giao diện: " + err.message);
     } finally {
       setLoading(false);
       setStatusMessage("");
@@ -1256,7 +1259,7 @@ export default function App() {
   const saveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedUser?.role === UserRole.TEACHER || userForm.role === UserRole.TEACHER) {
-      alert("Tài khoản Giảng viên Bộ môn chỉ được cấp/cập nhật từ Phòng Đào tạo theo phân công giảng dạy. Admin chỉ được xem chi tiết để hỗ trợ.");
+      notifyToast("Tài khoản Giảng viên Bộ môn chỉ được cấp/cập nhật từ Phòng Đào tạo theo phân công giảng dạy. Admin chỉ được xem chi tiết để hỗ trợ.");
       return;
     }
     try {
@@ -1273,7 +1276,7 @@ export default function App() {
           (s.email && s.email.trim().toLowerCase() === userForm.username.trim().toLowerCase())
         );
         if (!studentInTraining) {
-          alert("Lỗi quy chuẩn Sinh viên: Tên đăng nhập phải là Mã sinh viên đã có trong danh sách của Phòng Đào tạo!");
+          notifyToast("Lỗi quy chuẩn Sinh viên: Tên đăng nhập phải là Mã sinh viên đã có trong danh sách của Phòng Đào tạo!");
           return;
         }
         resolvedTargetId = studentInTraining.id;
@@ -1301,26 +1304,26 @@ export default function App() {
       if (userForm.role === UserRole.YOUTH_UNION) {
         const dupYouth = users.find(u => u.id !== editingId && u.role === UserRole.YOUTH_UNION);
         if (dupYouth) {
-          alert(`Quy tắc hệ thống: Đoàn Thanh niên chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupYouth.username || dupYouth.email}`);
+          notifyToast(`Quy tắc hệ thống: Đoàn Thanh niên chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupYouth.username || dupYouth.email}`);
           return;
         }
       } else if (userForm.role === UserRole.STUDENT_UNION) {
         const dupHoi = users.find(u => u.id !== editingId && u.role === UserRole.STUDENT_UNION);
         if (dupHoi) {
-          alert(`Quy tắc hệ thống: Hội Sinh viên chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupHoi.username || dupHoi.email}`);
+          notifyToast(`Quy tắc hệ thống: Hội Sinh viên chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupHoi.username || dupHoi.email}`);
           return;
         }
       } else if (userForm.role === UserRole.TRAINING_DEPT) {
         const dupDaoTao = users.find(u => u.id !== editingId && u.role === UserRole.TRAINING_DEPT);
         if (dupDaoTao) {
-          alert(`Quy tắc hệ thống: Phòng Đào tạo chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupDaoTao.username || dupDaoTao.email}`);
+          notifyToast(`Quy tắc hệ thống: Phòng Đào tạo chỉ được có DUY NHẤT 1 tài khoản! Đã tồn tại tài khoản: ${dupDaoTao.username || dupDaoTao.email}`);
           return;
         }
       } else if (userForm.role === UserRole.CLUB_MANAGER || userForm.role === UserRole.ORGANIZER) {
         if (resolvedTargetId) {
           const dupClub = users.find(u => u.id !== editingId && (u.role === UserRole.CLUB_MANAGER || u.role === UserRole.ORGANIZER) && (u.targetId || "").toUpperCase() === resolvedTargetId.toUpperCase());
           if (dupClub) {
-            alert(`Quy tắc hệ thống: Mỗi Câu lạc bộ/Tổ chức chỉ được có DUY NHẤT 1 tài khoản! Đơn vị "${resolvedTargetId}" đã có tài khoản: ${dupClub.username || dupClub.email}`);
+            notifyToast(`Quy tắc hệ thống: Mỗi Câu lạc bộ/Tổ chức chỉ được có DUY NHẤT 1 tài khoản! Đơn vị "${resolvedTargetId}" đã có tài khoản: ${dupClub.username || dupClub.email}`);
             return;
           }
         }
@@ -1328,7 +1331,7 @@ export default function App() {
         if (resolvedTargetId) {
           const dupFac = users.find(u => u.id !== editingId && u.role === UserRole.FACULTY && (u.targetId || "").toUpperCase() === resolvedTargetId.toUpperCase());
           if (dupFac) {
-            alert(`Quy tắc hệ thống: Mỗi Khoa chỉ được có DUY NHẤT 1 tài khoản! Khoa "${resolvedTargetId}" đã có tài khoản: ${dupFac.username || dupFac.email}`);
+            notifyToast(`Quy tắc hệ thống: Mỗi Khoa chỉ được có DUY NHẤT 1 tài khoản! Khoa "${resolvedTargetId}" đã có tài khoản: ${dupFac.username || dupFac.email}`);
             return;
           }
         }
@@ -1336,7 +1339,7 @@ export default function App() {
         if (resolvedTargetId) {
           const dupMon = users.find(u => u.id !== editingId && u.role === UserRole.CLASS_MONITOR && (u.targetId || "").toUpperCase() === resolvedTargetId.toUpperCase());
           if (dupMon) {
-            alert(`Quy tắc hệ thống: Mỗi Lớp chỉ được có DUY NHẤT 1 tài khoản Ban cán sự! Lớp "${resolvedTargetId}" đã có tài khoản: ${dupMon.username || dupMon.email}`);
+            notifyToast(`Quy tắc hệ thống: Mỗi Lớp chỉ được có DUY NHẤT 1 tài khoản Ban cán sự! Lớp "${resolvedTargetId}" đã có tài khoản: ${dupMon.username || dupMon.email}`);
             return;
           }
         }
@@ -1344,7 +1347,7 @@ export default function App() {
         if (resolvedTargetId) {
           const dupAdv = users.find(u => u.id !== editingId && u.role === UserRole.ADVISER && (u.targetId || "").toUpperCase() === resolvedTargetId.toUpperCase());
           if (dupAdv) {
-            alert(`Quy tắc hệ thống: Mỗi Lớp chỉ được có DUY NHẤT 1 tài khoản Cố vấn học tập! Lớp "${resolvedTargetId}" đã có tài khoản: ${dupAdv.username || dupAdv.email}`);
+            notifyToast(`Quy tắc hệ thống: Mỗi Lớp chỉ được có DUY NHẤT 1 tài khoản Cố vấn học tập! Lớp "${resolvedTargetId}" đã có tài khoản: ${dupAdv.username || dupAdv.email}`);
             return;
           }
         }
@@ -1359,7 +1362,7 @@ export default function App() {
           (u.email && u.email.trim().toLowerCase() === cleanEmail.toLowerCase())
         );
         if (dupAccount) {
-          alert(`Tài khoản hoặc email "${cleanUsername}" đã tồn tại trên hệ thống! Vui lòng dùng tên đăng nhập khác.`);
+          notifyToast(`Tài khoản hoặc email "${cleanUsername}" đã tồn tại trên hệ thống! Vui lòng dùng tên đăng nhập khác.`);
           return;
         }
       }
@@ -1419,47 +1422,47 @@ export default function App() {
 
       setShowUserModal(false);
       setTimeout(() => {
-        alert("Đã lưu thông tin tài khoản thành công!");
+        notifyToast("Đã lưu thông tin tài khoản thành công!");
       }, 50);
     } catch (err: any) {
       console.error("Save user error:", err);
-      alert("Lỗi khi lưu tài khoản: " + (err?.message || err));
+      notifyToast("Lỗi khi lưu tài khoản: " + (err?.message || err));
     }
   };
 
   const deleteUser = async (id: string, name: string) => {
-    if (confirm(`Bạn có chắc chắn muốn xóa tài khoản "${name}"?`)) {
+    if ((await requestConfirm(`Bạn có chắc chắn muốn xóa tài khoản "${name}"?`))) {
       try {
         const userToDelete = users.find(u => u.id === id);
         if (userToDelete?.role === UserRole.TEACHER) {
-          alert("Không thể xóa tài khoản Giảng viên Bộ môn trên Admin. Vui lòng điều chỉnh/xóa phân công tại Phòng Đào tạo để đảm bảo đồng bộ nghiệp vụ.");
+          notifyToast("Không thể xóa tài khoản Giảng viên Bộ môn trên Admin. Vui lòng điều chỉnh/xóa phân công tại Phòng Đào tạo để đảm bảo đồng bộ nghiệp vụ.");
           return;
         }
         await deleteDoc(doc(db, "users", id));
         if (userToDelete && isOrgRole(userToDelete.role) && userToDelete.targetId) {
           await deleteDoc(doc(db, "organizations", userToDelete.targetId)).catch(() => {});
         }
-        alert("Đã xóa tài khoản thành công.");
+        notifyToast("Đã xóa tài khoản thành công.");
       } catch (err) {
-        alert("Lỗi khi xóa tài khoản: " + err);
+        notifyToast("Lỗi khi xóa tài khoản: " + err);
       }
     }
   };
 
   const handleDeleteFeedback = async (id: string) => {
-    if (confirm("Bạn có chắc chắn muốn xóa thư góp ý này vĩnh viễn không?")) {
+    if ((await requestConfirm("Bạn có chắc chắn muốn xóa thư góp ý này vĩnh viễn không?"))) {
       try {
         await deleteDoc(doc(db, "systemFeedbacks", id));
-        alert("Đã xóa thư góp ý thành công.");
+        notifyToast("Đã xóa thư góp ý thành công.");
       } catch (err) {
-        alert("Lỗi khi xóa góp ý: " + err);
+        notifyToast("Lỗi khi xóa góp ý: " + err);
       }
     }
   };
 
   const handleBulkDeleteFeedback = async () => {
     if (feedbackBulkConfirmText !== "CONFIRM") {
-      alert("Vui lòng nhập chính xác chữ 'CONFIRM' để xác nhận xóa hàng loạt!");
+      notifyToast("Vui lòng nhập chính xác chữ 'CONFIRM' để xác nhận xóa hàng loạt!");
       return;
     }
     try {
@@ -1468,11 +1471,11 @@ export default function App() {
       const snap = await getDocs(collection(db, "systemFeedbacks"));
       const deletePromises = snap.docs.map(d => deleteDoc(doc(db, "systemFeedbacks", d.id)));
       await Promise.all(deletePromises);
-      alert(`Đã xóa hàng loạt thành công ${snap.size} thư góp ý vĩnh viễn.`);
+      notifyToast(`Đã xóa hàng loạt thành công ${snap.size} thư góp ý vĩnh viễn.`);
       setFeedbackBulkConfirmText("");
       setShowBulkConfirmModal(false);
     } catch (err) {
-      alert("Lỗi khi xóa hàng loạt: " + err);
+      notifyToast("Lỗi khi xóa hàng loạt: " + err);
     } finally {
       setLoading(false);
       setStatusMessage("");
@@ -1481,7 +1484,7 @@ export default function App() {
 
   // Masquerade: Disabled safely
   const impersonate = (_username?: string) => {
-    alert("Tính năng giả lập phiên (Masquerade) đã bị vô hiệu hóa an toàn. Cần triển khai backend signed impersonation token & audit log.");
+    notifyToast("Tính năng giả lập phiên (Masquerade) đã bị vô hiệu hóa an toàn. Cần triển khai backend signed impersonation token & audit log.");
   };
 
   const translateRole = (role: UserRole, user?: any) => {
@@ -1523,13 +1526,13 @@ export default function App() {
 
     try {
       await setDoc(doc(db, "criteria", critId), updatedCrit);
-      alert(`Đã cập nhật quy tắc ${ruleId} thành ${newPoints} điểm.`);
+      notifyToast(`Đã cập nhật quy tắc ${ruleId} thành ${newPoints} điểm.`);
     } catch (err) {
-      alert("Lỗi khi lưu quy chế: " + err);
+      notifyToast("Lỗi khi lưu quy chế: " + err);
     }
   };
 
-  // Recalculate Evaluation Results for all students based on currently loaded criteria
+  // Recalculate Evaluation Results for all students based on currently loaded criteria (synchronized with unihubhg engine)
   const runScoreRecalculation = async () => {
     if (students.length === 0) return;
     setStatusMessage("Đang tính toán lại điểm rèn luyện toàn trường...");
@@ -1541,15 +1544,34 @@ export default function App() {
       return ruleObj !== undefined ? ruleObj.points : defaultPoints;
     };
 
+    const normalizeFullName = (s?: string) => (s || "").trim().toLowerCase().replace(/\s+/g, " ");
+
     try {
+      // Đọc học kỳ đang hoạt động trực tiếp từ Firestore settings/period (không hardcode học kỳ cũ)
+      let activePeriodId = "HOCKY_1_2026_2027";
+      try {
+        const periodSnap = await getDoc(doc(db, "settings", "period"));
+        if (periodSnap.exists() && periodSnap.data()?.id) {
+          activePeriodId = String(periodSnap.data().id);
+        }
+      } catch {}
+
+      const maxTC1 = criteria.find(c => c.id === "TC1")?.maxScore || 20;
+      const maxTC2 = criteria.find(c => c.id === "TC2")?.maxScore || 25;
+      const maxTC3 = criteria.find(c => c.id === "TC3")?.maxScore || 30;
+      const maxTC4 = criteria.find(c => c.id === "TC4")?.maxScore || 15;
+      const maxTC5 = criteria.find(c => c.id === "TC5")?.maxScore || 10;
+
+      const computedDocs: Array<{ id: string; data: EvaluationResult }> = [];
+      const timestampNow = new Date().toISOString().split("T")[0];
+
       for (const student of students) {
         const logs: EvaluationResult["logs"] = [];
-        const timestampNow = new Date().toISOString().split("T")[0];
+        const normStudentClass = normalizeClassId(student.classId);
 
-        // 1. TC1: Học tập (Max 20)
+        // 1. TC1: Ý thức học tập (Max 20)
         let studyPoints = 0;
-        const semId = "HOCKY_2_2025_2026";
-        const periodData = student.academicDataByPeriod?.[semId] || {};
+        const periodData = student.academicDataByPeriod?.[activePeriodId] || {};
         const studentGpa = periodData.gpa ?? student.gpa;
         const hasWarning = periodData.learningWarning ?? student.learningWarning;
 
@@ -1557,100 +1579,155 @@ export default function App() {
           if (studentGpa >= 3.6) {
             const pt = getRulePoints("TC1", "TC1.1", 20);
             studyPoints = pt;
-            logs.push({ criteriaId: "TC1.1", points: pt, reason: `GPA học tập đạt loại Xuất sắc (${studentGpa})`, source: "ĐÀO TẠO", timestamp: timestampNow });
+            logs.push({ criteriaId: "TC1.1", points: pt, reason: `GPA Đạt loại Xuất sắc (${studentGpa.toFixed(2)})`, source: "ĐÀO TẠO", timestamp: timestampNow });
           } else if (studentGpa >= 3.2) {
             const pt = getRulePoints("TC1", "TC1.2", 18);
             studyPoints = pt;
-            logs.push({ criteriaId: "TC1.2", points: pt, reason: `GPA học tập đạt loại Giỏi (${studentGpa})`, source: "ĐÀO TẠO", timestamp: timestampNow });
+            logs.push({ criteriaId: "TC1.2", points: pt, reason: `GPA Đạt loại Giỏi (${studentGpa.toFixed(2)})`, source: "ĐÀO TẠO", timestamp: timestampNow });
           } else if (studentGpa >= 2.5) {
             const pt = getRulePoints("TC1", "TC1.3", 15);
             studyPoints = pt;
-            logs.push({ criteriaId: "TC1.3", points: pt, reason: `GPA học tập đạt loại Khá (${studentGpa})`, source: "ĐÀO TẠO", timestamp: timestampNow });
+            logs.push({ criteriaId: "TC1.3", points: pt, reason: `GPA Đạt loại Khá (${studentGpa.toFixed(2)})`, source: "ĐÀO TẠO", timestamp: timestampNow });
           } else if (studentGpa >= 2.0) {
             const pt = getRulePoints("TC1", "TC1.4", 10);
             studyPoints = pt;
-            logs.push({ criteriaId: "TC1.4", points: pt, reason: `GPA học tập đạt loại Trung bình (${studentGpa})`, source: "ĐÀO TẠO", timestamp: timestampNow });
+            logs.push({ criteriaId: "TC1.4", points: pt, reason: `GPA Đạt loại Trung bình (${studentGpa.toFixed(2)})`, source: "ĐÀO TẠO", timestamp: timestampNow });
+          } else {
+            studyPoints = 0;
+            logs.push({ criteriaId: "TC1.4", points: 0, reason: `GPA đạt loại Yếu kém (${studentGpa.toFixed(2)})`, source: "ĐÀO TẠO", timestamp: timestampNow });
           }
         }
         if (hasWarning) {
           const pt = getRulePoints("TC1", "TC1.5", -5);
           studyPoints = Math.max(0, studyPoints + pt);
-          logs.push({ criteriaId: "TC1.5", points: pt, reason: "Bị cảnh báo tình trạng học tập", source: "ĐÀO TẠO", timestamp: timestampNow });
+          logs.push({ criteriaId: "TC1.5", points: pt, reason: "Bị cảnh báo tình trạng học vụ học kỳ", source: "ĐÀO TẠO", timestamp: timestampNow });
         }
 
-        // 2. TC2: Nội quy (Base 25, subtract violations)
-        let violationPoints = 25;
+        // 2. TC2: Ý thức chấp hành nội quy (Base 25, trừ vi phạm từ chuyên cần thực tế)
+        let violationPoints = maxTC2;
         if (studentGpa !== undefined && studentGpa < 1.5) {
           const pt = getRulePoints("TC2", "TC2.2", -10);
           violationPoints = Math.max(0, violationPoints + pt);
           logs.push({ criteriaId: "TC2.2", points: pt, reason: "Vi phạm quy chế nợ nhiều học phần hoặc cảnh báo học lực thấp", source: "ĐÀO TẠO", timestamp: timestampNow });
         }
-        if (student.id === "SV20CN02") {
-          const pt = getRulePoints("TC2", "TC2.1", -2);
+        const unexcusedCount = dailyAttendance.filter(rep =>
+          normalizeClassId(rep.classId) === normStudentClass &&
+          rep.absentees.some(abs => abs.studentId === student.id && abs.type === "KHÔNG_PHÉP")
+        ).length;
+        const tardinessCount = dailyAttendance.filter(rep =>
+          normalizeClassId(rep.classId) === normStudentClass &&
+          rep.absentees.some(abs => abs.studentId === student.id && abs.reason && /muộn|trễ|tard/i.test(abs.reason))
+        ).length;
+
+        if (tardinessCount > 0) {
+          const pt = getRulePoints("TC2", "TC2.1", -2) * tardinessCount;
           violationPoints = Math.max(0, violationPoints + pt);
-          logs.push({ criteriaId: "TC2.1", points: pt, reason: "Báo cáo nề nếp lớp: Đi học muộn quá quy định", source: "ĐÀO TẠO", timestamp: timestampNow });
+          logs.push({ criteriaId: "TC2.1", points: pt, reason: `Báo cáo nề nếp lớp: Đi học muộn (${tardinessCount} lần)`, source: "ĐÀO TẠO", timestamp: timestampNow });
+        }
+        if (unexcusedCount > 0) {
+          const loss = unexcusedCount * -2;
+          violationPoints = Math.max(0, violationPoints + loss);
+          logs.push({ criteriaId: "TC2.1", points: loss, reason: `Hệ thống ghi nhận vắng không phép ${unexcusedCount} buổi học`, source: "ĐÀO TẠO", timestamp: timestampNow });
         }
 
-        // 3. TC3: Hoạt động (Max 30)
+        // 3. TC3 & 4. TC4: Hoạt động ngoại khóa & Công dân cộng đồng
         let extracurricularPoints = 0;
-        const isCLBMember = members.some(m => m.studentId === student.id && m.status === "ACTIVE");
-        if (isCLBMember) {
+        let communityPoints = 0;
+        const activeMemberships = members.filter(m => m.studentId === student.id && m.status === "ACTIVE");
+        if (activeMemberships.length > 0) {
           const pt = getRulePoints("TC3", "TC3.3", 10);
           extracurricularPoints += pt;
           logs.push({ criteriaId: "TC3.3", points: pt, reason: "Là thành viên câu lạc bộ chính thức tích cực", source: "CLB_ATTENDANCE", timestamp: timestampNow });
         }
-        const attendedEvents = attendance.filter(a => a.studentId === student.id && a.attended && a.verified);
+        const attendedEvents = attendance.filter(a => (a.studentId || "").toLowerCase() === student.id.toLowerCase() && a.attended && a.verified);
         attendedEvents.forEach(att => {
           const act = activities.find(act => act.id === att.activityId);
           if (act) {
-            const pt = att.role === "BTC" ? getRulePoints("TC3", "TC3.2", 8) : getRulePoints("TC3", "TC3.1", 5);
-            extracurricularPoints += pt;
-            logs.push({ criteriaId: act.criteriaId, points: pt, reason: `Đã tham gia hoạt động: "${act.title}"`, source: "CLB_ATTENDANCE", timestamp: timestampNow });
+            const isCommunityAct = act.criteriaId === "TC4" || act.criteriaId.startsWith("TC4.");
+            if (isCommunityAct) {
+              const pt = act.points || getRulePoints("TC4", "TC4.1", 10);
+              communityPoints += pt;
+              logs.push({ criteriaId: act.criteriaId, points: pt, reason: `Tham gia hoạt động cộng đồng: "${act.title}"`, source: "CLB_ATTENDANCE", timestamp: timestampNow });
+            } else {
+              const pt = att.role === "BTC" ? getRulePoints("TC3", "TC3.2", 8) : (att.role === "SUPPORTER" ? 6 : getRulePoints("TC3", "TC3.1", 5));
+              extracurricularPoints += pt;
+              logs.push({ criteriaId: act.criteriaId, points: pt, reason: `Tham gia hoạt động: "${act.title}"`, source: "CLB_ATTENDANCE", timestamp: timestampNow });
+            }
           }
         });
-        extracurricularPoints = Math.min(30, extracurricularPoints);
-
-        // 4. TC4: Cộng đồng (Max 15)
-        let communityPoints = 0;
-        const approvedEvs = evidence.filter(e => e.studentId === student.id && e.status === "APPROVED");
-        approvedEvs.forEach(ev => {
-          communityPoints += ev.pointsRequested;
-          logs.push({ criteriaId: ev.criteriaId, points: ev.pointsRequested, reason: `Phê duyệt minh chứng: "${ev.activityName}"`, source: "MINH_CHỨNG", timestamp: ev.submittedAt });
+        evidence.filter(e => e.studentId === student.id && e.status === "APPROVED" && (e.criteriaId === "TC3" || e.criteriaId.startsWith("TC3."))).forEach(ev => {
+          extracurricularPoints += ev.pointsRequested;
+          logs.push({ criteriaId: ev.criteriaId, points: ev.pointsRequested, reason: `Phê duyệt minh chứng hoạt động: "${ev.activityName}"`, source: "MINH_CHỨNG", timestamp: ev.submittedAt });
         });
-        const hasCleanDuty = student.id === "DTG245140202053" || student.id === "SV20CN02" || student.id === "SV20CN03";
-        if (hasCleanDuty) {
+        extracurricularPoints = Math.min(maxTC3, extracurricularPoints);
+
+        evidence.filter(e => e.studentId === student.id && e.status === "APPROVED" && (e.criteriaId === "TC4" || e.criteriaId.startsWith("TC4."))).forEach(ev => {
+          communityPoints += ev.pointsRequested;
+          logs.push({ criteriaId: ev.criteriaId, points: ev.pointsRequested, reason: `Phê duyệt minh chứng cộng đồng: "${ev.activityName}"`, source: "MINH_CHỨNG", timestamp: ev.submittedAt });
+        });
+        if (unexcusedCount === 0 && tardinessCount === 0) {
           const pt = getRulePoints("TC4", "TC4.2", 5);
           communityPoints += pt;
-          logs.push({ criteriaId: "TC4.2", points: pt, reason: "Hoàn thành tốt trực tuần tự quản nề nếp lớp học", source: "BCS_DUYỆT", timestamp: timestampNow });
+          logs.push({ criteriaId: "TC4.2", points: pt, reason: "Hoàn thành tốt trực tuần, tự quản nề nếp lớp học", source: "BCS_DUYỆT", timestamp: timestampNow });
         }
-        communityPoints = Math.min(15, communityPoints);
+        communityPoints = Math.min(maxTC4, communityPoints);
 
         // 5. TC5: Chức vụ, thành tích (Max 10)
         let achievementPoints = 0;
-        const isMonitor = student.id === "SV20CN03" || student.id === "SV20NL01";
+        const isMonitor = users.some(u => {
+          if (u.role !== UserRole.CLASS_MONITOR) return false;
+          const uname = (u.username || "").trim().toLowerCase();
+          const sid = student.id.trim().toLowerCase();
+          if (uname === sid) return true;
+          const sameClass = normalizeClassId(u.targetId) === normStudentClass;
+          return Boolean(sameClass && u.name && student.name && normalizeFullName(u.name) === normalizeFullName(student.name));
+        });
         if (isMonitor) {
           const pt = getRulePoints("TC5", "TC5.1", 10);
           achievementPoints += pt;
-          logs.push({ criteriaId: "TC5.1", points: pt, reason: "Đảm nhiệm Ban cán sự Lớp trưởng hoàn thành xuất sắc", source: "BCS_DUYỆT", timestamp: timestampNow });
+          logs.push({ criteriaId: "TC5.1", points: pt, reason: "Đảm nhiệm chức vụ Ban Cán sự lớp hoàn thành tốt nhiệm vụ", source: "BCS_DUYỆT", timestamp: timestampNow });
         }
-        achievementPoints = Math.min(10, achievementPoints);
+        const isBCHOrClubLeader = activeMemberships.some(m =>
+          ((m.orgId === "DOANTN" || m.orgId === "HOISV") && ["BAN CHẤP HÀNH", "ỦY VIÊN", "CHỦ NHIỆM"].includes(m.role)) ||
+          (m.orgId !== "DOANTN" && m.orgId !== "HOISV" && m.role === "CHỦ NHIỆM")
+        );
+        if (isBCHOrClubLeader && !isMonitor) {
+          const pt = getRulePoints("TC5", "TC5.2", 8);
+          achievementPoints += pt;
+          logs.push({ criteriaId: "TC5.2", points: pt, reason: "Đóng vai trò Ủy viên BCH Đoàn - Hội / Ban Chủ nhiệm CLB", source: "MINH_CHỨNG", timestamp: timestampNow });
+        }
+        evidence.filter(e => e.studentId === student.id && e.status === "APPROVED" && (e.criteriaId === "TC5" || e.criteriaId.startsWith("TC5."))).forEach(ev => {
+          achievementPoints += ev.pointsRequested;
+          logs.push({ criteriaId: ev.criteriaId, points: ev.pointsRequested, reason: `Phê duyệt minh chứng khen thưởng: "${ev.activityName}"`, source: "MINH_CHỨNG", timestamp: ev.submittedAt });
+        });
+        achievementPoints = Math.min(maxTC5, achievementPoints);
+
+        // Bảo toàn điểm điều chỉnh thủ công từ CVHT/Admin và điểm Tổ trưởng nếu có
+        const oldRes = results.find(r => r.studentId === student.id && (!r.periodId || r.periodId === activePeriodId));
+        const manualLogs = (oldRes?.logs || []).filter(
+          l => l.criteriaId === "ADJUST_MANUAL" || l.source === "GV_ĐIỀU_CHỈNH" || l.source === "ADMIN"
+        );
+        manualLogs.forEach(ml => {
+          const rLower = (ml.reason || "").toLowerCase();
+          const delta = Number(ml.points) || 0;
+          if (rLower.includes("học tập") || rLower.includes("tc1")) studyPoints = Math.min(maxTC1, Math.max(0, studyPoints + delta));
+          else if (rLower.includes("nội quy") || rLower.includes("tc2")) violationPoints = Math.min(maxTC2, Math.max(0, violationPoints + delta));
+          else if (rLower.includes("hoạt động") || rLower.includes("tc3")) extracurricularPoints = Math.min(maxTC3, Math.max(0, extracurricularPoints + delta));
+          else if (rLower.includes("công dân") || rLower.includes("tc4")) communityPoints = Math.min(maxTC4, Math.max(0, communityPoints + delta));
+          else if (rLower.includes("khen thưởng") || rLower.includes("chức vụ") || rLower.includes("tc5")) achievementPoints = Math.min(maxTC5, Math.max(0, achievementPoints + delta));
+          logs.push(ml);
+        });
 
         const totalPoints = studyPoints + violationPoints + extracurricularPoints + communityPoints + achievementPoints;
-        let grade: EvaluationResult["grade"] = "TRUNG BÌNH";
-        if (totalPoints >= 90) grade = "XUẤT SẮC";
-        else if (totalPoints >= 80) grade = "TỐT";
-        else if (totalPoints >= 70) grade = "KHÁ";
-        else if (totalPoints >= 50) grade = "TRUNG BÌNH";
-        else if (totalPoints >= 30) grade = "YẾU";
-        else grade = "KÉM";
+        const grade: EvaluationResult["grade"] = classifyConductGrade(totalPoints);
 
-        const docId = `${student.id}_HOCKY_2_2025_2026`;
+        const docId = `${student.id}_${activePeriodId}`;
         const resultData: EvaluationResult = {
           studentId: student.id,
           studentName: student.name,
-          classId: normalizeClassId(student.classId),
+          classId: normStudentClass,
           facultyId: student.facultyId,
-          periodId: "HOCKY_2_2025_2026",
+          periodId: activePeriodId,
           studyPoints,
           violationPoints,
           extracurricularPoints,
@@ -1658,25 +1735,38 @@ export default function App() {
           achievementPoints,
           totalPoints,
           grade,
-          status: "AUTO",
+          status: oldRes?.status || "AUTO",
+          ...(oldRes?.adviserNotes ? { adviserNotes: oldRes.adviserNotes } : {}),
+          ...(oldRes?.groupLeaderScore ? { groupLeaderScore: oldRes.groupLeaderScore } : {}),
           logs
         };
 
-        await setDoc(doc(db, "results", docId), resultData);
+        computedDocs.push({ id: docId, data: resultData });
       }
+
+      // Ghi theo lô (chunked writeBatch) tối ưu tốc độ và hạn mức Firestore
+      const BATCH_SIZE = 400;
+      for (let i = 0; i < computedDocs.length; i += BATCH_SIZE) {
+        const batch = writeBatch(db);
+        computedDocs.slice(i, i + BATCH_SIZE).forEach(entry => {
+          batch.set(doc(db, "results", entry.id), entry.data, { merge: true });
+        });
+        await batch.commit();
+      }
+
       setLoading(false);
       setStatusMessage("");
-      alert("Đã chạy lại động cơ tính điểm và cập nhật điểm rèn luyện toàn bộ sinh viên!");
+      notifyToast(`Đã tính toán lại và cập nhật điểm rèn luyện cho ${computedDocs.length} sinh viên (kỳ ${activePeriodId})!`, "success");
     } catch (err) {
       setLoading(false);
       setStatusMessage("");
-      alert("Lỗi khi tính toán lại: " + err);
+      notifyToast("Lỗi khi tính toán lại điểm rèn luyện: " + err, "error");
     }
   };
 
   // Systems & Dev Core Actions: Safely merge seed baseline without deleting user-created activities
   const resetDatabaseToSeeds = async () => {
-    if (!confirm("Cảnh báo! Thao tác này sẽ cập nhật/nạp lại dữ liệu mẫu gốc (bổ sung tài khoản, sinh viên, tiêu chí mẫu). Các hoạt động và tin tức người dùng đã tạo sẽ ĐƯỢC GIỮ NGUYÊN. Bạn có muốn tiếp tục không?")) {
+    if (!(await requestConfirm("Cảnh báo! Thao tác này sẽ cập nhật/nạp lại dữ liệu mẫu gốc (bổ sung tài khoản, sinh viên, tiêu chí mẫu). Các hoạt động và tin tức người dùng đã tạo sẽ ĐƯỢC GIỮ NGUYÊN. Bạn có muốn tiếp tục không?"))) {
       return;
     }
 
@@ -1749,9 +1839,9 @@ export default function App() {
       };
       await setDoc(doc(db, "users", "U_SUPERADMIN"), superadminAccount, { merge: true });
 
-      alert("Cập nhật dữ liệu mẫu hệ thống hoàn tất thành công! Các hoạt động đã khai báo vẫn được bảo lưu.");
+      notifyToast("Cập nhật dữ liệu mẫu hệ thống hoàn tất thành công! Các hoạt động đã khai báo vẫn được bảo lưu.");
     } catch (err) {
-      alert("Lỗi trong quá trình cập nhật dữ liệu mẫu: " + err);
+      notifyToast("Lỗi trong quá trình cập nhật dữ liệu mẫu: " + err);
     } finally {
       setLoading(false);
       setStatusMessage("");
@@ -1759,9 +1849,9 @@ export default function App() {
   };
 
   const wipeAllDatabase = async () => {
-    const userInput = prompt("CẢNH BÁO NGUY HIỂM TỐI CAO! Thao tác này sẽ XÓA VĨNH VIỄN toàn bộ cơ sở dữ liệu bao gồm mọi hoạt động, thông báo, tài khoản sinh viên.\n\nNếu bạn chắc chắn muốn xóa, hãy gõ chính xác cụm từ sau để xác nhận:\nXOA TOAN BO DU LIEU UNIHUB");
+    const userInput = (await requestPrompt("CẢNH BÁO QUAN TRỌNG! Thao tác này sẽ XÓA VĨNH VIỄN toàn bộ cơ sở dữ liệu bao gồm mọi hoạt động, thông báo, tài khoản sinh viên.\n\nNếu bạn chắc chắn muốn xóa, hãy gõ chính xác cụm từ sau để xác nhận:\nXOA TOAN BO DU LIEU UNIHUB"));
     if (userInput !== "XOA TOAN BO DU LIEU UNIHUB") {
-      alert("Đã hủy thao tác xóa dữ liệu do xác nhận không trùng khớp.");
+      notifyToast("Đã hủy thao tác xóa dữ liệu do xác nhận không trùng khớp.");
       return;
     }
 
@@ -1798,9 +1888,9 @@ export default function App() {
       };
       await setDoc(doc(db, "users", "U_SUPERADMIN"), superadminAccount);
 
-      alert("Đã xóa sạch cơ sở dữ liệu (Wipe database) thành công! Các bảng hiện trống rỗng.");
+      notifyToast("Đã xóa sạch cơ sở dữ liệu (Wipe database) thành công! Các bảng hiện trống rỗng.");
     } catch (err) {
-      alert("Lỗi khi xóa dữ liệu: " + err);
+      notifyToast("Lỗi khi xóa dữ liệu: " + err);
     } finally {
       setLoading(false);
       setStatusMessage("");
@@ -1821,9 +1911,9 @@ export default function App() {
 
     try {
       await setDoc(doc(db, "evidence", id), updatedEv);
-      alert(`Đã cập nhật trạng thái minh chứng thành công.`);
+      notifyToast(`Đã cập nhật trạng thái minh chứng thành công.`);
     } catch (err) {
-      alert("Lỗi khi cập nhật minh chứng: " + err);
+      notifyToast("Lỗi khi cập nhật minh chứng: " + err);
     }
   };
 
@@ -1836,7 +1926,7 @@ export default function App() {
   const saveDbRowEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!dbEditTarget || !dbEditTarget.id) {
-      alert("Không tìm thấy ID thực thể hợp lệ.");
+      notifyToast("Không tìm thấy ID thực thể hợp lệ.");
       return;
     }
 
@@ -1854,20 +1944,20 @@ export default function App() {
       await setDoc(doc(db, collName, docId), cleanTarget);
       setShowDbEditModal(false);
       setTimeout(() => {
-        alert("Đã cập nhật bản ghi dữ liệu thành công!");
+        notifyToast("Đã cập nhật bản ghi dữ liệu thành công!");
       }, 50);
     } catch (err) {
-      alert("Lỗi khi cập nhật bản ghi: " + err);
+      notifyToast("Lỗi khi cập nhật bản ghi: " + err);
     }
   };
 
   const deleteDbRowDirect = async (rowId: string) => {
-    if (confirm(`Bạn có chắc chắn muốn xóa bản ghi có ID "${rowId}" này không?`)) {
+    if ((await requestConfirm(`Bạn có chắc chắn muốn xóa bản ghi có ID "${rowId}" này không?`))) {
       try {
         await deleteDoc(doc(db, dbSelectedCollection, rowId));
-        alert("Đã xóa bản ghi thành công.");
+        notifyToast("Đã xóa bản ghi thành công.");
       } catch (err) {
-        alert("Lỗi khi xóa bản ghi: " + err);
+        notifyToast("Lỗi khi xóa bản ghi: " + err);
       }
     }
   };
@@ -1883,7 +1973,7 @@ export default function App() {
     else if (dbSelectedCollection === "schedules") dataToExport = schedules;
 
     if (dataToExport.length === 0) {
-      alert("Bảng hiện không có dữ liệu để xuất.");
+      notifyToast("Bảng hiện không có dữ liệu để xuất.");
       return;
     }
 
@@ -2083,8 +2173,8 @@ export default function App() {
             }}>
               <Shield size={32} />
             </div>
-            <h2 style={{ margin: "0 0 8px 0", fontSize: "22px", fontWeight: 800, color: "#0f172a" }}>UniHub Admin Console</h2>
-            <p style={{ margin: "0", fontSize: "13px", color: "var(--text-muted)" }}>Nhập thông tin xác thực tối cao để tiếp quản hệ thống.</p>
+            <h2 style={{ margin: "0 0 8px 0", fontSize: "22px", fontWeight: 800, color: "#0f172a" }}>Cổng Quản trị Hệ thống UniHubHG</h2>
+            <p style={{ margin: "0", fontSize: "13px", color: "var(--text-muted)" }}>Nhập thông tin tài khoản quản trị viên để đăng nhập hệ thống.</p>
           </div>
 
           {loginError && (
@@ -2116,11 +2206,11 @@ export default function App() {
           </div>
 
           <div style={{ marginBottom: "28px" }}>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "8px", textTransform: "uppercase" }}>Mật khẩu tối cao</label>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "8px", textTransform: "uppercase" }}>Mật khẩu quản trị</label>
             <input 
               type="password" 
               className="input-dark" 
-              placeholder="admin@123" 
+              placeholder="Nhập mật khẩu quản trị..." 
               value={loginPassword}
               onChange={(e) => setLoginPassword(e.target.value)}
               required
@@ -2128,7 +2218,7 @@ export default function App() {
           </div>
 
           <button type="submit" className="btn-neon-cyan" style={{ width: "100%", justifyContent: "center", padding: "12px" }}>
-            Tiếp Quản Hệ Thống
+            Đăng nhập Quản trị
           </button>
         </form>
       </div>
@@ -2254,10 +2344,10 @@ export default function App() {
           <div 
             className={`sidebar-item ${activeTab === "TOOLS" ? "active" : ""}`}
             onClick={() => { setActiveTab("TOOLS"); setIsMobileMenuOpen(false); }}
-            title="Công cụ Hạt nhân"
+            title="Bảo trì Cơ sở dữ liệu"
           >
             <Cpu size={18} style={{ flexShrink: 0 }} />
-            <span className="sidebar-item-label">Công cụ Hạt nhân</span>
+            <span className="sidebar-item-label">Bảo trì CSDL</span>
           </div>
 
           <div 
@@ -2314,7 +2404,7 @@ export default function App() {
         {activeTab === "DASHBOARD" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "32px" }}>
             <div>
-              <h1 style={{ margin: "0 0 8px 0", fontSize: "28px", fontWeight: 800, color: "#0f172a" }}>Bảng điều khiển tối cao</h1>
+              <h1 style={{ margin: "0 0 8px 0", fontSize: "28px", fontWeight: 800, color: "#0f172a" }}>Bảng điều khiển Quản trị Hệ thống</h1>
               <p style={{ margin: "0", color: "#334155", fontSize: "14px", fontWeight: 500 }}>Thống kê sức khỏe dữ liệu, tổng số sinh viên, và tiến độ xét duyệt điểm rèn luyện toàn phân hiệu Hà Giang.</p>
             </div>
 
@@ -2382,7 +2472,7 @@ export default function App() {
                       {statsSummary.approvalProgress.locked} / {statsSummary.approvalProgress.total}
                     </div>
                     <div style={{ fontSize: "12px", color: "#334155", lineHeight: 1.4, fontWeight: 500 }}>
-                      Lớp đã hoàn thành <strong>Khóa sổ/Ký số</strong> hoàn toàn và đã đồng bộ về Cổng Đào Tạo.
+                      Lớp đã hoàn thành <strong>Khóa sổ & Phê duyệt</strong> hoàn toàn và đã đồng bộ về Cổng Đào Tạo.
                     </div>
                   </div>
 
@@ -2392,7 +2482,7 @@ export default function App() {
                       <strong style={{ color: "#d97706", fontWeight: 700 }}>{statsSummary.approvalProgress.adviser} lớp</strong>
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px" }}>
-                      <span style={{ color: "#334155", fontWeight: 600 }}>Đang chờ Cố vấn duyệt (Monitor đã chốt):</span>
+                      <span style={{ color: "#334155", fontWeight: 600 }}>Đang chờ Cố vấn duyệt (Ban Cán sự đã chốt):</span>
                       <strong style={{ color: "#7c3aed", fontWeight: 700 }}>{statsSummary.approvalProgress.monitor} lớp</strong>
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px" }}>
@@ -2986,7 +3076,7 @@ export default function App() {
         {activeTab === "TOOLS" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
             <div>
-              <h1 style={{ margin: "0 0 4px 0", fontSize: "28px", fontWeight: 800 }}>Công cụ hạt nhân</h1>
+              <h1 style={{ margin: "0 0 4px 0", fontSize: "28px", fontWeight: 800 }}>Bảo trì Cơ sở dữ liệu</h1>
               <p style={{ margin: "0", color: "var(--text-muted)", fontSize: "14px" }}>Các công cụ chuyên sâu dành cho nhà phát triển hệ thống và xử lý cơ sở dữ liệu khẩn cấp.</p>
             </div>
 
@@ -3000,7 +3090,7 @@ export default function App() {
                   </p>
                 </div>
                 <button className="btn-neon-purple" onClick={resetDatabaseToSeeds} style={{ alignSelf: "flex-start" }}>
-                  Chạy hạt nhân Reset to Seeds
+                  Khôi phục dữ liệu mẫu
                 </button>
               </div>
 
@@ -3013,7 +3103,7 @@ export default function App() {
                   </p>
                 </div>
                 <button className="btn-solid-danger" onClick={wipeAllDatabase} style={{ alignSelf: "flex-start" }}>
-                  Hủy diệt toàn bộ dữ liệu thô
+                  Xóa toàn bộ dữ liệu hệ thống
                 </button>
               </div>
             </div>
@@ -3253,7 +3343,7 @@ export default function App() {
                     className="input-dark" 
                     value={themeConfig.loginTitle || ""} 
                     onChange={(e) => setThemeConfig({ ...themeConfig, loginTitle: e.target.value })}
-                    placeholder="e.g. CỔNG THÔNG TIN UNIHUBHG"
+                    placeholder="VD: CỔNG THÔNG TIN SINH VIÊN UNIHUBHG"
                   />
                 </div>
 
@@ -3331,14 +3421,14 @@ export default function App() {
                       onChange={(e) => {
                         const val = e.target.value;
                         if (looksLikeInlineImagePayload(val) || (val.length > 500 && !/^https?:\/\//i.test(val))) {
-                          alert("Không được dán chuỗi ảnh Base64 vào đây (gây vượt giới hạn 1MB Firestore). Vui lòng chọn nút 'Tải ảnh lên...' hoặc dán link URL Google Drive / HTTP / HTTPS.");
+                          notifyToast("Không được dán chuỗi ảnh Base64 vào đây (gây vượt giới hạn 1MB Firestore). Vui lòng chọn nút 'Tải ảnh lên...' hoặc dán link URL Google Drive / HTTP / HTTPS.");
                           setThemeConfig(prev => ({ ...prev, logoUrl: "" }));
                         } else {
                           const direct = convertGoogleDriveUrlToDirectUrl(val);
                           setThemeConfig(prev => ({ ...prev, logoUrl: direct }));
                         }
                       }}
-                      placeholder="Dán link chia sẻ Google Drive hoặc URL ảnh (e.g. https://drive.google.com/file/d/1ABC...)..."
+                      placeholder="Dán link chia sẻ Google Drive hoặc URL ảnh (VD: https://drive.google.com/file/d/1ABC...)..."
                     />
                   </div>
                 </div>
@@ -3366,7 +3456,7 @@ export default function App() {
                   {/* Image Grid / Gallery */}
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(90px, 1fr))", gap: "10px", marginTop: "6px" }}>
                     {adminBgUrls.map((url, idx) => (
-                      <div key={idx} style={{ position: "relative", width: "100%", height: "60px", borderRadius: "8px", overflow: "hidden", border: "1px solid var(--border-normal)", background: "#000" }}>
+                      <div key={idx} style={{ position: "relative", width: "100%", height: "60px", borderRadius: "8px", overflow: "hidden", border: "1px solid var(--border-normal)", background: "#0f172a" }}>
                         <img src={url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                         <button
                           type="button"
@@ -3499,7 +3589,7 @@ export default function App() {
                       style={{ fontSize: "12px", padding: "8px" }}
                       value={themeConfig.contactAddress || ""} 
                       onChange={(e) => setThemeConfig({ ...themeConfig, contactAddress: e.target.value })}
-                      placeholder="e.g. Tổ 10, Phường Nguyễn Trãi, Thành phố Hà Giang"
+                      placeholder="VD: Tổ 16, Phường Nguyễn Trãi, TP. Hà Giang, Tỉnh Hà Giang"
                     />
                   </div>
 
@@ -3511,7 +3601,7 @@ export default function App() {
                       style={{ fontSize: "12px", padding: "8px" }}
                       value={themeConfig.contactEmail || ""} 
                       onChange={(e) => setThemeConfig({ ...themeConfig, contactEmail: e.target.value })}
-                      placeholder="e.g. phhagiang@tnu.edu.vn"
+                      placeholder="VD: phhagiang@tnu.edu.vn"
                     />
                   </div>
 
@@ -3523,7 +3613,7 @@ export default function App() {
                       style={{ fontSize: "12px", padding: "8px" }}
                       value={themeConfig.contactPhone || ""} 
                       onChange={(e) => setThemeConfig({ ...themeConfig, contactPhone: e.target.value })}
-                      placeholder="e.g. 0219.386.1234"
+                      placeholder="VD: 0219.386.1234"
                     />
                   </div>
                 </div>
@@ -3538,16 +3628,16 @@ export default function App() {
                     className="btn-solid-danger" 
                     style={{ width: "100%", justifyContent: "center", padding: "10px", fontSize: "12px" }}
                     onClick={async () => {
-                      if (!window.confirm("Thao tác này sẽ xóa sạch mọi dữ liệu Base64 bị kẹt và đưa tài liệu cấu hình về kích thước siêu nhẹ (<2KB). Bạn có chắc chắn muốn tiếp tục?")) return;
+                      if (!(await requestConfirm("Thao tác này sẽ xóa sạch mọi dữ liệu Base64 bị kẹt và đưa tài liệu cấu hình về kích thước siêu nhẹ (<2KB). Bạn có chắc chắn muốn tiếp tục?"))) return;
                       setLoading(true);
                       setStatusMessage("Đang dọn dẹp triệt để dữ liệu Base64 cũ...");
                       try {
                         const cleanConfig = getCompactThemeConfig(themeConfig);
                         await setDoc(doc(db, "systemConfig", "theme"), cleanConfig, { merge: false });
                         setThemeConfig(cleanConfig);
-                        alert("Đã làm sạch dữ liệu Base64 thành công! Dung lượng cấu hình hiện tại chỉ còn dưới 2KB.");
+                        notifyToast("Đã làm sạch dữ liệu Base64 thành công! Dung lượng cấu hình hiện tại chỉ còn dưới 2KB.");
                       } catch (err: any) {
-                        alert("Lỗi khi dọn dẹp Base64: " + err.message);
+                        notifyToast("Lỗi khi dọn dẹp Base64: " + err.message);
                       } finally {
                         setLoading(false);
                         setStatusMessage("");
@@ -3966,13 +4056,14 @@ export default function App() {
                 onClick={handleBulkDeleteFeedback}
                 disabled={feedbackBulkConfirmText !== "CONFIRM"}
               >
-                Xác nhận hủy diệt hòm thư
+                Xác nhận xóa toàn bộ góp ý
               </button>
             </div>
           </div>
         </div>
       )}
 
+      <UiFeedbackHost />
     </div>
   );
 }

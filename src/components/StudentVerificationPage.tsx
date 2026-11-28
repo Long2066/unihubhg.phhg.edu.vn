@@ -10,8 +10,11 @@ import {
   getStudentCardValidity,
   getStudentMajor,
   getStudentVerificationCode,
+  isStudentVerificationCodeValid,
   formatStudentCardName
 } from "../utils/studentCard";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../firebase";
 
 const norm = (value?: unknown) => String(value || "").trim().toLowerCase();
 
@@ -59,7 +62,7 @@ const StatusBadge: React.FC<{ label: string; tone: "success" | "danger" | "info"
     : "bg-sky-50 text-sky-700 ring-sky-200";
 
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ring-1 ${classes}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ring-1 ${classes}`}>
       {label}
     </span>
   );
@@ -86,11 +89,33 @@ const EmptyState: React.FC<{ title: string; message: string; danger?: boolean }>
 export const StudentVerificationPage: React.FC = () => {
   const { students } = useUniHub();
   const [updatedAt] = React.useState(() => new Date().toLocaleString("vi-VN", { hour12: false }));
+  const [publicCardStudent, setPublicCardStudent] = React.useState<Partial<Student> | null>(null);
+  const [publicCardLoading, setPublicCardLoading] = React.useState(false);
   const params = React.useMemo(() => new URLSearchParams(window.location.search), []);
   const requestedId = (params.get("mssv") || params.get("id") || "").trim();
   const requestedCode = (params.get("code") || "").trim();
   const studentList = React.useMemo(() => mergeStudents(students), [students]);
-  const student = studentList.find(item => {
+
+  React.useEffect(() => {
+    if (!requestedId) return;
+    let cancelled = false;
+    setPublicCardLoading(true);
+    getDoc(doc(db, "publicStudentCards", requestedId.toUpperCase()))
+      .then(snap => {
+        if (!cancelled && snap.exists()) {
+          setPublicCardStudent(snap.data() as Partial<Student>);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setPublicCardLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [requestedId]);
+
+  const localStudent = studentList.find(item => {
     const code = norm((item as any).code);
     const id = norm(item.id);
     const emailPrefix = norm(item.email?.split("@")[0]);
@@ -98,12 +123,26 @@ export const StudentVerificationPage: React.FC = () => {
     return id === key || code === key || emailPrefix === key;
   });
 
+  const student = (localStudent || (publicCardStudent ? { id: requestedId, name: "", classId: "", facultyId: "", email: "", ...publicCardStudent } as Student : undefined));
+
   React.useEffect(() => {
     if (student?.avatar) rememberAvatar(student.avatar, student.id, (student as any).code, student.email);
   }, [student?.avatar, student?.email, student?.id]);
 
   const expectedCode = getStudentVerificationCode(student?.id || requestedId);
-  const isVerified = Boolean(student && requestedId && requestedCode && requestedCode.toUpperCase() === expectedCode.toUpperCase());
+  const isVerified = Boolean(student && requestedId && isStudentVerificationCodeValid(student.id || requestedId, requestedCode));
+
+  if (publicCardLoading && !student) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 flex items-center justify-center">
+        <div className="w-full max-w-lg rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-900/5 space-y-4 animate-pulse">
+          <div className="h-6 w-2/3 mx-auto bg-slate-200 rounded-lg" />
+          <div className="h-24 w-full bg-slate-100 rounded-2xl" />
+          <div className="h-40 w-full bg-slate-100 rounded-2xl" />
+        </div>
+      </main>
+    );
+  }
 
   if (!requestedId) {
     return (
@@ -161,7 +200,7 @@ export const StudentVerificationPage: React.FC = () => {
               />
             </div>
             <div className="flex-1 min-w-0 space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hồ sơ sinh viên</span>
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hồ sơ sinh viên</span>
               <h2 className="text-base sm:text-lg font-black text-slate-900 uppercase truncate leading-snug">
                 {formatStudentCardName(student.name)}
               </h2>
@@ -183,7 +222,7 @@ export const StudentVerificationPage: React.FC = () => {
               <BadgeCheck className="w-4 h-4 text-blue-600 shrink-0" />
               <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">Hồ sơ xác thực</span>
             </div>
-            <span className="text-[11px] font-bold font-mono text-slate-600 bg-white px-2 py-0.5 rounded-md ring-1 ring-slate-200">
+            <span className="text-xs font-bold font-mono text-slate-600 bg-white px-2 py-0.5 rounded-md ring-1 ring-slate-200">
               Mã xác thực: {expectedCode}
             </span>
           </div>
@@ -213,7 +252,7 @@ export const StudentVerificationPage: React.FC = () => {
             <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
             <p>Dữ liệu đối chiếu bảo mật trực tiếp theo thời gian thực. Mọi thông tin thay đổi từ Phòng Đào tạo sẽ tự động cập nhật khi quét lại mã QR.</p>
           </div>
-          <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+          <div className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-slate-400">
             <Clock3 className="h-3.5 w-3.5 shrink-0" />
             <span>Phiên xác thực số {expectedCode} khởi tạo tại thời điểm quét</span>
           </div>

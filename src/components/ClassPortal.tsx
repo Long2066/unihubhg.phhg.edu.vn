@@ -32,6 +32,7 @@ import {
   Filter,
   RefreshCw
 } from "lucide-react";
+import { requestConfirm, notifyToast } from "./UiFeedback";
 
 export const ClassPortal: React.FC = () => {
   const { 
@@ -200,14 +201,14 @@ export const ClassPortal: React.FC = () => {
   };
 
   // Submit roll calls
-  const submitDailyRollCall = () => {
+  const submitDailyRollCall = async () => {
     // Deduplicate draftAbsentees by studentId
     const uniqueAbsentees = draftAbsentees.filter((a, index, self) => 
       index === self.findIndex(t => t.studentId === a.studentId)
     );
 
     if (uniqueAbsentees.length === 0) {
-      if (!window.confirm("Không có ai vắng học. Ghi nhận cả lớp đi học đầy đủ?")) {
+      if (!(await requestConfirm("Không có ai vắng học. Ghi nhận cả lớp đi học đầy đủ?"))) {
         return;
       }
     }
@@ -219,12 +220,12 @@ export const ClassPortal: React.FC = () => {
       currentUser?.name || "Ban cán sự lớp"
     );
 
-    alert(`Đã gửi báo cáo sĩ số lớp ngày ${reportDate} thành công!`);
+    notifyToast(`Đã gửi báo cáo sĩ số lớp ngày ${reportDate} thành công!`);
     setDraftAbsentees([]);
   };
 
   // Group Leader reports group attendance
-  const submitGroupRollCall = () => {
+  const submitGroupRollCall = async () => {
     if (!groupName) return;
 
     // Deduplicate absentees by studentId
@@ -233,7 +234,7 @@ export const ClassPortal: React.FC = () => {
     );
 
     if (uniqueAbsentees.length === 0) {
-      if (!window.confirm("Không có thành viên nào vắng. Báo cáo Tổ đi học đầy đủ?")) {
+      if (!(await requestConfirm("Không có thành viên nào vắng. Báo cáo Tổ đi học đầy đủ?"))) {
         return;
       }
     }
@@ -254,7 +255,7 @@ export const ClassPortal: React.FC = () => {
       status: "PENDING"
     });
 
-    alert(`Tổ trưởng đã gửi báo cáo sĩ số Tổ ngày ${reportDate}. Chờ Ban cán sự lớp phê duyệt.`);
+    notifyToast(`Tổ trưởng đã gửi báo cáo sĩ số Tổ ngày ${reportDate}. Chờ Ban cán sự lớp phê duyệt.`);
     setDraftAbsentees([]);
   };
 
@@ -322,12 +323,12 @@ export const ClassPortal: React.FC = () => {
     }
   };
 
-  const handleBulkApprove = () => {
+  const handleBulkApprove = async () => {
     if (selectedStudentIds.length === 0) return;
-    if (window.confirm(`Phê duyệt kết quả rèn luyện cho ${selectedStudentIds.length} sinh viên đã chọn?`)) {
+    if ((await requestConfirm(`Phê duyệt kết quả rèn luyện cho ${selectedStudentIds.length} sinh viên đã chọn?`))) {
       bulkApproveScores(classId, selectedStudentIds, UserRole.CLASS_MONITOR);
       setSelectedStudentIds([]);
-      alert("Đã phê duyệt hàng loạt thành công!");
+      notifyToast("Đã phê duyệt hàng loạt thành công!");
     }
   };
 
@@ -427,7 +428,7 @@ export const ClassPortal: React.FC = () => {
             </svg>
             <div className="absolute text-center">
               <span className="text-2xl font-black text-slate-800">{presPct}%</span>
-              <span className="block text-[9px] text-slate-400 font-bold uppercase">Đi học đủ</span>
+              <span className="block text-xs text-slate-400 font-bold uppercase">Đi học đủ</span>
             </div>
           </div>
           <div className="space-y-2 text-xs font-bold text-slate-600">
@@ -520,7 +521,7 @@ export const ClassPortal: React.FC = () => {
       const dAreaPath = `${dPath} L ${points[points.length - 1].x} ${svgHeight - 30} L ${points[0].x} ${svgHeight - 30} Z`;
 
       return (
-        <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-full font-mono text-[9px] font-bold text-slate-400">
+        <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-full font-mono text-xs font-bold text-slate-400">
           <defs>
             <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.25"/>
@@ -556,7 +557,7 @@ export const ClassPortal: React.FC = () => {
 
     // Bar chart for Day/Month
     return (
-      <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-full font-mono text-[9px] font-bold text-slate-400">
+      <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-full font-mono text-xs font-bold text-slate-400">
         {[100, 75, 50].map(val => (
           <g key={val}>
             <line x1="40" y1={svgHeight - 30 - val} x2={svgWidth - 20} y2={svgHeight - 30 - val} stroke="#f1f5f9" strokeWidth="1" />
@@ -598,7 +599,7 @@ export const ClassPortal: React.FC = () => {
     targetResults.forEach(r => {
       if (r.totalPoints >= 90) gradeCounts.EXCELLENT++;
       else if (r.totalPoints >= 80) gradeCounts.GOOD++;
-      else if (r.totalPoints >= 70) gradeCounts.FAIR++;
+      else if (r.totalPoints >= 65) gradeCounts.FAIR++;
       else if (r.totalPoints >= 50) gradeCounts.AVERAGE++;
       else gradeCounts.WEAK++;
     });
@@ -607,8 +608,8 @@ export const ClassPortal: React.FC = () => {
     const grades = [
       { key: "EXCELLENT", label: "Xuất sắc (90-100)", color: "bg-indigo-600", count: gradeCounts.EXCELLENT },
       { key: "GOOD", label: "Tốt (80-89)", color: "bg-emerald-500", count: gradeCounts.GOOD },
-      { key: "FAIR", label: "Khá (70-79)", color: "bg-amber-500", count: gradeCounts.FAIR },
-      { key: "AVERAGE", label: "Trung bình (50-69)", color: "bg-indigo-400", count: gradeCounts.AVERAGE },
+      { key: "FAIR", label: "Khá (65-79)", color: "bg-amber-500", count: gradeCounts.FAIR },
+      { key: "AVERAGE", label: "Trung bình (50-64)", color: "bg-indigo-400", count: gradeCounts.AVERAGE },
       { key: "WEAK", label: "Yếu/Kém (<50)", color: "bg-rose-500", count: gradeCounts.WEAK }
     ];
 
@@ -618,7 +619,7 @@ export const ClassPortal: React.FC = () => {
           const pct = Math.round((g.count / totalStuds) * 100);
           return (
             <div key={g.key} className="space-y-1">
-              <div className="flex justify-between font-bold text-[11px]">
+              <div className="flex justify-between font-bold text-xs">
                 <span className="text-slate-600">{g.label}</span>
                 <span className="text-slate-800">{g.count} SV ({pct}%)</span>
               </div>
@@ -652,9 +653,9 @@ export const ClassPortal: React.FC = () => {
               <Users size={22} />
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide block">Sĩ số quản lý</span>
+              <span className="text-xs text-slate-400 font-extrabold uppercase tracking-wide block">Sĩ số quản lý</span>
               <span className="text-2xl font-black text-slate-800">{totalCount}</span>
-              <span className="block text-[9px] text-slate-400 mt-0.5">Sinh viên chính thức</span>
+              <span className="block text-xs text-slate-400 mt-0.5">Sinh viên chính thức</span>
             </div>
           </div>
 
@@ -663,9 +664,9 @@ export const ClassPortal: React.FC = () => {
               <TrendingUp size={22} />
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide block">Chuyên cần trung bình</span>
+              <span className="text-xs text-slate-400 font-extrabold uppercase tracking-wide block">Chuyên cần trung bình</span>
               <span className="text-2xl font-black text-emerald-600">{displayAvgRate}%</span>
-              <span className="block text-[9px] text-slate-400 mt-0.5">Tỉ lệ đi học đầy đủ</span>
+              <span className="block text-xs text-slate-400 mt-0.5">Tỉ lệ đi học đầy đủ</span>
             </div>
           </div>
 
@@ -674,20 +675,20 @@ export const ClassPortal: React.FC = () => {
               <Sparkles size={22} />
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide block">ĐRL trung bình</span>
+              <span className="text-xs text-slate-400 font-extrabold uppercase tracking-wide block">ĐRL trung bình</span>
               <span className="text-2xl font-black text-indigo-700">{displayAvgScore}</span>
-              <span className="block text-[9px] text-slate-400 mt-0.5">Học kỳ hiện hành</span>
+              <span className="block text-xs text-slate-400 mt-0.5">Học kỳ hiện hành</span>
             </div>
           </div>
 
           <div className="bg-white p-4.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4 text-left">
-            <div className={`p-3 rounded-xl shrink-0 ${currentWarnings.length > 0 ? "bg-rose-50 text-rose-600" : "bg-slate-50 text-slate-450"}`}>
+            <div className={`p-3 rounded-xl shrink-0 ${currentWarnings.length > 0 ? "bg-rose-50 text-rose-600" : "bg-slate-50 text-slate-500"}`}>
               <AlertTriangle size={22} className={currentWarnings.length > 0 ? "animate-pulse" : ""} />
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide block">Sinh viên lưu ý</span>
+              <span className="text-xs text-slate-400 font-extrabold uppercase tracking-wide block">Sinh viên lưu ý</span>
               <span className={`text-2xl font-black ${currentWarnings.length > 0 ? "text-rose-600" : "text-slate-800"}`}>{currentWarnings.length}</span>
-              <span className="block text-[9px] text-slate-400 mt-0.5">Cảnh báo học vụ & nề nếp</span>
+              <span className="block text-xs text-slate-400 mt-0.5">Cảnh báo học vụ & nề nếp</span>
             </div>
           </div>
         </div>
@@ -699,14 +700,14 @@ export const ClassPortal: React.FC = () => {
             <div className="flex justify-between items-center border-b pb-2">
               <div>
                 <span className="text-xs font-black text-slate-800 uppercase block font-sans">Thống kê Chuyên cần</span>
-                <p className="text-[10px] text-slate-400 mt-0.5">Đồ thị trực quan tỉ lệ chuyên cần đi học của lớp học.</p>
+                <p className="text-xs text-slate-400 mt-0.5">Đồ thị trực quan tỉ lệ chuyên cần đi học của lớp học.</p>
               </div>
-              <div className="flex bg-slate-50 p-1 rounded-lg border border-slate-150">
+              <div className="flex bg-slate-50 p-1 rounded-lg border border-slate-200">
                 {(["day", "week", "month", "year"] as const).map(tf => (
                   <button
                     key={tf}
                     onClick={() => setAttendanceTimeframe(tf)}
-                    className={`px-2.5 py-1 text-[9px] font-bold rounded-md transition-all cursor-pointer ${attendanceTimeframe === tf ? "bg-white text-indigo-700 shadow-2xs font-extrabold" : "text-slate-400 hover:text-slate-700"}`}
+                    className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${attendanceTimeframe === tf ? "bg-white text-indigo-700 shadow-2xs font-extrabold" : "text-slate-400 hover:text-slate-700"}`}
                   >
                     {tf === "day" ? "Ngày" : tf === "week" ? "Tuần" : tf === "month" ? "Tháng" : "Học kỳ"}
                   </button>
@@ -722,7 +723,7 @@ export const ClassPortal: React.FC = () => {
           <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm text-left flex flex-col justify-between">
             <div className="border-b pb-2">
               <span className="text-xs font-black text-slate-800 uppercase block font-sans">Phân bố Điểm Rèn luyện</span>
-              <p className="text-[10px] text-slate-400 mt-0.5">Phân bố thứ hạng xếp loại rèn luyện học kỳ hiện tại.</p>
+              <p className="text-xs text-slate-400 mt-0.5">Phân bố thứ hạng xếp loại rèn luyện học kỳ hiện tại.</p>
             </div>
             <div className="mt-4 flex-1 flex flex-col justify-center">
               {renderCriteriaChart()}
@@ -737,7 +738,7 @@ export const ClassPortal: React.FC = () => {
               <AlertCircle size={15} className="text-rose-500 animate-pulse" />
               Danh sách Cảnh báo & Nhắc nhở chuyên cần, học tập
             </span>
-            <p className="text-[10px] text-slate-400 mt-0.5">Sinh viên có GPA học kỳ thấp hoặc vắng nghỉ không phép nhiều lần.</p>
+            <p className="text-xs text-slate-400 mt-0.5">Sinh viên có GPA học kỳ thấp hoặc vắng nghỉ không phép nhiều lần.</p>
           </div>
 
           {currentWarnings.length === 0 ? (
@@ -745,7 +746,7 @@ export const ClassPortal: React.FC = () => {
           ) : (
             <div className="border rounded-xl overflow-hidden text-xs max-h-[300px] overflow-y-auto">
               <table className="w-full text-left text-slate-700">
-                <thead className="bg-slate-50 uppercase tracking-wider text-[9px] text-slate-405 border-b sticky top-0 z-10">
+                <thead className="bg-slate-50 uppercase tracking-wider text-xs text-slate-400 border-b sticky top-0 z-10">
                   <tr>
                     <th className="p-3">Sinh viên</th>
                     <th className="p-3">Nguyên nhân cảnh báo</th>
@@ -758,17 +759,17 @@ export const ClassPortal: React.FC = () => {
                     <tr key={w.studentId} className="hover:bg-slate-50/40">
                       <td className="p-3">
                         <div className="font-semibold text-slate-900">{w.studentName}</div>
-                        <div className="text-[10px] text-slate-400 font-mono mt-0.5">{w.studentId}</div>
+                        <div className="text-xs text-slate-400 font-mono mt-0.5">{w.studentId}</div>
                       </td>
-                      <td className="p-3 font-semibold text-slate-650 max-w-[320px]">
-                        <ul className="list-disc list-inside space-y-0.5 text-[10.5px]">
+                      <td className="p-3 font-semibold text-slate-600 max-w-[320px]">
+                        <ul className="list-disc list-inside space-y-0.5 text-xs">
                           {w.reasons.map((r, i) => (
                             <li key={i} className="truncate">{r}</li>
                           ))}
                         </ul>
                       </td>
                       <td className="p-3 text-center">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase ${w.severity === "HIGH" ? "bg-rose-50 border border-rose-250 text-rose-700" : "bg-amber-50 border border-amber-250 text-amber-700"}`}>
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase ${w.severity === "HIGH" ? "bg-rose-50 border border-rose-200 text-rose-700" : "bg-amber-50 border border-amber-200 text-amber-700"}`}>
                           {w.severity === "HIGH" ? "Cao" : "Trung bình"}
                         </span>
                       </td>
@@ -777,9 +778,9 @@ export const ClassPortal: React.FC = () => {
                           onClick={() => {
                             const msg = `Lưu ý từ Cán sự lớp: Bạn đang thuộc diện cảnh báo học kỳ về [${w.reasons.join(" và ") }]. Vui lòng tập trung học tập và đi học chuyên cần đầy đủ.`;
                             sendGroupReminder(classId, [w.studentId], msg);
-                            alert(`Đã gửi thông báo nhắc nhở riêng cho sinh viên ${w.studentName}`);
+                            notifyToast(`Đã gửi thông báo nhắc nhở riêng cho sinh viên ${w.studentName}`);
                           }}
-                          className="py-1 px-3.5 bg-indigo-50 border border-indigo-150 hover:bg-indigo-100 text-indigo-750 font-black rounded-lg text-[10.5px] cursor-pointer shadow-3xs transition-colors shrink-0"
+                          className="py-1 px-3.5 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-black rounded-lg text-xs cursor-pointer shadow-3xs transition-colors shrink-0"
                         >
                           Gửi Nhắc Nhở Riêng
                         </button>
@@ -815,7 +816,7 @@ export const ClassPortal: React.FC = () => {
                 <span className="text-xs font-black text-slate-800 uppercase block font-sans">
                   {isGL ? `Danh sách thành viên Tổ ${groupName}` : "Danh sách sinh viên lớp"}
                 </span>
-                <p className="text-[10px] text-slate-400 mt-0.5">Nhấp chọn sinh viên vắng mặt học để thêm lý do vào báo cáo.</p>
+                <p className="text-xs text-slate-400 mt-0.5">Nhấp chọn sinh viên vắng mặt học để thêm lý do vào báo cáo.</p>
               </div>
               <div className="relative w-full md:w-56">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -836,18 +837,18 @@ export const ClassPortal: React.FC = () => {
                   <button
                     key={s.id}
                     onClick={() => toggleStudentAbsentee(s.id, s.name)}
-                    className={`flex items-center justify-between p-3 rounded-xl border text-left cursor-pointer transition-all duration-150 ${isAbsent ? "bg-rose-50 border-rose-250 shadow-3xs" : "bg-white border-slate-200 hover:bg-slate-50/50"}`}
+                    className={`flex items-center justify-between p-3 rounded-xl border text-left cursor-pointer transition-all duration-150 ${isAbsent ? "bg-rose-50 border-rose-200 shadow-3xs" : "bg-white border-slate-200 hover:bg-slate-50/50"}`}
                   >
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">{s.name}</span>
-                      <span className="text-[10px] font-mono text-slate-400 font-bold block mt-0.5">
+                      <span className="text-xs font-mono text-slate-400 font-bold block mt-0.5">
                         {s.id} {s.groupName ? `| ${s.groupName}` : ""}
                       </span>
                     </div>
                     {isAbsent ? (
-                      <span className="text-[9px] font-black uppercase text-rose-700 bg-rose-100/70 border border-rose-200 px-2 py-0.5 rounded-md">VẮNG</span>
+                      <span className="text-xs font-black uppercase text-rose-700 bg-rose-100/70 border border-rose-200 px-2 py-0.5 rounded-md">VẮNG</span>
                     ) : (
-                      <span className="text-[9px] font-black uppercase text-slate-400 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md">CÓ MẶT</span>
+                      <span className="text-xs font-black uppercase text-slate-400 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md">CÓ MẶT</span>
                     )}
                   </button>
                 );
@@ -860,12 +861,12 @@ export const ClassPortal: React.FC = () => {
             <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4 animate-fade-in text-left">
               <div className="border-b pb-2">
                 <span className="text-xs font-black text-rose-700 uppercase block font-sans">Chi tiết lý do vắng học ({draftAbsentees.length} SV)</span>
-                <p className="text-[10px] text-slate-455 mt-0.5">Xác nhận lý do vắng có phép hoặc không phép của từng sinh viên.</p>
+                <p className="text-xs text-slate-500 mt-0.5">Xác nhận lý do vắng có phép hoặc không phép của từng sinh viên.</p>
               </div>
 
               <div className="border rounded-xl overflow-x-auto text-xs max-h-[220px] overflow-y-auto">
                 <table className="w-full text-left text-slate-700">
-                  <thead className="bg-slate-50 uppercase tracking-wider text-[9px] text-slate-405 border-b sticky top-0 z-10">
+                  <thead className="bg-slate-50 uppercase tracking-wider text-xs text-slate-400 border-b sticky top-0 z-10">
                     <tr>
                       <th className="p-3">Sinh viên</th>
                       <th className="p-3 text-center">Phân loại</th>
@@ -878,7 +879,7 @@ export const ClassPortal: React.FC = () => {
                       <tr key={da.studentId}>
                         <td className="p-3 font-semibold text-slate-800">
                           {da.studentName}
-                          <span className="block text-[9.5px] font-mono text-slate-400 font-bold">{da.studentId}</span>
+                          <span className="block text-xs font-mono text-slate-400 font-bold">{da.studentId}</span>
                         </td>
                         <td className="p-3 text-center">
                           <select
@@ -924,36 +925,36 @@ export const ClassPortal: React.FC = () => {
             
             <div className="space-y-3.5 text-xs font-bold text-slate-600">
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase block">Ngày học báo cáo</label>
+                <label className="text-xs font-bold text-slate-400 uppercase block">Ngày học báo cáo</label>
                 <div className="relative">
                   <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="date"
                     value={reportDate}
                     onChange={(e) => setReportDate(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-xs font-bold text-slate-705 focus:outline-indigo-500 bg-white"
+                    className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 focus:outline-indigo-500 bg-white"
                   />
                 </div>
               </div>
 
-              <div className="bg-slate-50 border rounded-xl p-3 space-y-2 text-[11px] font-bold">
+              <div className="bg-slate-50 border rounded-xl p-3 space-y-2 text-xs font-bold">
                 <div className="flex justify-between">
-                  <span className="text-slate-450">Sĩ số quản lý:</span>
-                  <span className="text-slate-850 font-mono">{targetStudents.length} người</span>
+                  <span className="text-slate-500">Sĩ số quản lý:</span>
+                  <span className="text-slate-800 font-mono">{targetStudents.length} người</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-455">Vắng học dự kiến:</span>
+                  <span className="text-slate-500">Vắng học dự kiến:</span>
                   <span className="text-rose-600 font-mono">{draftAbsentees.length} người</span>
                 </div>
                 <div className="flex justify-between border-t pt-1.5">
                   <span className="text-slate-700">Đi học thực tế:</span>
-                  <span className="text-indigo-650 font-extrabold font-mono">{targetStudents.length - draftAbsentees.length} người</span>
+                  <span className="text-indigo-600 font-extrabold font-mono">{targetStudents.length - draftAbsentees.length} người</span>
                 </div>
               </div>
 
               <button
                 onClick={isGL ? submitGroupRollCall : submitDailyRollCall}
-                className="w-full py-2 px-4 bg-indigo-650 hover:bg-indigo-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-sm transition-colors text-center border-0 flex items-center justify-center gap-1.5"
+                className="w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-sm transition-colors text-center border-0 flex items-center justify-center gap-1.5"
               >
                 <Check size={14} />
                 <span>{isGL ? "Nộp Báo Cáo Sĩ Số Tổ" : "Gửi Báo Cáo Sĩ Số Lớp"}</span>
@@ -969,11 +970,11 @@ export const ClassPortal: React.FC = () => {
                 Lịch sử nhật ký sĩ số đã nộp của Tổ {groupName}
               </span>
               {groupAttendances.filter(ga => normalizeClassId(ga.classId) === normalizeClassId(classId) && ga.groupName === groupName).length === 0 ? (
-                <p className="text-[10.5px] text-slate-400 italic">Chưa ghi nhận lịch sử báo cáo sĩ số nào của Tổ.</p>
+                <p className="text-xs text-slate-400 italic">Chưa ghi nhận lịch sử báo cáo sĩ số nào của Tổ.</p>
               ) : (
-                <div className="space-y-2 max-h-[300px] overflow-y-auto divide-y divide-slate-150 pr-1 text-left">
+                <div className="space-y-2 max-h-[300px] overflow-y-auto divide-y divide-slate-200 pr-1 text-left">
                   {groupAttendances.filter(ga => normalizeClassId(ga.classId) === normalizeClassId(classId) && ga.groupName === groupName).map(ga => (
-                    <div key={ga.id} className="pt-2 text-[11px] first:pt-0">
+                    <div key={ga.id} className="pt-2 text-xs first:pt-0">
                       <div className="flex justify-between font-bold text-slate-800">
                         <span className="font-mono text-slate-600">
                           Ngày học: {ga.date} [Trạng thái: 
@@ -981,19 +982,19 @@ export const ClassPortal: React.FC = () => {
                             {ga.status === "APPROVED" ? "Đã duyệt" : ga.status === "REJECTED" ? "Từ chối" : "Đang chờ"}
                           </span>]
                         </span>
-                        <span className="text-indigo-655 font-bold">Hiện diện: {ga.presentCount}/{ga.totalStudents}</span>
+                        <span className="text-indigo-600 font-bold">Hiện diện: {ga.presentCount}/{ga.totalStudents}</span>
                       </div>
                       {ga.absentees.length > 0 ? (
-                        <div className="mt-1.5 text-[10px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 space-y-1">
+                        <div className="mt-1.5 text-xs text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 space-y-1">
                           {ga.absentees.map((abs, idx) => (
                             <div key={idx} className="flex justify-between">
                               <span className="font-bold">{abs.studentName}</span>
-                              <span className="font-semibold italic text-slate-450">({abs.type === "PHÉP" ? "Có phép" : "Không phép"}{abs.reason ? `: ${abs.reason}` : ""})</span>
+                              <span className="font-semibold italic text-slate-500">({abs.type === "PHÉP" ? "Có phép" : "Không phép"}{abs.reason ? `: ${abs.reason}` : ""})</span>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <p className="text-[10px] text-slate-400 italic mt-0.5">Cả Tổ đi học đầy đủ</p>
+                        <p className="text-xs text-slate-400 italic mt-0.5">Cả Tổ đi học đầy đủ</p>
                       )}
                     </div>
                   ))}
@@ -1015,7 +1016,7 @@ export const ClassPortal: React.FC = () => {
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm text-left space-y-4">
         <div className="border-b pb-2">
           <span className="text-xs font-black text-slate-800 uppercase block font-sans">Danh sách báo cáo sĩ số chờ duyệt từ các Tổ trưởng</span>
-          <p className="text-[10px] text-slate-400 mt-0.5">Duyệt các báo cáo nghỉ/vắng của từng tổ để hệ thống tự động tổng hợp lên nhật ký sĩ số lớp.</p>
+          <p className="text-xs text-slate-400 mt-0.5">Duyệt các báo cáo nghỉ/vắng của từng tổ để hệ thống tự động tổng hợp lên nhật ký sĩ số lớp.</p>
         </div>
 
         {pendingReports.length === 0 ? (
@@ -1023,10 +1024,10 @@ export const ClassPortal: React.FC = () => {
         ) : (
           <div className="space-y-4">
             {pendingReports.map(rep => (
-              <div key={rep.id} className="bg-slate-50 border border-slate-150 p-4.5 rounded-xl space-y-3.5 text-xs">
+              <div key={rep.id} className="bg-slate-50 border border-slate-200 p-4.5 rounded-xl space-y-3.5 text-xs">
                 <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-2">
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 bg-indigo-50 border border-indigo-150 text-indigo-700 font-extrabold rounded-lg text-[10.5px]">
+                    <span className="px-2.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold rounded-lg text-xs">
                       {rep.groupName}
                     </span>
                     <span className="font-bold text-slate-700">| Ngày báo cáo: <span className="font-mono text-slate-900">{rep.date}</span></span>
@@ -1036,39 +1037,39 @@ export const ClassPortal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center bg-white border border-slate-100 p-3 rounded-lg text-[11px] font-bold">
+                <div className="flex justify-between items-center bg-white border border-slate-100 p-3 rounded-lg text-xs font-bold">
                   <span className="text-slate-500">Thành viên đi học:</span>
-                  <span className="text-indigo-650 font-black font-mono">{rep.presentCount} / {rep.totalStudents} người</span>
+                  <span className="text-indigo-600 font-black font-mono">{rep.presentCount} / {rep.totalStudents} người</span>
                 </div>
 
                 {rep.absentees.length > 0 ? (
                   <div className="space-y-1.5 text-left">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Thành viên vắng học:</span>
+                    <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider block">Thành viên vắng học:</span>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                       {rep.absentees.map((abs, idx) => (
                         <div key={idx} className="bg-white border rounded-lg p-2.5 flex items-center justify-between">
                           <div>
                             <span className="font-bold text-slate-800 block">{abs.studentName}</span>
-                            <span className="text-[9.5px] font-mono text-slate-400 block mt-0.5">{abs.studentId}</span>
+                            <span className="text-xs font-mono text-slate-400 block mt-0.5">{abs.studentId}</span>
                           </div>
                           <div className="text-right">
-                            <span className={`px-2 py-0.5 rounded-xs text-[9px] font-black uppercase ${abs.type === "PHÉP" ? "bg-emerald-50 text-emerald-700 border border-emerald-250" : "bg-rose-50 text-rose-700 border border-rose-250"}`}>
+                            <span className={`px-2 py-0.5 rounded-xs text-xs font-black uppercase ${abs.type === "PHÉP" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
                               {abs.type}
                             </span>
-                            {abs.reason && <span className="block text-[9.5px] text-slate-400 font-semibold italic mt-0.5 truncate max-w-[120px]">{abs.reason}</span>}
+                            {abs.reason && <span className="block text-xs text-slate-400 font-semibold italic mt-0.5 truncate max-w-[120px]">{abs.reason}</span>}
                           </div>
                         </div>
                       ))}
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[10px] text-slate-400 italic">Cả Tổ đi học đầy đủ</p>
+                  <p className="text-xs text-slate-400 italic">Cả Tổ đi học đầy đủ</p>
                 )}
 
                 <div className="flex justify-end gap-2.5 pt-2.5 border-t border-slate-200/50">
                   <button
-                    onClick={() => {
-                      if (window.confirm("Từ chối báo cáo này để Tổ trưởng điều chỉnh lại?")) {
+                    onClick={async () => {
+                      if ((await requestConfirm("Từ chối báo cáo này để Tổ trưởng điều chỉnh lại?"))) {
                         rejectGroupAttendance(rep.id, currentUser?.name || "Lớp trưởng");
                       }
                     }}
@@ -1079,9 +1080,9 @@ export const ClassPortal: React.FC = () => {
                   <button
                     onClick={() => {
                       approveGroupAttendance(rep.id, currentUser?.name || "Lớp trưởng");
-                      alert("Đã phê duyệt báo cáo sĩ số Tổ thành công!");
+                      notifyToast("Đã phê duyệt báo cáo sĩ số Tổ thành công!");
                     }}
-                    className="py-1.5 px-4 bg-indigo-650 hover:bg-indigo-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-3xs transition-colors shrink-0 border-0 flex items-center gap-1"
+                    className="py-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-3xs transition-colors shrink-0 border-0 flex items-center gap-1"
                   >
                     <Check size={13} />
                     <span>Duyệt & Ghi nhận</span>
@@ -1108,11 +1109,11 @@ export const ClassPortal: React.FC = () => {
           <div className="flex justify-between items-center border-b pb-2 flex-wrap gap-4">
             <div>
               <span className="text-xs font-black text-slate-700 uppercase block font-sans">Phân bổ thành viên vào Tổ</span>
-              <p className="text-[10px] text-slate-400 mt-0.5">Chọn Tổ cho từng sinh viên trong lớp để thực hiện điểm danh và chấm điểm Tổ.</p>
+              <p className="text-xs text-slate-400 mt-0.5">Chọn Tổ cho từng sinh viên trong lớp để thực hiện điểm danh và chấm điểm Tổ.</p>
             </div>
             
             <div className="flex items-center gap-4 flex-wrap">
-              <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-650 bg-slate-50 border px-3 py-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+              <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600 bg-slate-50 border px-3 py-1.5 rounded-lg hover:bg-slate-100 transition-colors">
                 <input
                   type="checkbox"
                   checked={hideAssignedGroupStudents}
@@ -1120,16 +1121,16 @@ export const ClassPortal: React.FC = () => {
                     setHideAssignedGroupStudents(e.target.checked);
                     setSelectedGroupStudentIds([]); // Clear select
                   }}
-                  className="cursor-pointer rounded border-slate-350 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
+                  className="cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
                 />
                 <span>Ẩn thành viên đã phân tổ ({myClassmatesArr.filter(s => groupAssignments[s.id]).length} người)</span>
               </label>
               <button
                 onClick={() => {
                   saveGroupSettings(classId, groupAssignments, groupLeaders);
-                  alert("Đã lưu cấu hình Tổ & tài khoản Tổ trưởng thành công!");
+                  notifyToast("Đã lưu cấu hình Tổ & tài khoản Tổ trưởng thành công!");
                 }}
-                className="py-1.5 px-4 bg-indigo-650 hover:bg-indigo-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-sm transition-colors text-center border-0"
+                className="py-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-sm transition-colors text-center border-0"
               >
                 Lưu cấu hình Tổ & Tổ Trưởng
               </button>
@@ -1138,9 +1139,9 @@ export const ClassPortal: React.FC = () => {
 
           {/* Bulk Group Assignment Action Bar */}
           {selectedGroupStudentIds.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-indigo-50 border border-indigo-150 p-3.5 rounded-xl animate-fade-in text-xs font-bold text-indigo-950 shadow-3xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-indigo-50 border border-indigo-200 p-3.5 rounded-xl animate-fade-in text-xs font-bold text-indigo-950 shadow-3xs">
               <div className="flex items-center gap-2">
-                <span className="bg-indigo-600 text-white px-2 py-0.5 rounded-full text-[10px] font-mono font-bold animate-pulse-subtle">
+                <span className="bg-indigo-600 text-white px-2 py-0.5 rounded-full text-xs font-mono font-bold animate-pulse-subtle">
                   {selectedGroupStudentIds.length}
                 </span>
                 <span>sinh viên đã chọn</span>
@@ -1182,12 +1183,12 @@ export const ClassPortal: React.FC = () => {
 
           <div className="border rounded-xl overflow-x-auto text-xs max-h-[300px] overflow-y-auto">
             <table className="w-full text-left text-slate-700">
-              <thead className="bg-slate-50 uppercase tracking-wider text-[9px] text-slate-405 border-b sticky top-0 z-10">
+              <thead className="bg-slate-50 uppercase tracking-wider text-xs text-slate-400 border-b sticky top-0 z-10">
                 <tr>
                   <th className="p-3 w-10 text-center">
                     <input
                       type="checkbox"
-                      className="cursor-pointer rounded border-slate-350 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
+                      className="cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
                       checked={displayedStudents.length > 0 && selectedGroupStudentIds.length === displayedStudents.length}
                       onChange={(e) => {
                         if (e.target.checked) {
@@ -1204,7 +1205,7 @@ export const ClassPortal: React.FC = () => {
                   <th className="p-3">Chuyển Tổ</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-105 font-bold">
+              <tbody className="divide-y divide-slate-100 font-bold">
                 {displayedStudents.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="p-4 text-center text-slate-400 italic">Mọi sinh viên đều đã được phân tổ.</td>
@@ -1246,7 +1247,7 @@ export const ClassPortal: React.FC = () => {
                               return updated;
                             });
                           }}
-                          className="p-1 border border-slate-200 rounded bg-white text-[11px] font-bold text-slate-700 cursor-pointer focus:outline-indigo-500"
+                          className="p-1 border border-slate-200 rounded bg-white text-xs font-bold text-slate-700 cursor-pointer focus:outline-indigo-500"
                         >
                           <option value="">Chưa phân tổ</option>
                           <option value="Tổ 1">Tổ 1</option>
@@ -1267,7 +1268,7 @@ export const ClassPortal: React.FC = () => {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
           <div className="border-b pb-2">
             <span className="text-xs font-black text-slate-700 uppercase block font-sans">Bổ nhiệm Tổ trưởng & Quản trị tài khoản</span>
-            <p className="text-[10px] text-slate-400 mt-0.5">Chỉ định sinh viên trong tổ làm Tổ trưởng và thiết lập mật khẩu truy cập cho họ.</p>
+            <p className="text-xs text-slate-400 mt-0.5">Chỉ định sinh viên trong tổ làm Tổ trưởng và thiết lập mật khẩu truy cập cho họ.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1280,7 +1281,7 @@ export const ClassPortal: React.FC = () => {
                   <span className="text-xs font-black text-indigo-700 uppercase block font-sans">{groupName}</span>
                   
                   <div className="space-y-1">
-                    <label className="text-[9px] font-bold text-slate-400 uppercase block">Chỉ định Tổ trưởng</label>
+                    <label className="text-xs font-bold text-slate-400 uppercase block">Chỉ định Tổ trưởng</label>
                     <select
                       value={currentLeader.studentId || ""}
                       onChange={(e) => {
@@ -1293,7 +1294,7 @@ export const ClassPortal: React.FC = () => {
                           }
                         }));
                       }}
-                      className="w-full p-2 border rounded-lg bg-white text-xs font-bold text-slate-705 focus:outline-indigo-500 cursor-pointer"
+                      className="w-full p-2 border rounded-lg bg-white text-xs font-bold text-slate-700 focus:outline-indigo-500 cursor-pointer"
                     >
                       <option value="">-- Chưa chỉ định --</option>
                       {groupStudents.map(s => (
@@ -1305,7 +1306,7 @@ export const ClassPortal: React.FC = () => {
                   {currentLeader.studentId && (
                     <div className="space-y-2 animate-fade-in pt-1">
                       <div className="space-y-1">
-                        <label className="text-[9px] font-bold text-slate-455 uppercase block">Tên đăng nhập / Email</label>
+                        <label className="text-xs font-bold text-slate-500 uppercase block">Tên đăng nhập / Email</label>
                         <input
                           type="text"
                           value={currentLeader.username || ""}
@@ -1324,8 +1325,8 @@ export const ClassPortal: React.FC = () => {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[9px] font-bold text-slate-455 uppercase block">Mật khẩu tài khoản</label>
-                        <span className="text-[10px] text-slate-500 italic block">Được quản lý bảo mật qua Firebase Auth</span>
+                        <label className="text-xs font-bold text-slate-500 uppercase block">Mật khẩu tài khoản</label>
+                        <span className="text-xs text-slate-500 italic block">Được quản lý bảo mật qua Firebase Auth</span>
                       </div>
                     </div>
                   )}
@@ -1364,7 +1365,7 @@ export const ClassPortal: React.FC = () => {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-2 flex-wrap">
             <div>
               <span className="text-xs font-black text-slate-700 uppercase block font-sans">Danh sách chấm điểm rèn luyện</span>
-              <p className="text-[10px] text-slate-400 mt-0.5">Theo dõi và rà soát kết quả rèn luyện học kỳ của từng sinh viên.</p>
+              <p className="text-xs text-slate-400 mt-0.5">Theo dõi và rà soát kết quả rèn luyện học kỳ của từng sinh viên.</p>
             </div>
             
             <div className="flex items-center gap-3 flex-wrap">
@@ -1374,19 +1375,19 @@ export const ClassPortal: React.FC = () => {
                   {selectedStudentIds.length > 0 && (
                     <button
                       onClick={handleBulkApprove}
-                      className="py-1.5 px-3.5 bg-indigo-50 border border-indigo-150 hover:bg-indigo-100 text-indigo-750 font-black rounded-lg text-[10.5px] cursor-pointer shadow-3xs transition-colors shrink-0"
+                      className="py-1.5 px-3.5 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-black rounded-lg text-xs cursor-pointer shadow-3xs transition-colors shrink-0"
                     >
                       Duyệt Hàng Loạt ({selectedStudentIds.length})
                     </button>
                   )}
                   <button
-                    onClick={() => {
-                      if (window.confirm("Chốt và gửi toàn bộ kết quả chấm điểm rèn luyện của lớp lên Cố vấn học tập (CVHT) xét duyệt?")) {
+                    onClick={async () => {
+                      if ((await requestConfirm("Chốt và gửi toàn bộ kết quả chấm điểm rèn luyện của lớp lên Cố vấn học tập (CVHT) xét duyệt?"))) {
                         approveClassScores(classId);
-                        alert("Đã chốt và gửi báo cáo điểm rèn luyện lớp thành công!");
+                        notifyToast("Đã chốt và gửi báo cáo điểm rèn luyện lớp thành công!");
                       }
                     }}
-                    className={`py-1.5 px-4 font-black rounded-lg text-xs cursor-pointer shadow-sm transition-colors text-center border-0 ${classReviewInfo?.representativeApproved ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-not-allowed" : "bg-indigo-650 hover:bg-indigo-700 text-white"}`}
+                    className={`py-1.5 px-4 font-black rounded-lg text-xs cursor-pointer shadow-sm transition-colors text-center border-0 ${classReviewInfo?.representativeApproved ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-not-allowed" : "bg-indigo-600 hover:bg-indigo-700 text-white"}`}
                     disabled={!!classReviewInfo?.representativeApproved}
                   >
                     {classReviewInfo?.representativeApproved ? "Lớp đã chốt & gửi CVHT" : "Khóa & Gửi CVHT duyệt"}
@@ -1396,7 +1397,7 @@ export const ClassPortal: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-50 border border-slate-150 p-4 rounded-xl">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-50 border border-slate-200 p-4 rounded-xl">
             <div className="md:col-span-8 relative">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
@@ -1423,13 +1424,13 @@ export const ClassPortal: React.FC = () => {
           {/* Score Table */}
           <div className="border rounded-xl overflow-x-auto text-xs max-h-[360px] overflow-y-auto">
             <table className="w-full text-left text-slate-700">
-              <thead className="bg-slate-50 uppercase tracking-wider text-[9px] text-slate-405 border-b sticky top-0 z-10">
+              <thead className="bg-slate-50 uppercase tracking-wider text-xs text-slate-400 border-b sticky top-0 z-10">
                 <tr>
                   {!isGL && (
                     <th className="p-3 w-10 text-center">
                       <input
                         type="checkbox"
-                        className="cursor-pointer rounded border-slate-350 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
+                        className="cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
                         checked={filteredResults.length > 0 && selectedStudentIds.length === filteredResults.length}
                         onChange={(e) => {
                           if (e.target.checked) {
@@ -1449,7 +1450,7 @@ export const ClassPortal: React.FC = () => {
                   <th className="p-3 text-center">Tác vụ</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-105 font-bold">
+              <tbody className="divide-y divide-slate-100 font-bold">
                 {filteredResults.length === 0 ? (
                   <tr>
                     <td colSpan={isGL ? 6 : 7} className="p-4 text-center text-slate-400 italic">Không tìm thấy kết quả nào phù hợp.</td>
@@ -1474,34 +1475,34 @@ export const ClassPortal: React.FC = () => {
                         )}
                         <td className="p-3">
                           <div className="font-semibold text-slate-900">{r.studentName}</div>
-                          <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                          <div className="text-xs text-slate-400 font-mono mt-0.5">
                             {r.studentId} {origStudent?.groupName ? `| ${origStudent.groupName}` : ""}
                           </div>
                         </td>
                         <td className="p-3 text-center font-mono font-black text-indigo-700 text-sm">{r.totalPoints}</td>
                         <td className="p-3 text-center">
-                          <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase ${r.grade === "XUẤT SẮC" ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : r.grade === "TỐT" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : r.grade === "KHÁ" ? "bg-amber-50 text-amber-700 border border-amber-250" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+                          <span className={`px-2 py-0.5 rounded-md text-xs font-black uppercase ${r.grade === "XUẤT SẮC" ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : r.grade === "TỐT" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : r.grade === "KHÁ" ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
                             {r.grade}
                           </span>
                         </td>
                         <td className="p-3 text-center">
-                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${r.status.startsWith("APPROVED") || r.status === "LOCKED" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-black uppercase ${r.status.startsWith("APPROVED") || r.status === "LOCKED" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
                             {r.status === "AUTO" || r.status === "DRAFT" ? "Chưa duyệt" : r.status === "APPROVED_CLASS" ? "Lớp đã duyệt" : r.status === "APPROVED_ADVISER" ? "CVHT đã duyệt" : "Đã khóa"}
                           </span>
                         </td>
                         {isGL && (
                           <td className="p-3 text-center">
                             {hasProposed ? (
-                              <span className="text-[10px] text-emerald-600 font-black">{hasProposed.totalPoints}đ (Đã đề xuất)</span>
+                              <span className="text-xs text-emerald-600 font-black">{hasProposed.totalPoints}đ (Đã đề xuất)</span>
                             ) : (
-                              <span className="text-[10px] text-slate-400 italic">Chưa có đề xuất</span>
+                              <span className="text-xs text-slate-400 italic">Chưa có đề xuất</span>
                             )}
                           </td>
                         )}
                         <td className="p-3 text-center">
                           <button
                             onClick={() => setSelectedDetailStudentId(r.studentId)}
-                            className="py-1 px-3 bg-indigo-50 border border-indigo-150 hover:bg-indigo-100 text-indigo-700 font-black rounded-lg text-[10px] cursor-pointer shadow-3xs transition-colors shrink-0 flex items-center gap-1 mx-auto"
+                            className="py-1 px-3 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-black rounded-lg text-xs cursor-pointer shadow-3xs transition-colors shrink-0 flex items-center gap-1 mx-auto"
                           >
                             <Eye size={12} />
                             <span>Chi tiết</span>
@@ -1538,7 +1539,7 @@ export const ClassPortal: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col justify-between transform transition-all duration-300 text-left max-h-[90vh]">
           
           {/* Modal Header */}
-          <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-150 flex justify-between items-center shrink-0">
+          <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-200 flex justify-between items-center shrink-0">
             <div className="flex items-center gap-2">
               <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
                 <Users size={16} />
@@ -1547,7 +1548,7 @@ export const ClassPortal: React.FC = () => {
                 <h3 className="text-xs font-black text-slate-800 uppercase tracking-wide font-mono">
                   {isGL ? "Đánh giá Đề xuất Tổ viên" : "Xét duyệt Chi tiết Sinh viên"}
                 </h3>
-                <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                <p className="text-xs text-slate-400 font-semibold mt-0.5">
                   {studentObj?.name} | Mã SV: {selectedDetailStudentId} {studentObj?.groupName ? `| ${studentObj.groupName}` : ""}
                 </p>
               </div>
@@ -1557,7 +1558,7 @@ export const ClassPortal: React.FC = () => {
                 setSelectedDetailStudentId(null);
                 setReviewerComment("");
               }}
-              className="text-slate-400 hover:text-slate-650 transition-colors p-1 rounded-lg hover:bg-slate-100 cursor-pointer border-0 bg-transparent flex items-center justify-center"
+              className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100 cursor-pointer border-0 bg-transparent flex items-center justify-center"
             >
               <X size={16} />
             </button>
@@ -1569,46 +1570,46 @@ export const ClassPortal: React.FC = () => {
             {/* Top Score Breakdowns */}
             <div className="grid grid-cols-1 md:grid-cols-5 gap-3.5">
               {[
-                { label: "TC1: Học tập", max: 20, points: resultObj.studyPoints, color: "text-indigo-650 bg-indigo-50 border-indigo-100" },
-                { label: "TC2: Nội quy nề nếp", max: 25, points: resultObj.violationPoints, color: "text-rose-650 bg-rose-50 border-rose-100" },
-                { label: "TC3: Đoàn thể, CLB", max: 30, points: resultObj.extracurricularPoints, color: "text-emerald-650 bg-emerald-50 border-emerald-100" },
-                { label: "TC4: Xã hội, lớp học", max: 15, points: resultObj.communityPoints, color: "text-amber-650 bg-amber-50 border-amber-100" },
-                { label: "TC5: Chức vụ, thưởng", max: 10, points: resultObj.achievementPoints, color: "text-violet-650 bg-violet-50 border-violet-100" }
+                { label: "TC1: Học tập", max: 20, points: resultObj.studyPoints, color: "text-indigo-600 bg-indigo-50 border-indigo-100" },
+                { label: "TC2: Nội quy nề nếp", max: 25, points: resultObj.violationPoints, color: "text-rose-600 bg-rose-50 border-rose-100" },
+                { label: "TC3: Đoàn thể, CLB", max: 30, points: resultObj.extracurricularPoints, color: "text-emerald-600 bg-emerald-50 border-emerald-100" },
+                { label: "TC4: Xã hội, lớp học", max: 15, points: resultObj.communityPoints, color: "text-amber-600 bg-amber-50 border-amber-100" },
+                { label: "TC5: Chức vụ, thưởng", max: 10, points: resultObj.achievementPoints, color: "text-violet-600 bg-violet-50 border-violet-100" }
               ].map((tc, idx) => (
                 <div key={idx} className={`p-3 border rounded-xl flex flex-col justify-between ${tc.color} font-bold text-center`}>
-                  <span className="text-[9.5px] uppercase tracking-wide opacity-80">{tc.label}</span>
+                  <span className="text-xs uppercase tracking-wide opacity-80">{tc.label}</span>
                   <div className="text-xl font-black mt-1.5 font-mono">{tc.points} <span className="text-xs font-bold opacity-60">/ {tc.max}</span></div>
                 </div>
               ))}
             </div>
 
             {/* Total Points & Status summary */}
-            <div className="bg-slate-50 border border-slate-150 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-4 text-xs font-bold">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-4 text-xs font-bold">
               <div className="flex items-center gap-4">
                 <div>
-                  <span className="text-slate-400 block text-[9.5px] uppercase">Tổng Điểm Rèn Luyện</span>
+                  <span className="text-slate-400 block text-xs uppercase">Tổng Điểm Rèn Luyện</span>
                   <span className="text-2xl font-black text-indigo-700 font-mono">{resultObj.totalPoints}đ</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[9.5px] uppercase">Xếp Loại</span>
-                  <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase inline-block mt-0.5 ${resultObj.grade === "XUẤT SẮC" ? "bg-indigo-100 text-indigo-800" : "bg-emerald-100 text-emerald-800"}`}>
+                  <span className="text-slate-400 block text-xs uppercase">Xếp Loại</span>
+                  <span className={`px-2.5 py-0.5 rounded-md text-xs font-black uppercase inline-block mt-0.5 ${resultObj.grade === "XUẤT SẮC" ? "bg-indigo-100 text-indigo-800" : "bg-emerald-100 text-emerald-800"}`}>
                     {resultObj.grade}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[9.5px] uppercase">Trạng Thái Xét Duyệt</span>
+                  <span className="text-slate-400 block text-xs uppercase">Trạng Thái Xét Duyệt</span>
                   <span className="text-slate-700 font-bold block mt-0.5">{resultObj.status}</span>
                 </div>
               </div>
 
               {/* Group Leader Score Proposed Info */}
               {hasProposed && (
-                <div className="bg-emerald-50 border border-emerald-150 p-3 rounded-xl max-w-sm">
-                  <div className="flex items-center gap-1.5 text-emerald-800 font-extrabold text-[10.5px] uppercase">
+                <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-xl max-w-sm">
+                  <div className="flex items-center gap-1.5 text-emerald-800 font-extrabold text-xs uppercase">
                     <CheckCircle2 size={13} />
                     <span>Đề xuất từ Tổ trưởng</span>
                   </div>
-                  <div className="text-[11px] text-emerald-700 font-semibold mt-1">
+                  <div className="text-xs text-emerald-700 font-semibold mt-1">
                     Đề xuất: <span className="font-bold font-mono">{hasProposed.totalPoints}đ</span>. 
                     {hasProposed.comment && <span className="block mt-0.5 italic">Nhận xét: "{hasProposed.comment}"</span>}
                   </div>
@@ -1616,9 +1617,9 @@ export const ClassPortal: React.FC = () => {
                     <button
                       onClick={() => {
                         applyGroupLeaderScore(selectedDetailStudentId);
-                        alert("Đã áp dụng kết quả đề xuất của Tổ trưởng làm điểm chính thức!");
+                        notifyToast("Đã áp dụng kết quả đề xuất của Tổ trưởng làm điểm chính thức!");
                       }}
-                      className="mt-2 py-1 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-lg text-[10px] cursor-pointer shadow-3xs border-0"
+                      className="mt-2 py-1 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-3xs border-0"
                     >
                       Áp dụng điểm đề xuất này
                     </button>
@@ -1638,15 +1639,15 @@ export const ClassPortal: React.FC = () => {
 
                 <div className="space-y-2 max-h-[240px] overflow-y-auto pr-1">
                   {resultObj.logs.map((log, idx) => (
-                    <div key={idx} className="bg-white border p-3 rounded-xl text-[11px] flex justify-between items-start gap-4">
+                    <div key={idx} className="bg-white border p-3 rounded-xl text-xs flex justify-between items-start gap-4">
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="px-2 py-0.5 bg-slate-50 border text-slate-500 font-extrabold rounded-md text-[9px] font-mono">
+                          <span className="px-2 py-0.5 bg-slate-50 border text-slate-500 font-extrabold rounded-md text-xs font-mono">
                             {log.criteriaId}
                           </span>
                           <span className="font-extrabold text-slate-700">{log.reason}</span>
                         </div>
-                        <div className="text-[10px] text-slate-400 font-semibold">
+                        <div className="text-xs text-slate-400 font-semibold">
                           Nguồn: <span className="uppercase">{log.source}</span> | {log.timestamp}
                         </div>
                       </div>
@@ -1663,12 +1664,12 @@ export const ClassPortal: React.FC = () => {
                 
                 {/* 1. If Group Leader: Score proposal fields */}
                 {isGL && (
-                  <div className="bg-slate-50 border border-slate-250 p-4.5 rounded-xl space-y-4 text-xs font-bold text-slate-650">
+                  <div className="bg-slate-50 border border-slate-200 p-4.5 rounded-xl space-y-4 text-xs font-bold text-slate-600">
                     <span className="text-xs font-black text-indigo-700 uppercase block font-sans">Biểu mẫu đề xuất điểm Tổ</span>
                     
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[9.5px] font-bold text-slate-400 uppercase block mb-1">Điểm Học tập (Max 20)</label>
+                        <label className="text-xs font-bold text-slate-400 uppercase block mb-1">Điểm Học tập (Max 20)</label>
                         <input
                           type="number"
                           defaultValue={resultObj.studyPoints}
@@ -1678,7 +1679,7 @@ export const ClassPortal: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[9.5px] font-bold text-slate-400 uppercase block mb-1">Ý thức nội quy (Max 25)</label>
+                        <label className="text-xs font-bold text-slate-400 uppercase block mb-1">Ý thức nội quy (Max 25)</label>
                         <input
                           type="number"
                           defaultValue={resultObj.violationPoints}
@@ -1688,7 +1689,7 @@ export const ClassPortal: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[9.5px] font-bold text-slate-400 uppercase block mb-1">Hoạt động Đoàn (Max 30)</label>
+                        <label className="text-xs font-bold text-slate-400 uppercase block mb-1">Hoạt động Đoàn (Max 30)</label>
                         <input
                           type="number"
                           defaultValue={resultObj.extracurricularPoints}
@@ -1698,7 +1699,7 @@ export const ClassPortal: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[9.5px] font-bold text-slate-400 uppercase block mb-1">Cộng đồng (Max 15)</label>
+                        <label className="text-xs font-bold text-slate-400 uppercase block mb-1">Cộng đồng (Max 15)</label>
                         <input
                           type="number"
                           defaultValue={resultObj.communityPoints}
@@ -1710,7 +1711,7 @@ export const ClassPortal: React.FC = () => {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[9.5px] font-bold text-slate-400 uppercase block mb-1">Chức vụ, Thưởng (Max 10)</label>
+                      <label className="text-xs font-bold text-slate-400 uppercase block mb-1">Chức vụ, Thưởng (Max 10)</label>
                       <input
                         type="number"
                         defaultValue={resultObj.achievementPoints}
@@ -1721,7 +1722,7 @@ export const ClassPortal: React.FC = () => {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[9.5px] font-bold text-slate-400 uppercase block mb-1">Ý kiến / Nhận xét của Tổ trưởng</label>
+                      <label className="text-xs font-bold text-slate-400 uppercase block mb-1">Ý kiến / Nhận xét của Tổ trưởng</label>
                       <input
                         type="text"
                         placeholder="Nhập nhận xét (e.g. Đi học chuyên cần...)"
@@ -1759,10 +1760,10 @@ export const ClassPortal: React.FC = () => {
                           approved: false
                         });
 
-                        alert("Đã gửi đề xuất điểm rèn luyện Tổ thành công!");
+                        notifyToast("Đã gửi đề xuất điểm rèn luyện Tổ thành công!");
                         setSelectedDetailStudentId(null);
                       }}
-                      className="w-full py-2 px-4 bg-indigo-650 hover:bg-indigo-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-sm transition-colors border-0"
+                      className="w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-sm transition-colors border-0"
                     >
                       Gửi Đề xuất Điểm Tổ
                     </button>
@@ -1772,10 +1773,10 @@ export const ClassPortal: React.FC = () => {
                 {/* 2. If Class Monitor: Manual adjustment form */}
                 {!isGL && (
                   <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-4 text-xs font-bold text-slate-700 text-left">
-                    <span className="text-xs font-black text-indigo-750 uppercase block font-sans">Cộng / Trừ điểm thủ công</span>
+                    <span className="text-xs font-black text-indigo-700 uppercase block font-sans">Cộng / Trừ điểm thủ công</span>
                     
                     <div className="space-y-1">
-                      <label className="text-[9px] font-bold text-slate-400 uppercase block mb-1">Mục tiêu chí điều chỉnh</label>
+                      <label className="text-xs font-bold text-slate-400 uppercase block mb-1">Mục tiêu chí điều chỉnh</label>
                       <select
                         value={adjustCategory}
                         onChange={(e) => setAdjustCategory(e.target.value)}
@@ -1791,7 +1792,7 @@ export const ClassPortal: React.FC = () => {
 
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[9px] font-bold text-slate-400 uppercase block mb-1">Điểm số (+/-)</label>
+                        <label className="text-xs font-bold text-slate-400 uppercase block mb-1">Điểm số (+/-)</label>
                         <input
                           type="number"
                           value={adjustPoints}
@@ -1800,7 +1801,7 @@ export const ClassPortal: React.FC = () => {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[9px] font-bold text-slate-400 uppercase block mb-1">Lý do điều chỉnh</label>
+                        <label className="text-xs font-bold text-slate-400 uppercase block mb-1">Lý do điều chỉnh</label>
                         <input
                           type="text"
                           placeholder="Lý do điều chỉnh..."
@@ -1814,15 +1815,15 @@ export const ClassPortal: React.FC = () => {
                     <button
                       onClick={() => {
                         if (!adjustReason.trim()) {
-                          alert("Vui lòng điền lý do điều chỉnh điểm!");
+                          notifyToast("Vui lòng điền lý do điều chỉnh điểm!");
                           return;
                         }
                         const safeAdjust = Math.max(-30, Math.min(30, adjustPoints));
                         adjustStudentScoreSpecific(selectedDetailStudentId, adjustCategory, safeAdjust, adjustReason);
-                        alert(`Đã điều chỉnh ${safeAdjust >= 0 ? `+${safeAdjust}` : safeAdjust}đ cho sinh viên!`);
+                        notifyToast(`Đã điều chỉnh ${safeAdjust >= 0 ? `+${safeAdjust}` : safeAdjust}đ cho sinh viên!`);
                         setAdjustReason("");
                       }}
-                      className="w-full py-2 px-4 bg-indigo-650 hover:bg-indigo-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-sm transition-colors border-0"
+                      className="w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-sm transition-colors border-0"
                     >
                       Cập nhật Điểm số
                     </button>
@@ -1833,7 +1834,7 @@ export const ClassPortal: React.FC = () => {
 
             {/* Evidence submissions sub-section */}
             {studentEvidences.length > 0 && (
-              <div className="space-y-4 pt-4 border-t border-slate-150">
+              <div className="space-y-4 pt-4 border-t border-slate-200">
                 <span className="text-xs font-black text-slate-800 uppercase block font-sans">
                   Danh sách minh chứng hoạt động đã nộp
                 </span>
@@ -1843,14 +1844,14 @@ export const ClassPortal: React.FC = () => {
                     <div key={ev.id} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row justify-between gap-4 text-xs">
                       <div className="space-y-2 text-left">
                         <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-150 text-indigo-700 font-extrabold rounded-lg text-[9.5px] font-mono">
+                          <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold rounded-lg text-xs font-mono">
                             {ev.criteriaId}
                           </span>
-                          <span className="font-extrabold text-slate-805 text-sm">{ev.activityName}</span>
+                          <span className="font-extrabold text-slate-800 text-sm">{ev.activityName}</span>
                           <span className="text-rose-600 font-bold font-mono">+{ev.pointsRequested}đ</span>
                         </div>
                         <p className="text-slate-500 font-semibold">{ev.description}</p>
-                        <div className="flex items-center gap-2 flex-wrap text-[10px] text-slate-400 font-bold">
+                        <div className="flex items-center gap-2 flex-wrap text-xs text-slate-400 font-bold">
                           <span>Nộp lúc: {ev.submittedAt}</span>
                           <span>| Trạng thái: 
                             <span className={`ml-1 uppercase font-black ${ev.status === "APPROVED" ? "text-emerald-600" : ev.status === "REJECTED" ? "text-rose-600" : "text-amber-500"}`}>
@@ -1874,32 +1875,32 @@ export const ClassPortal: React.FC = () => {
                       {/* Evidence review triggers (Monitors only) */}
                       {!isGL && ev.status === "PENDING" && (
                         <div className="bg-white border rounded-xl p-3 space-y-2 md:w-56 shrink-0 text-left">
-                          <label className="text-[9px] font-bold text-slate-400 uppercase block">Ý kiến phản hồi / Nhận xét</label>
+                          <label className="text-xs font-bold text-slate-400 uppercase block">Ý kiến phản hồi / Nhận xét</label>
                           <input
                             type="text"
                             placeholder="Ghi chú duyệt..."
                             value={reviewerComment}
                             onChange={(e) => setReviewerComment(e.target.value)}
-                            className="w-full p-1.5 border border-slate-200 rounded text-[11px] font-semibold"
+                            className="w-full p-1.5 border border-slate-200 rounded text-xs font-semibold"
                           />
                           <div className="flex gap-2">
                             <button
                               onClick={() => {
                                 reviewEvidence(ev.id, "REJECTED", reviewerComment);
-                                alert("Đã từ chối minh chứng của sinh viên.");
+                                notifyToast("Đã từ chối minh chứng của sinh viên.");
                                 setReviewerComment("");
                               }}
-                              className="flex-1 py-1.5 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-black rounded-lg text-[10.5px] cursor-pointer shadow-3xs transition-colors shrink-0 text-center"
+                              className="flex-1 py-1.5 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-black rounded-lg text-xs cursor-pointer shadow-3xs transition-colors shrink-0 text-center"
                             >
                               Từ chối
                             </button>
                             <button
                               onClick={() => {
                                 reviewEvidence(ev.id, "APPROVED", reviewerComment);
-                                alert("Đã phê duyệt và cộng điểm cho sinh viên.");
+                                notifyToast("Đã phê duyệt và cộng điểm cho sinh viên.");
                                 setReviewerComment("");
                               }}
-                              className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-lg text-[10.5px] cursor-pointer shadow-3xs transition-colors shrink-0 text-center border-0"
+                              className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-lg text-xs cursor-pointer shadow-3xs transition-colors shrink-0 text-center border-0"
                             >
                               Duyệt cộng
                             </button>
@@ -1915,13 +1916,13 @@ export const ClassPortal: React.FC = () => {
           </div>
 
           {/* Modal Footer */}
-          <div className="bg-slate-50 px-5 py-3 border-t border-slate-150 flex justify-end gap-2.5 shrink-0">
+          <div className="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end gap-2.5 shrink-0">
             <button
               onClick={() => {
                 setSelectedDetailStudentId(null);
                 setReviewerComment("");
               }}
-              className="px-4.5 py-2 bg-indigo-650 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer border-0"
+              className="px-4.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer border-0"
             >
               Hoàn tất xét duyệt
             </button>
@@ -1985,10 +1986,10 @@ export const ClassPortal: React.FC = () => {
     <div className="space-y-6" id="class-portal-container font-sans">
       
       {/* Top Banner */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-left">
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-left">
         <div>
-          <span className="text-[10px] font-mono font-bold px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-full border border-indigo-200 uppercase tracking-wider">
-            {currentUser?.isGroupLeader ? `CỔNG TỔ TRƯỞNG - ${groupName}` : "CỔNG BAN CÁN SỰ LỚP & ĐOÀN CHI BỘ"}
+          <span className="text-xs font-mono font-bold px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-full border border-indigo-200 uppercase tracking-wider">
+            {currentUser?.isGroupLeader ? `CỔNG TỔ TRƯỞNG - ${groupName}` : "CỔNG BAN CÁN SỰ LỚP & BAN CHẤP HÀNH CHI ĐOÀN"}
           </span>
           <h2 className="text-xl font-extrabold text-slate-900 mt-2">
             {banner.title}

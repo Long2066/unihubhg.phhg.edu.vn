@@ -41,6 +41,7 @@ import { DataBackupRestoreModal } from "./DataBackupRestoreModal";
 import { CreditRegistrationTrainingView } from "./CreditRegistrationTrainingView";
 import { AddSemesterModal } from "./AddSemesterModal";
 import { TrainingOverviewView } from "./TrainingOverviewView";
+import { notifyToast, requestConfirm } from "./UiFeedback";
 
 export const formatStudentId = (id: any) => {
   const str = String(id || "").trim();
@@ -102,7 +103,7 @@ const ScholarshipAssessmentView: React.FC = () => {
           rank = "Giỏi";
           rankClass = "text-blue-700 bg-blue-50 border-blue-200 font-bold shadow-sm";
           rowClass = "bg-blue-50/30";
-        } else if (gpa >= 2.5 && drl >= 70) {
+        } else if (gpa >= 2.5 && drl >= 65) {
           rank = "Khá";
           rankClass = "text-emerald-700 bg-emerald-50 border-emerald-200 font-bold shadow-sm";
         }
@@ -150,18 +151,18 @@ const ScholarshipAssessmentView: React.FC = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
         <div>
           <h3 className="text-sm font-bold text-slate-800 uppercase mb-1">Hệ thống Xét Học Bổng Khuyến Khích Học Tập</h3>
-          <p className="text-[11px] text-slate-500">Tiêu chuẩn: Xuất sắc (GPA ≥3.6, ĐRL ≥90), Giỏi (GPA ≥3.2, ĐRL ≥80), Khá (GPA ≥2.5, ĐRL ≥70). Không xét SV có điểm F hoặc bị cảnh báo học vụ.</p>
+          <p className="text-xs text-slate-500">Tiêu chuẩn: Xuất sắc (GPA ≥3.6, ĐRL ≥90), Giỏi (GPA ≥3.2, ĐRL ≥80), Khá (GPA ≥2.5, ĐRL ≥70). Không xét SV có điểm F hoặc bị cảnh báo học vụ.</p>
         </div>
       </div>
 
       <div className="flex flex-col md:flex-row gap-4 items-end bg-white p-4 rounded-xl border shadow-sm">
         <div className="space-y-1 w-full md:w-1/3">
           <div className="flex items-center justify-between">
-            <label className="block text-[11px] font-bold text-slate-500 uppercase">Học kỳ xét:</label>
+            <label className="block text-xs font-bold text-slate-500 uppercase">Học kỳ xét:</label>
             <button
               type="button"
               onClick={() => setShowAddSemesterModal(true)}
-              className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer transition-colors"
+              className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer transition-colors"
             >
               <Plus size={12} />
               <span>Thêm HK</span>
@@ -178,7 +179,7 @@ const ScholarshipAssessmentView: React.FC = () => {
           </select>
         </div>
         <div className="space-y-1 w-full md:w-1/3">
-          <label className="block text-[11px] font-bold text-slate-500 uppercase">Lọc theo Khoa/Lớp:</label>
+          <label className="block text-xs font-bold text-slate-500 uppercase">Lọc theo Khoa/Lớp:</label>
           <select 
             value={selectedFaculty}
             onChange={e => setSelectedFaculty(e.target.value)}
@@ -213,7 +214,7 @@ const ScholarshipAssessmentView: React.FC = () => {
         <div className="bg-white border rounded-xl overflow-hidden shadow-sm">
           <div className="p-4 bg-slate-50 border-b flex justify-between items-center">
             <span className="text-xs font-bold text-slate-700">Tìm thấy <strong className="text-indigo-600">{assessmentData.length}</strong> sinh viên đạt tiêu chuẩn</span>
-            <div className="flex gap-3 text-[10px] font-bold uppercase">
+            <div className="flex gap-3 text-xs font-bold uppercase">
               <span className="text-amber-700 bg-amber-50 px-2 py-1 rounded border border-amber-200 shadow-sm">Xuất sắc: {assessmentData.filter(d => d.rank === "Xuất sắc").length}</span>
               <span className="text-blue-700 bg-blue-50 px-2 py-1 rounded border border-blue-200 shadow-sm">Giỏi: {assessmentData.filter(d => d.rank === "Giỏi").length}</span>
               <span className="text-emerald-700 bg-emerald-50 px-2 py-1 rounded border border-emerald-200 shadow-sm">Khá: {assessmentData.filter(d => d.rank === "Khá").length}</span>
@@ -221,7 +222,7 @@ const ScholarshipAssessmentView: React.FC = () => {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-black border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-xs font-black border-b border-slate-200">
                 <tr>
                   <th className="px-4 py-3 whitespace-nowrap w-10 text-center">STT</th>
                   <th className="px-4 py-3 whitespace-nowrap">MSSV</th>
@@ -243,11 +244,11 @@ const ScholarshipAssessmentView: React.FC = () => {
                     <td className="px-4 py-3 text-center font-mono font-bold text-indigo-700">{d.gpa}</td>
                     <td className="px-4 py-3 text-center font-mono font-bold text-emerald-700">{d.drl}</td>
                     <td className="px-4 py-3 text-center">
-                      <span className={`px-2 py-0.5 rounded text-[10px] uppercase border tracking-wider ${d.rankClass}`}>
+                      <span className={`px-2 py-0.5 rounded text-xs uppercase border tracking-wider ${d.rankClass}`}>
                         {d.rank}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-[11px] text-slate-500 italic">{d.note}</td>
+                    <td className="px-4 py-3 text-xs text-slate-500 italic">{d.note}</td>
                   </tr>
                 ))}
               </tbody>
@@ -645,7 +646,7 @@ export const TrainingPortal: React.FC = () => {
       }
 
       worksheet.getCell("D1").value = `BẢNG PHÂN CÔNG GIẢNG VIÊN THAM GIA GIẢNG DẠY CÁC HỌC PHẦN \r\nTẠI CÁC LỚP, ${semesterNameUpper}`;
-      worksheet.getCell("H1").value = "Trích xuất từ hệ thống UniHubHG\r\nHệ thống quản lí sinh viên\r\nhttps://unihubhg.vercel.app/";
+      worksheet.getCell("H1").value = "Trích xuất từ hệ thống UniHubHG\r\nHệ thống Quản lý Sinh viên\r\nhttps://unihubhg.vercel.app/";
 
       for (let rowIndex = 0; rowIndex < renderedDataRows; rowIndex++) {
         const rowNumber = 4 + rowIndex;
@@ -729,7 +730,7 @@ export const TrainingPortal: React.FC = () => {
       URL.revokeObjectURL(downloadUrl);
     } catch (error) {
       console.error("Export assignment Excel template failed:", error);
-      alert("Không thể xuất Excel phân công giảng dạy theo file mẫu. Vui lòng kiểm tra lại file mẫu.");
+      notifyToast("Không thể xuất Excel phân công giảng dạy theo file mẫu. Vui lòng kiểm tra lại file mẫu.");
     }
   };
 
@@ -798,7 +799,7 @@ export const TrainingPortal: React.FC = () => {
 
     setShowEditAssignmentModal(false);
     setEditingAssignmentId("");
-    alert(`Đã điều chỉnh phân công giảng dạy cho Giảng viên thành công!`);
+    notifyToast(`Đã điều chỉnh phân công giảng dạy cho Giảng viên thành công!`);
   };
 
   // Handlers for Assignment Deletion (Xóa từng giảng viên & Xóa hàng loạt)
@@ -818,16 +819,16 @@ export const TrainingPortal: React.FC = () => {
     );
   };
 
-  const handleDeleteSingleAssignment = (assignment: CourseClassAssignment) => {
-    if (window.confirm(`Xác nhận xóa phân công giảng dạy môn "${assignment.subjectName}" (${assignment.subjectCode}) - Lớp ${assignment.classId} của giảng viên ${assignment.teacherName}?`)) {
+  const handleDeleteSingleAssignment = async (assignment: CourseClassAssignment) => {
+    if ((await requestConfirm(`Xác nhận xóa phân công giảng dạy môn "${assignment.subjectName}" (${assignment.subjectCode}) - Lớp ${assignment.classId} của giảng viên ${assignment.teacherName}?`))) {
       deleteTeacherAssignment(assignment.id);
       setSelectedAssignmentIds(prev => prev.filter(id => id !== assignment.id));
     }
   };
 
-  const handleBulkDeleteAssignments = () => {
+  const handleBulkDeleteAssignments = async () => {
     if (selectedAssignmentIds.length === 0) return;
-    if (window.confirm(`Xác nhận xóa hàng loạt ${selectedAssignmentIds.length} phân công giảng dạy đã chọn?`)) {
+    if ((await requestConfirm(`Xác nhận xóa hàng loạt ${selectedAssignmentIds.length} phân công giảng dạy đã chọn?`))) {
       selectedAssignmentIds.forEach(id => deleteTeacherAssignment(id));
       setSelectedAssignmentIds([]);
     }
@@ -961,13 +962,13 @@ export const TrainingPortal: React.FC = () => {
 
         if (newAssignments.length > 0) {
           importTeacherAssignmentsExcel(newAssignments);
-          alert(`Đã nạp thành công ${newAssignments.length} phân công giảng dạy từ file Excel!`);
+          notifyToast(`Đã nạp thành công ${newAssignments.length} phân công giảng dạy từ file Excel!`);
         } else {
-          alert("Không tìm thấy dữ liệu phân công hợp lệ trong file!");
+          notifyToast("Không tìm thấy dữ liệu phân công hợp lệ trong file!");
         }
       } catch (err) {
         console.error("Import assignment Excel error:", err);
-        alert("Có lỗi khi đọc file Excel phân công!");
+        notifyToast("Có lỗi khi đọc file Excel phân công!");
       }
     };
     reader.readAsArrayBuffer(file);
@@ -1002,14 +1003,14 @@ export const TrainingPortal: React.FC = () => {
 
     saveTeacherAssignments(updatedAssignments);
     setShowAddAssignmentModal(false);
-    alert("Đã thêm/cập nhật phân công giảng dạy mới và cấp tài khoản Giảng viên thành công!");
+    notifyToast("Đã thêm/cập nhật phân công giảng dạy mới và cấp tài khoản Giảng viên thành công!");
   };
 
   // Handler: Deadline Reminders
   const handleSendDeadlineReminders = () => {
     const unsubmitted = teacherAssignments.filter(a => a.semesterId === selectedSemesterId && a.status !== "SUBMITTED" && a.status !== "LOCKED");
     if (unsubmitted.length === 0) {
-      alert("Tất cả các lớp học phần trong kỳ đã hoàn thành nộp điểm!");
+      notifyToast("Tất cả các lớp học phần trong kỳ đã hoàn thành nộp điểm!");
       return;
     }
 
@@ -1033,7 +1034,7 @@ export const TrainingPortal: React.FC = () => {
     e.preventDefault();
     updateGradingRules(rulesForm);
     setShowRulesModal(false);
-    alert("Đã lưu cấu hình Trọng số & Quy tắc làm tròn điểm thành công!");
+    notifyToast("Đã lưu cấu hình Trọng số & Quy tắc làm tròn điểm thành công!");
   };
 
   const handleMockExcelUpload = () => {
@@ -1204,7 +1205,7 @@ export const TrainingPortal: React.FC = () => {
         
         const headers = rawData[0] as string[];
         if (!headers || headers.length === 0) {
-          alert("File không hợp lệ hoặc rỗng!");
+          notifyToast("File không hợp lệ hoặc rỗng!");
           return;
         }
 
@@ -1216,7 +1217,7 @@ export const TrainingPortal: React.FC = () => {
           pob: headers.findIndex(h => h?.toString().trim().toLowerCase() === "nơi sinh"),
           ethnicity: headers.findIndex(h => h?.toString().trim().toLowerCase() === "dân tộc"),
           idCard: headers.findIndex(h => h?.toString().trim().toLowerCase() === "số cccd/cmnd"),
-          idCardDate: headers.findIndex(h => h?.toString().trim().toLowerCase() === "ngày cấp cccd/cmnd" || h?.toString().trim().toLowerCase() === "ngày ngày cấp"),
+          idCardDate: headers.findIndex(h => h?.toString().trim().toLowerCase() === "ngày cấp cccd/cmnd" || h?.toString().trim().toLowerCase() === "ngày cấp"),
           idCardPlace: headers.findIndex(h => h?.toString().trim().toLowerCase() === "nơi cấp cccd/cmnd" || h?.toString().trim().toLowerCase() === "nơi cấp"),
           classId: headers.findIndex(h => h?.toString().trim().toLowerCase() === "lớp"),
           gpa10: headers.findIndex(h => h?.toString().trim().toLowerCase() === "điểm tb hệ 10"),
@@ -1233,7 +1234,7 @@ export const TrainingPortal: React.FC = () => {
         }
 
         if (colIdx.id === -1) {
-          alert("Không tìm thấy cột 'Mã sinh viên' trong file Excel!");
+          notifyToast("Không tìm thấy cột 'Mã sinh viên' trong file Excel!");
           return;
         }
 
@@ -1286,14 +1287,14 @@ export const TrainingPortal: React.FC = () => {
         }
 
         if (updates.length === 0) {
-          alert("Không tìm thấy dữ liệu sinh viên nào trong tệp!");
+          notifyToast("Không tìm thấy dữ liệu sinh viên nào trong tệp!");
           return;
         }
 
         setPreviewData(updates);
         setShowPreview(true);
       } catch (err) {
-        alert("Lỗi khi đọc file Excel: " + err);
+        notifyToast("Lỗi khi đọc file Excel: " + err);
       }
     };
     reader.readAsBinaryString(file);
@@ -1303,7 +1304,7 @@ export const TrainingPortal: React.FC = () => {
     importAcademicData(previewData, selectedSemesterId);
     setShowPreview(false);
     setPreviewData([]);
-    alert("Dữ liệu kết quả học tập từ cổng đào tạo đã được đồng bộ & khóa chính thức thành công!");
+    notifyToast("Dữ liệu kết quả học tập từ cổng đào tạo đã được đồng bộ & khóa chính thức thành công!");
   };
 
   // Class list imports simulator
@@ -1368,7 +1369,7 @@ export const TrainingPortal: React.FC = () => {
     setShowClassPreview(false);
     setImportedClassStudents([]);
     setImportedClassUsers([]);
-    alert("Nhập danh mục nhiều lớp & auto-provision tài khoản BCS lớp thành công! Vui lòng liên hệ quản trị viên hoặc sử dụng tính năng đặt lại mật khẩu để cấp quyền đăng nhập.");
+    notifyToast("Nhập danh mục nhiều lớp & auto-provision tài khoản BCS lớp thành công! Vui lòng liên hệ quản trị viên hoặc sử dụng tính năng đặt lại mật khẩu để cấp quyền đăng nhập.");
   };
 
   const handleExportClassStudentsExcel = async (targetClassId: string) => {
@@ -1527,7 +1528,7 @@ export const TrainingPortal: React.FC = () => {
         const rawData = XLSX.utils.sheet_to_json<any[]>(worksheet, { header: 1 });
 
         if (rawData.length === 0) {
-          alert("Tập tin Excel trống!");
+          notifyToast("Tập tin Excel trống!");
           return;
         }
 
@@ -1540,7 +1541,7 @@ export const TrainingPortal: React.FC = () => {
         };
 
         if (colIdx.id === -1) {
-          alert("Không tìm thấy cột 'Mã sinh viên' trong file Excel!");
+          notifyToast("Không tìm thấy cột 'Mã sinh viên' trong file Excel!");
           return;
         }
 
@@ -1600,14 +1601,14 @@ export const TrainingPortal: React.FC = () => {
         }
 
         if (parsedStudents.length === 0) {
-          alert("Không có dữ liệu sinh viên hợp lệ!");
+          notifyToast("Không có dữ liệu sinh viên hợp lệ!");
           return;
         }
 
         importNewClassesExcel(parsedStudents, parsedUsers);
-        alert(`Nạp thành công ${parsedStudents.length} sinh viên cho lớp ${targetClassId} và tự động cấp tài khoản đăng nhập (Mật khẩu là số CCCD)!`);
+        notifyToast(`Nạp thành công ${parsedStudents.length} sinh viên cho lớp ${targetClassId} và tự động cấp tài khoản đăng nhập (Mật khẩu là số CCCD)!`);
       } catch (err) {
-        alert("Lỗi khi đọc file Excel: " + err);
+        notifyToast("Lỗi khi đọc file Excel: " + err);
       }
     };
     reader.readAsBinaryString(file);
@@ -2078,7 +2079,7 @@ export const TrainingPortal: React.FC = () => {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert("Lỗi khi tạo file Excel mẫu: " + err);
+      notifyToast("Lỗi khi tạo file Excel mẫu: " + err);
     }
   };
 
@@ -2573,14 +2574,14 @@ export const TrainingPortal: React.FC = () => {
         });
 
         if (updates.length === 0) {
-          alert("Không tìm thấy dữ liệu thời khóa biểu hợp lệ nào trong tệp Excel!");
+          notifyToast("Không tìm thấy dữ liệu thời khóa biểu hợp lệ nào trong tệp Excel!");
           return;
         }
 
         setSchedulePreviewData(updates);
         setShowSchedulePreview(true);
       } catch (err) {
-        alert("Lỗi khi đọc file Excel: " + err);
+        notifyToast("Lỗi khi đọc file Excel: " + err);
       }
     };
     reader.readAsBinaryString(file);
@@ -2590,7 +2591,7 @@ export const TrainingPortal: React.FC = () => {
     importScheduleData(schedulePreviewData);
     setShowSchedulePreview(false);
     setSchedulePreviewData([]);
-    alert("Thời khóa biểu toàn trường đã được đồng bộ & khóa chính thức thành công!");
+    notifyToast("Thời khóa biểu toàn trường đã được đồng bộ & khóa chính thức thành công!");
   };
 
   // State & Handlers for Manual Schedule Entry & Anti-duplication Engine
@@ -2787,7 +2788,7 @@ export const TrainingPortal: React.FC = () => {
 
   const handleRemoveBatchRow = (index: number) => {
     if (batchGridRows.length <= 1) {
-      alert("Phải giữ lại ít nhất 1 hàng!");
+      notifyToast("Phải giữ lại ít nhất 1 hàng!");
       return;
     }
     const updated = batchGridRows.filter((_, idx) => idx !== index);
@@ -2884,12 +2885,12 @@ export const TrainingPortal: React.FC = () => {
 
     if (Object.keys(errors).length > 0) {
       setBatchRowErrors(errors);
-      alert(`Phát hiện ${Object.keys(errors).length} hàng bị trùng lặp hoặc thiếu thông tin! Vui lòng kiểm tra các ô màu đỏ trong bảng.`);
+      notifyToast(`Phát hiện ${Object.keys(errors).length} hàng bị trùng lặp hoặc thiếu thông tin! Vui lòng kiểm tra các ô màu đỏ trong bảng.`);
       return;
     }
 
     if (validRowsToSave.length === 0) {
-      alert("Vui lòng điền Tên môn học cho ít nhất 1 hàng trong bảng!");
+      notifyToast("Vui lòng điền Tên môn học cho ít nhất 1 hàng trong bảng!");
       return;
     }
 
@@ -2897,7 +2898,7 @@ export const TrainingPortal: React.FC = () => {
     setShowScheduleBatchModal(false);
     setBatchGridRows([]);
     setBatchRowErrors({});
-    alert(`Đã lưu thành công ${validRowsToSave.length} ca học mới vào thời khóa biểu!`);
+    notifyToast(`Đã lưu thành công ${validRowsToSave.length} ca học mới vào thời khóa biểu!`);
   };
 
   const handleOpenEditScheduleModal = (slot: ScheduleSlot) => {
@@ -2909,22 +2910,22 @@ export const TrainingPortal: React.FC = () => {
 
   const handleSaveScheduleModal = () => {
     if (!scheduleModalData.subjectName?.trim()) {
-      alert("Vui lòng nhập Tên môn học!");
+      notifyToast("Vui lòng nhập Tên môn học!");
       return;
     }
     if (!scheduleModalData.classId?.trim()) {
-      alert("Vui lòng chọn hoặc nhập Tên Lớp!");
+      notifyToast("Vui lòng chọn hoặc nhập Tên Lớp!");
       return;
     }
 
     const pStart = Number(scheduleModalData.periodStart);
     const pEnd = Number(scheduleModalData.periodEnd);
     if (isNaN(pStart) || isNaN(pEnd) || pStart < 1 || pStart > 12 || pEnd < 1 || pEnd > 12) {
-      alert("Tiết học phải trong khoảng từ tiết 1 đến tiết 12!");
+      notifyToast("Tiết học phải trong khoảng từ tiết 1 đến tiết 12!");
       return;
     }
     if (pStart > pEnd) {
-      alert("Tiết bắt đầu không thể lớn hơn tiết kết thúc!");
+      notifyToast("Tiết bắt đầu không thể lớn hơn tiết kết thúc!");
       return;
     }
 
@@ -2973,8 +2974,8 @@ export const TrainingPortal: React.FC = () => {
     setScheduleConflictError(null);
   };
 
-  const handleDeleteScheduleSlot = (id: string) => {
-    if (confirm("Bạn có chắc chắn muốn xóa ca học này khỏi thời khóa biểu không?")) {
+  const handleDeleteScheduleSlot = async (id: string) => {
+    if ((await requestConfirm("Bạn có chắc chắn muốn xóa ca học này khỏi thời khóa biểu không?"))) {
       deleteScheduleSlot(id);
     }
   };
@@ -3025,7 +3026,7 @@ export const TrainingPortal: React.FC = () => {
         notes: editNotes
       }], selectedSemesterId);
       setSelectedStudentId(null);
-      alert("Đã hiệu chỉnh học vụ thành công.");
+      notifyToast("Đã hiệu chỉnh học vụ thành công.");
     }
   };
 
@@ -3045,12 +3046,12 @@ export const TrainingPortal: React.FC = () => {
       {activeTab !== "OVERVIEW" && (
         <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <span className="text-[10px] font-mono font-bold px-2.5 py-1 bg-amber-50 text-amber-700 rounded-full border border-amber-200 uppercase tracking-wider">
+            <span className="text-xs font-mono font-bold px-2.5 py-1 bg-amber-50 text-amber-700 rounded-full border border-amber-200 uppercase tracking-wider">
               PHÒNG ĐÀO TẠO & KHẢO THÍ HỌC VỤ
             </span>
-            <h2 className="text-xl font-extrabold text-slate-900 mt-2">Cổng Kiểm Toán & Nạp Cơ Sở Học Vị Phân Hiệu</h2>
+            <h2 className="text-xl font-extrabold text-slate-900 mt-2">Quản lý Dữ liệu Học vụ & Kết quả Học tập</h2>
             <p className="text-xs text-slate-500 mt-1 italic">
-              Nạp, đồng bộ khóa học vụ GPA sinh viên, chốt và khởi tạo nhanh các lớp sinh hoạt, tài khoản Ban cán sự lớp đồng quy.
+              Nhập, đồng bộ kết quả học tập (GPA) sinh viên, quản lý lớp hành chính và tài khoản Ban Cán sự lớp đồng bộ.
             </p>
           </div>
 
@@ -3062,7 +3063,7 @@ export const TrainingPortal: React.FC = () => {
               <Database size={14} />
               <span>Sao lưu & Khôi phục CSDL</span>
               {recycleBin && recycleBin.length > 0 && (
-                <span className="px-1.5 py-0.2 bg-rose-500 text-white text-[9.5px] font-black rounded-full shadow-xs">
+                <span className="px-1.5 py-0.2 bg-rose-500 text-white text-xs font-black rounded-full shadow-xs">
                   {recycleBin.length}
                 </span>
               )}
@@ -3098,7 +3099,7 @@ export const TrainingPortal: React.FC = () => {
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-100 pb-4">
                 <div>
                   <h3 className="text-sm font-bold text-slate-800 uppercase mb-1">Nạp & Tổng hợp Điểm Học thuật Học kỳ</h3>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">Chọn chế độ nạp trực tiếp file Excel Điểm HK hoặc Tự động tổng hợp từ Bảng điểm các Giảng viên bộ môn.</p>
+                  <p className="text-xs text-slate-500 leading-relaxed">Chọn chế độ nạp trực tiếp file Excel Điểm HK hoặc Tự động tổng hợp từ Bảng điểm các Giảng viên bộ môn.</p>
                 </div>
 
                 <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
@@ -3123,14 +3124,14 @@ export const TrainingPortal: React.FC = () => {
 
               <div className="flex flex-col gap-1.5 max-w-xs">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-bold text-slate-450 uppercase tracking-wider">Chọn học kì đồng bộ dữ liệu:</label>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Chọn học kỳ đồng bộ dữ liệu:</label>
                   <button
                     type="button"
                     onClick={() => {
                       setSemesterModalTarget("IMPORT");
                       setShowAddSemesterModal(true);
                     }}
-                    className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer transition-colors"
+                    className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer transition-colors"
                   >
                     <Plus size={11} />
                     <span>Thêm HK</span>
@@ -3162,7 +3163,7 @@ export const TrainingPortal: React.FC = () => {
                       <span>Xuất File Excel Mẫu (Chứa danh sách hiện tại)</span>
                     </button>
                     
-                    <label className="px-4 py-2 border border-slate-200 hover:border-slate-350 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer">
+                    <label className="px-4 py-2 border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer">
                       <Upload size={14} />
                       <span>Chọn Tệp Excel Đã Nhập Điểm</span>
                       <input
@@ -3176,12 +3177,12 @@ export const TrainingPortal: React.FC = () => {
 
                   {/* Upload zone */}
                   <div 
-                    className="border-2 border-dashed border-amber-250 bg-amber-50/10 hover:bg-amber-50/20 p-8 rounded-2xl text-center cursor-pointer transition-colors"
+                    className="border-2 border-dashed border-amber-200 bg-amber-50/10 hover:bg-amber-50/20 p-8 rounded-2xl text-center cursor-pointer transition-colors"
                     onClick={handleMockExcelUpload}
                   >
                     <FileText size={40} className="mx-auto text-amber-500 mb-3" />
-                    <h4 className="text-xs font-black text-slate-800">Nhấp vào đây để mô phỏng tải lên tệp Excel Điểm học thuật học kỳ</h4>
-                    <p className="text-[10px] text-slate-450 mt-1 max-w-sm mx-auto">Click để mô phỏng tự động nạp dữ liệu lý lịch và kết quả GPA đầy đủ của 3 sinh viên mẫu.</p>
+                    <h4 className="text-xs font-black text-slate-800">Nhấp hoặc kéo thả tệp Excel bảng điểm học kỳ để tải lên</h4>
+                    <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Click để mô phỏng tự động nạp dữ liệu lý lịch và kết quả GPA đầy đủ của 3 sinh viên mẫu.</p>
                   </div>
                 </>
               ) : (
@@ -3233,34 +3234,34 @@ export const TrainingPortal: React.FC = () => {
               {showPreview && (
                 <div className="space-y-3.5 bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <div className="flex justify-between items-center px-1">
-                    <span className="text-[11px] font-bold text-amber-800 flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
                       <Lock size={12} />
                       XEM TRƯỚC BẢNG ĐỒNG BỘ ĐIỂM HỌC VỤ ({previewData.length} dòng)
                     </span>
                     <button 
                       onClick={handleApplyImport}
-                      className="px-3.5 py-1.5 bg-indigo-650 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg hover:cursor-pointer shadow-sm transition-all"
+                      className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg hover:cursor-pointer shadow-sm transition-all"
                     >
                       Xác nhận & Đồng bộ vào CSDL
                     </button>
                   </div>
 
-                  <div className="border border-slate-200 bg-white rounded-lg overflow-x-auto text-[11.5px] font-mono">
+                  <div className="border border-slate-200 bg-white rounded-lg overflow-x-auto text-xs font-mono">
                     <table className="min-w-[1000px] w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono">Mã SV</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono">Họ & Tên</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono">Lớp</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono">Giới tính</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono">Ngày sinh</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono">Quê quán</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono">Dân tộc</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono">Số CCCD</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono">Điểm HP 1-8</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono text-center">Hệ 10</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono text-center">Hệ 4 (GPA)</th>
-                          <th className="p-2.5 text-[10px] uppercase tracking-wider font-mono">Xếp loại</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono">Mã SV</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono">Họ & Tên</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono">Lớp</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono">Giới tính</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono">Ngày sinh</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono">Quê quán</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono">Dân tộc</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono">Số CCCD</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono">Điểm HP 1-8</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono text-center">Hệ 10</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono text-center">Hệ 4 (GPA)</th>
+                          <th className="p-2.5 text-xs uppercase tracking-wider font-mono">Xếp loại</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-slate-800">
@@ -3275,18 +3276,18 @@ export const TrainingPortal: React.FC = () => {
                               <td className="p-2 font-sans">{row.dob}</td>
                               <td className="p-2 truncate max-w-[100px]">{row.pob}</td>
                               <td className="p-2">{row.ethnicity}</td>
-                              <td className="p-2 font-mono text-[10px]">{row.idCard}</td>
-                              <td className="p-2 font-mono text-[11px] text-slate-650" title={row.subjectGrades}>{row.subjectGrades || "-"}</td>
+                              <td className="p-2 font-mono text-xs">{row.idCard}</td>
+                              <td className="p-2 font-mono text-xs text-slate-600" title={row.subjectGrades}>{row.subjectGrades || "-"}</td>
                               <td className="p-2 text-center font-bold">{row.gpa10.toFixed(2)}</td>
-                              <td className="p-2 text-center font-bold text-blue-650">
+                              <td className="p-2 text-center font-bold text-blue-600">
                                 {row.gpa.toFixed(2)}
                                 {origin?.gpa !== undefined && (
-                                  <span className="text-[9px] text-slate-400 block font-normal">
+                                  <span className="text-xs text-slate-400 block font-normal">
                                     Cũ: {origin.gpa.toFixed(2)}
                                   </span>
                                 )}
                               </td>
-                              <td className="p-2 font-sans font-bold text-[10px]">
+                              <td className="p-2 font-sans font-bold text-xs">
                                 <span className={`px-1.5 py-0.5 rounded ${
                                   row.gpa >= 3.6 ? "bg-emerald-50 text-emerald-700" :
                                   row.gpa >= 3.2 ? "bg-blue-50 text-blue-700" :
@@ -3305,7 +3306,7 @@ export const TrainingPortal: React.FC = () => {
                 </div>
               )}
 
-              <div className="p-3.5 rounded-lg bg-slate-50 border flex gap-3.5 items-start text-[11px] text-slate-600 leading-relaxed">
+              <div className="p-3.5 rounded-lg bg-slate-50 border flex gap-3.5 items-start text-xs text-slate-600 leading-relaxed">
                 <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
                 <div>
                   <strong>Cơ chế cộng rèn luyện tự động từ Học lực GPA:</strong>
@@ -3313,7 +3314,7 @@ export const TrainingPortal: React.FC = () => {
                     <li>GPA &ge; 3.6: Loại Xuất sắc, auto cộng tối đa 20 điểm rèn luyện (TC1.1).</li>
                     <li>GPA &ge; 3.2: Loại Giỏi, auto cộng 18 điểm rèn luyện (TC1.2).</li>
                     <li>GPA &ge; 2.5: Loại Khá, cộng 15 điểm rèn luyện (TC1.3).</li>
-                    <li>Học lực Cảnh báo học phẩm: Auto phạt trừ 5 điểm rèn luyện (TC1.5).</li>
+                    <li>Sinh viên bị Cảnh báo học vụ: tự động trừ 5 điểm rèn luyện (TC1.5).</li>
                   </ul>
                 </div>
               </div>
@@ -3331,7 +3332,7 @@ export const TrainingPortal: React.FC = () => {
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                 <div>
                   <h3 className="text-sm font-bold text-slate-800 uppercase mb-1">Kế hoạch Phân công Giảng dạy theo Học kỳ</h3>
-                  <p className="text-[11px] text-slate-500">Phòng Đào tạo gán môn học, số tín chỉ và phân công Giảng viên phụ trách cho từng lớp học phần.</p>
+                  <p className="text-xs text-slate-500">Phòng Đào tạo gán môn học, số tín chỉ và phân công Giảng viên phụ trách cho từng lớp học phần.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <select
@@ -3446,19 +3447,19 @@ export const TrainingPortal: React.FC = () => {
                 return (
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-                      <div className="text-[10px] uppercase font-bold text-slate-400">Tổng số lớp môn học</div>
+                      <div className="text-xs uppercase font-bold text-slate-400">Tổng số lớp môn học</div>
                       <div className="text-xl font-black text-slate-800 mt-1">{total} <span className="text-xs font-normal text-slate-500">lớp</span></div>
                     </div>
                     <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200 text-emerald-900 shadow-2xs">
-                      <div className="text-[10px] uppercase font-bold text-emerald-600">Đã chốt nộp điểm</div>
+                      <div className="text-xs uppercase font-bold text-emerald-600">Đã chốt nộp điểm</div>
                       <div className="text-xl font-black mt-1">{submittedCount} <span className="text-xs font-normal text-emerald-700">lớp</span></div>
                     </div>
                     <div className="bg-amber-50 p-4 rounded-xl border border-amber-200 text-amber-900 shadow-2xs">
-                      <div className="text-[10px] uppercase font-bold text-amber-600">Chưa nộp / Đang lưu nháp</div>
+                      <div className="text-xs uppercase font-bold text-amber-600">Chưa nộp / Đang lưu nháp</div>
                       <div className="text-xl font-black mt-1">{pendingCount} <span className="text-xs font-normal text-amber-700">lớp</span></div>
                     </div>
                     <div className="bg-indigo-50 p-4 rounded-xl border border-indigo-200 text-indigo-900 shadow-2xs">
-                      <div className="text-[10px] uppercase font-bold text-indigo-600">Tiến độ nộp điểm toàn kỳ</div>
+                      <div className="text-xs uppercase font-bold text-indigo-600">Tiến độ nộp điểm toàn kỳ</div>
                       <div className="text-xl font-black mt-1">{percent}% <span className="text-xs font-normal text-indigo-700">hoàn thành</span></div>
                     </div>
                   </div>
@@ -3478,7 +3479,7 @@ export const TrainingPortal: React.FC = () => {
                   <div className="border border-slate-200 bg-white rounded-xl overflow-hidden shadow-2xs">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                        <tr className="bg-slate-100 text-slate-700 font-bold uppercase text-xs tracking-wider border-b border-slate-200">
                           <th className="p-3 w-10 text-center">
                             <input
                               type="checkbox"
@@ -3529,10 +3530,10 @@ export const TrainingPortal: React.FC = () => {
                                 <td className="p-3 font-mono font-bold text-slate-800">{item.classId}</td>
                                 <td className="p-3 text-slate-800 font-medium">
                                   {item.teacherName}
-                                  <span className="block text-[10px] font-mono text-slate-400">{item.teacherId}</span>
+                                  <span className="block text-xs font-mono text-slate-400">{item.teacherId}</span>
                                 </td>
                                 <td className="p-3 text-center">
-                                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border ${
                                     isSubmitted
                                       ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                                       : isDraft
@@ -3577,7 +3578,7 @@ export const TrainingPortal: React.FC = () => {
             <div className="space-y-6 text-left font-sans">
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                 <h3 className="text-sm font-bold text-slate-800 uppercase mb-1">Duyệt Yêu cầu Mở Khóa Sửa Điểm từ Giảng Viên</h3>
-                <p className="text-[11px] text-slate-500">Phê duyệt hoặc từ chối đơn đề nghị điều chỉnh điểm của Giảng viên sau khi bảng điểm đã chốt nộp.</p>
+                <p className="text-xs text-slate-500">Phê duyệt hoặc từ chối đơn đề nghị điều chỉnh điểm của Giảng viên sau khi bảng điểm đã chốt nộp.</p>
               </div>
 
               <div className="space-y-3">
@@ -3590,12 +3591,12 @@ export const TrainingPortal: React.FC = () => {
                     <div key={req.id} className="p-4 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-3">
                       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 border-b border-slate-100 pb-3">
                         <div>
-                          <span className="text-[10px] font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded mr-2">
+                          <span className="text-xs font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded mr-2">
                             {req.subjectCode} - {req.classId}
                           </span>
                           <strong className="text-xs font-bold text-slate-900">{req.subjectName}</strong>
                         </div>
-                        <span className="text-[10px] font-mono text-slate-400">Gửi lúc: {req.requestedAt}</span>
+                        <span className="text-xs font-mono text-slate-400">Gửi lúc: {req.requestedAt}</span>
                       </div>
 
                       <div className="text-xs space-y-1">
@@ -3606,7 +3607,7 @@ export const TrainingPortal: React.FC = () => {
                       </div>
 
                       <div className="flex justify-between items-center pt-2">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
                           req.status === "PENDING" ? "bg-amber-50 text-amber-700 border-amber-200" :
                           req.status === "APPROVED" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"
                         }`}>
@@ -3642,7 +3643,7 @@ export const TrainingPortal: React.FC = () => {
             <div className="space-y-6 text-left font-sans">
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                 <h3 className="text-sm font-bold text-slate-800 uppercase mb-1">Xử lý Đơn Phúc Khảo Điểm Học Phần từ Sinh Viên</h3>
-                <p className="text-[11px] text-slate-500">Phòng Đào tạo phối hợp với Giảng viên bộ môn kiểm tra bài thi và cập nhật kết quả phúc khảo.</p>
+                <p className="text-xs text-slate-500">Phòng Đào tạo phối hợp với Giảng viên bộ môn kiểm tra bài thi và cập nhật kết quả phúc khảo.</p>
               </div>
 
               <div className="space-y-3">
@@ -3655,12 +3656,12 @@ export const TrainingPortal: React.FC = () => {
                     <div key={appeal.id} className="p-4 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-3">
                       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 border-b border-slate-100 pb-3">
                         <div>
-                          <span className="text-[10px] font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded mr-2">
+                          <span className="text-xs font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded mr-2">
                             {appeal.subjectCode} - Lớp {appeal.classId}
                           </span>
                           <strong className="text-xs font-bold text-slate-900">{appeal.subjectName}</strong>
                         </div>
-                        <span className="text-[10px] font-mono text-slate-400">Gửi lúc: {appeal.requestedAt}</span>
+                        <span className="text-xs font-mono text-slate-400">Gửi lúc: {appeal.requestedAt}</span>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -3677,7 +3678,7 @@ export const TrainingPortal: React.FC = () => {
                       </div>
 
                       <div className="flex justify-between items-center pt-2 border-t border-slate-100">
-                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
                           appeal.status === "PENDING" ? "bg-amber-50 text-amber-700 border-amber-200" :
                           appeal.status === "UPDATED" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200"
                         }`}>
@@ -3762,15 +3763,15 @@ export const TrainingPortal: React.FC = () => {
                           {/* Metric Stat Pills */}
                           <div className="grid grid-cols-3 gap-2.5 shrink-0">
                             <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl p-3 text-center min-w-[95px]">
-                              <span className="block text-[10px] uppercase font-bold text-slate-300 tracking-wider">Tổng Sinh Viên</span>
+                              <span className="block text-xs uppercase font-bold text-slate-300 tracking-wider">Tổng Sinh Viên</span>
                               <span className="text-2xl font-black font-mono text-emerald-400 tabular-nums">{totalValidStudents}</span>
                             </div>
                             <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl p-3 text-center min-w-[95px]">
-                              <span className="block text-[10px] uppercase font-bold text-slate-300 tracking-wider">Đã Có Dữ Liệu</span>
+                              <span className="block text-xs uppercase font-bold text-slate-300 tracking-wider">Đã Có Dữ Liệu</span>
                               <span className="text-2xl font-black font-mono text-cyan-300 tabular-nums">{classesWithStudents.length}</span>
                             </div>
                             <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl p-3 text-center min-w-[95px]">
-                              <span className="block text-[10px] uppercase font-bold text-slate-300 tracking-wider">Khung Chờ Nạp</span>
+                              <span className="block text-xs uppercase font-bold text-slate-300 tracking-wider">Khung Chờ Nạp</span>
                               <span className="text-2xl font-black font-mono text-amber-300 tabular-nums">{emptyClasses.length}</span>
                             </div>
                           </div>
@@ -3852,7 +3853,7 @@ export const TrainingPortal: React.FC = () => {
 
                           <button
                             onClick={() => setShowAddClassModal(true)}
-                            className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[11px] font-bold rounded-xl flex items-center gap-1.5 transition-all shadow-xs cursor-pointer shrink-0"
+                            className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all shadow-xs cursor-pointer shrink-0"
                           >
                             <Plus size={14} />
                             <span>Thêm lớp mới</span>
@@ -3866,7 +3867,7 @@ export const TrainingPortal: React.FC = () => {
                   {showAddClassModal && (
                     <div className="bg-slate-50 p-4 rounded-xl border flex gap-3 items-end animate-slide-in">
                       <div className="flex-1">
-                        <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">Tên lớp mới (vd: K2-GDTH A)</label>
+                        <label className="block text-xs uppercase font-bold text-slate-500 mb-1">Tên lớp mới (vd: K2-GDTH A)</label>
                         <input
                           type="text"
                           value={newClassName}
@@ -3881,7 +3882,7 @@ export const TrainingPortal: React.FC = () => {
                             addNewClass(newClassName);
                             setNewClassName("");
                             setShowAddClassModal(false);
-                            alert("Đã thêm lớp thành công!");
+                            notifyToast("Đã thêm lớp thành công!");
                           }
                         }}
                         className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg cursor-pointer"
@@ -3961,19 +3962,19 @@ export const TrainingPortal: React.FC = () => {
                               <div>
                                 <div className="flex justify-between items-start mb-2.5">
                                   {hasData ? (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-bold font-mono">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-bold font-mono">
                                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                       ĐÃ CÓ DỮ LIỆU
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-[10px] font-bold font-mono">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-xs font-bold font-mono">
                                       <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                       CHỜ NẠP EXCEL
                                     </span>
                                   )}
 
                                   <div className="flex items-center gap-1">
-                                    <span className={`text-[11px] font-mono font-bold mr-1 tabular-nums ${hasData ? "text-indigo-600" : "text-slate-400"}`}>
+                                    <span className={`text-xs font-mono font-bold mr-1 tabular-nums ${hasData ? "text-indigo-600" : "text-slate-400"}`}>
                                       {count} SV
                                     </span>
                                     <button 
@@ -3988,11 +3989,11 @@ export const TrainingPortal: React.FC = () => {
                                       <Edit size={12} />
                                     </button>
                                     <button 
-                                      onClick={(e) => {
+                                      onClick={async (e) => {
                                         e.stopPropagation();
-                                        if (confirm(`Bạn có chắc chắn muốn xóa Lớp "${clsId}"? Lớp và sinh viên sẽ bị chuyển vào Thùng rác lưu trữ 7 ngày.`)) {
+                                        if ((await requestConfirm(`Bạn có chắc chắn muốn xóa Lớp "${clsId}"? Lớp và sinh viên sẽ bị chuyển vào Thùng rác lưu trữ 7 ngày.`))) {
                                           deleteClass(clsId);
-                                          alert(`Đã xóa Lớp ${clsId} và chuyển vào Thùng rác!`);
+                                          notifyToast(`Đã xóa Lớp ${clsId} và chuyển vào Thùng rác!`);
                                         }
                                       }}
                                       className="p-1 bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
@@ -4008,11 +4009,11 @@ export const TrainingPortal: React.FC = () => {
                                 </h4>
 
                                 {hasData ? (
-                                  <p className="text-[11px] text-slate-500">
+                                  <p className="text-xs text-slate-500">
                                     Hoàn thành hồ sơ: <span className="font-semibold text-slate-700 font-mono tabular-nums">{completedCount}/{count} SV</span>
                                   </p>
                                 ) : (
-                                  <p className="text-[11px] text-amber-700/80 font-medium">
+                                  <p className="text-xs text-amber-700/80 font-medium">
                                     Khung lớp trống • Sẵn sàng nạp danh sách SV
                                   </p>
                                 )}
@@ -4026,7 +4027,7 @@ export const TrainingPortal: React.FC = () => {
                                   </>
                                 ) : (
                                   <div className="w-full flex items-center justify-between" onClick={(e) => e.stopPropagation()}>
-                                    <span className="text-slate-500 text-[11px]">Nạp file Excel:</span>
+                                    <span className="text-slate-500 text-xs">Nạp file Excel:</span>
                                     <div className="relative">
                                       <input
                                         type="file"
@@ -4037,7 +4038,7 @@ export const TrainingPortal: React.FC = () => {
                                       />
                                       <label
                                         htmlFor={`quick-upload-${clsId}`}
-                                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg flex items-center gap-1 shadow-xs cursor-pointer transition-colors"
+                                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg flex items-center gap-1 shadow-xs cursor-pointer transition-colors"
                                       >
                                         <Upload size={12} />
                                         <span>Nạp Excel</span>
@@ -4075,12 +4076,12 @@ export const TrainingPortal: React.FC = () => {
                         <div className="flex items-center gap-3">
                           <button
                             onClick={() => setSelectedClassId(null)}
-                            className="p-1.5 bg-white border border-slate-200 rounded-lg text-slate-650 hover:bg-slate-100 cursor-pointer transition-colors"
+                            className="p-1.5 bg-white border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"
                           >
                             <ArrowLeft size={16} />
                           </button>
                           <div>
-                            <span className="text-[9px] uppercase font-bold text-slate-400 block font-mono">QUẢN LÝ CHI TIẾT LỚP</span>
+                            <span className="text-xs uppercase font-bold text-slate-400 block font-mono">QUẢN LÝ CHI TIẾT LỚP</span>
                             <h3 className="text-sm font-black text-slate-800 uppercase">{selectedClassId}</h3>
                           </div>
                         </div>
@@ -4089,7 +4090,7 @@ export const TrainingPortal: React.FC = () => {
                           {/* Export Button */}
                           <button
                             onClick={() => handleExportClassStudentsExcel(selectedClassId)}
-                            className="px-3.5 py-2 bg-indigo-650 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                            className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                           >
                             <Download size={14} />
                             <span>Xuất Excel (44 cột)</span>
@@ -4106,7 +4107,7 @@ export const TrainingPortal: React.FC = () => {
                             />
                             <label
                               htmlFor={`class-excel-upload-${selectedClassId}`}
-                              className="px-3.5 py-2 bg-emerald-650 hover:bg-emerald-750 text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                             >
                               <Upload size={14} />
                               <span>Nhập Excel sinh viên</span>
@@ -4118,15 +4119,15 @@ export const TrainingPortal: React.FC = () => {
                       {/* Class Stats Summary */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div className="p-4 bg-white border rounded-xl flex flex-col justify-between">
-                          <span className="text-[9px] uppercase font-bold text-slate-400">Tổng số sinh viên</span>
+                          <span className="text-xs uppercase font-bold text-slate-400">Tổng số sinh viên</span>
                           <strong className="text-xl font-mono text-slate-800">{classStudents.length} SV</strong>
                         </div>
                         <div className="p-4 bg-white border rounded-xl flex flex-col justify-between">
-                          <span className="text-[9px] uppercase font-bold text-slate-400">Tài khoản Sinh viên</span>
+                          <span className="text-xs uppercase font-bold text-slate-400">Tài khoản Sinh viên</span>
                           <strong className="text-xs text-indigo-700 font-mono mt-1">Username: Mã SV<br />Password: Số CCCD/CMND</strong>
                         </div>
                         <div className="p-4 bg-white border rounded-xl flex flex-col justify-between">
-                          <span className="text-[9px] uppercase font-bold text-slate-400">Hoàn thành thông tin cá nhân</span>
+                          <span className="text-xs uppercase font-bold text-slate-400">Hoàn thành thông tin cá nhân</span>
                           <strong className="text-xl font-mono text-slate-800">
                             {classStudents.filter(s => isStudentProfileComplete(s)).length} / {classStudents.length} SV
                           </strong>
@@ -4134,11 +4135,11 @@ export const TrainingPortal: React.FC = () => {
                       </div>
 
                       {/* Students table */}
-                      <div className="bg-white border border-slate-150 rounded-2xl overflow-hidden shadow-xs">
-                        <div className="p-4 border-b border-slate-150 flex justify-between items-center bg-slate-50/50 flex-wrap gap-3">
+                      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                        <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/50 flex-wrap gap-3">
                           <div>
-                            <h4 className="text-xs font-extrabold text-slate-750 uppercase tracking-wider">Danh sách Sinh viên Lớp {selectedClassId}</h4>
-                            <span className="text-[10px] text-slate-400 leading-none font-medium">Bấm "Sửa nhanh" để điền trực tiếp thông tin</span>
+                            <h4 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Danh sách Sinh viên Lớp {selectedClassId}</h4>
+                            <span className="text-xs text-slate-400 leading-none font-medium">Bấm "Sửa nhanh" để điền trực tiếp thông tin</span>
                           </div>
 
                           {/* Search Bar */}
@@ -4149,7 +4150,7 @@ export const TrainingPortal: React.FC = () => {
                               placeholder="Tìm theo Họ và tên, CCCD, Mã SV..."
                               value={classDetailSearchQuery}
                               onChange={(e) => setClassDetailSearchQuery(e.target.value)}
-                              className="w-full pl-9 pr-7 py-1.5 bg-white border border-slate-250 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-2xs text-slate-800 font-medium placeholder:text-slate-400"
+                              className="w-full pl-9 pr-7 py-1.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-2xs text-slate-800 font-medium placeholder:text-slate-400"
                             />
                             {classDetailSearchQuery && (
                               <button
@@ -4173,7 +4174,7 @@ export const TrainingPortal: React.FC = () => {
                                 Lớp "{selectedClassId}" hiện chưa có danh sách sinh viên
                               </h4>
                               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                                Khung lớp đã tạo sẵn trên Cloud. Bấm nút bên dưới để chọn file Excel nạp danh sách học sinh (44 cột) cho lớp này.
+                                Khung lớp đã tạo sẵn trên Cloud. Bấm nút bên dưới để chọn tệp Excel nhập danh sách sinh viên (44 cột) cho lớp này.
                               </p>
                             </div>
                             <div className="pt-2">
@@ -4203,7 +4204,7 @@ export const TrainingPortal: React.FC = () => {
                           <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs border-collapse">
                               <thead>
-                                <tr className="bg-slate-50 text-slate-550 border-b border-slate-150 font-bold">
+                                <tr className="bg-slate-50 text-slate-500 border-b border-slate-200 font-bold">
                                   <th className="p-3 font-mono w-12 text-center">STT</th>
                                   <th className="p-3 font-mono">Mã sinh viên</th>
                                   <th className="p-3 font-mono">Họ và tên</th>
@@ -4243,13 +4244,13 @@ export const TrainingPortal: React.FC = () => {
                                               style={{ width: `${completenessPercent}%` }}
                                             />
                                           </div>
-                                          <span className="font-mono text-[9px] font-bold text-slate-500">{completenessPercent}% ({filled}/44)</span>
+                                          <span className="font-mono text-xs font-bold text-slate-500">{completenessPercent}% ({filled}/44)</span>
                                         </div>
                                       </td>
                                       <td className="p-3 text-center">
                                         <button
                                           onClick={() => startEdit(s.id)}
-                                          className="p-1 px-2 rounded bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold hover:cursor-pointer transition-colors"
+                                          className="p-1 px-2 rounded bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-bold hover:cursor-pointer transition-colors"
                                         >
                                           Sửa nhanh
                                         </button>
@@ -4284,21 +4285,21 @@ export const TrainingPortal: React.FC = () => {
                     <div key={s.id} className="p-3 bg-white flex justify-between items-center flex-wrap gap-2 text-xs">
                       <div>
                         <h5 className="font-extrabold text-slate-900">{s.name}</h5>
-                        <p className="text-[10px] text-slate-400 font-mono">MSSV: {formatStudentId(s.id)} | Lớp: {s.classId} | Khoa: {s.facultyId}</p>
+                        <p className="text-xs text-slate-400 font-mono">MSSV: {formatStudentId(s.id)} | Lớp: {s.classId} | Khoa: {s.facultyId}</p>
                       </div>
 
                       <div className="flex items-center gap-4">
                         <div className="text-center bg-slate-50 px-3 py-1.5 rounded-lg">
-                          <div className="text-[10px] text-slate-400 font-medium">Số GPA</div>
+                          <div className="text-xs text-slate-400 font-medium">Số GPA</div>
                           <div className="text-xs font-bold text-slate-800 font-mono">{studentGpa !== undefined ? studentGpa.toFixed(2) : "Chưa nhập"}</div>
                         </div>
                         <div className="text-center bg-slate-50 px-3 py-1.5 rounded-lg">
-                          <div className="text-[10px] text-slate-400 font-medium font-mono">Tác vụ phụ</div>
+                          <div className="text-xs text-slate-400 font-medium font-mono">Tác vụ phụ</div>
                           <div className="text-xs font-bold text-slate-800 font-mono">{studentCredits || 0} TC</div>
                         </div>
                       <button 
                         onClick={() => startEdit(s.id)}
-                        className="p-1 px-2.5 rounded bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold hover:cursor-pointer transition-colors"
+                        className="p-1 px-2.5 rounded bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-bold hover:cursor-pointer transition-colors"
                       >
                         Sửa nhanh
                       </button>
@@ -4339,7 +4340,7 @@ export const TrainingPortal: React.FC = () => {
               <div className="space-y-6 text-left animate-fade-in">
                 <div>
                   <h3 className="text-sm font-bold text-slate-800 uppercase mb-1">Quản lý Thời khóa biểu Phân hiệu</h3>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <p className="text-xs text-slate-400 leading-relaxed">
                     Xuất file mẫu thời khóa biểu hiện tại, chỉnh sửa các ca học, sau đó tải lên (import) tệp tin Excel để đồng bộ toàn bộ lịch học của sinh viên. Hệ thống <strong className="text-slate-600">tự động nhận diện</strong> cả 2 định dạng: bảng phẳng (flat table) và bảng lưới tuần (grid-matrix) của Phân hiệu.
                   </p>
                 </div>
@@ -4348,7 +4349,7 @@ export const TrainingPortal: React.FC = () => {
                   <div>
                     <button 
                       onClick={handleOpenAddScheduleModal}
-                      className="px-3.5 py-2 bg-indigo-650 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                      className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                       title="Điền ca học trực tiếp trên hệ thống có kiểm tra chống trùng lặp"
                     >
                       <Plus size={14} />
@@ -4359,7 +4360,7 @@ export const TrainingPortal: React.FC = () => {
                   <div>
                     <button 
                       onClick={() => handleExportScheduleTemplate()}
-                      className="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                      className="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                       title="Xuất file mẫu chứa đầy đủ các Sheet của tất cả các lớp đang có trên hệ thống"
                     >
                       <Download size={14} />
@@ -4371,7 +4372,7 @@ export const TrainingPortal: React.FC = () => {
                     <div>
                       <button 
                         onClick={() => handleExportScheduleTemplate(selectedScheduleClass)}
-                        className="px-3.5 py-2 bg-emerald-650 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                        className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                         title={`Xuất file mẫu chứa đúng 1 Sheet lịch học của lớp ${selectedScheduleClass}`}
                       >
                         <FileSpreadsheet size={14} />
@@ -4390,7 +4391,7 @@ export const TrainingPortal: React.FC = () => {
                     />
                     <label 
                       htmlFor="schedule-excel-upload"
-                      className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                      className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                     >
                       <UploadCloud size={14} />
                       <span>Tải lên TKB (Auto nhận diện)</span>
@@ -4399,12 +4400,12 @@ export const TrainingPortal: React.FC = () => {
 
                   {schedules.length > 0 && (
                     <button
-                      onClick={() => {
-                        if (confirm("Bạn có chắc chắn muốn xóa toàn bộ thời khóa biểu hiện tại không?")) {
+                      onClick={async () => {
+                        if ((await requestConfirm("Bạn có chắc chắn muốn xóa toàn bộ thời khóa biểu hiện tại không?"))) {
                           clearSchedules();
                         }
                       }}
-                      className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm ml-auto cursor-pointer"
+                      className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all shadow-sm ml-auto cursor-pointer"
                     >
                       <Trash2 size={14} />
                       <span>Xóa Toàn Bộ Lịch Học</span>
@@ -4413,40 +4414,40 @@ export const TrainingPortal: React.FC = () => {
                 </div>
 
                 {showSchedulePreview && (
-                  <div className="space-y-3.5 bg-amber-50/20 p-4 rounded-xl border border-amber-250/30">
+                  <div className="space-y-3.5 bg-amber-50/20 p-4 rounded-xl border border-amber-200/30">
                     <div className="flex justify-between items-center px-1">
-                      <span className="text-[11px] font-bold text-amber-800 flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
                         <Lock size={12} />
                         XEM TRƯỚC BẢNG LỊCH HỌC SẼ ĐỒNG BỘ ({schedulePreviewData.length} lớp học)
                       </span>
                       <button 
                         onClick={handleApplyScheduleImport}
-                        className="px-3.5 py-1.5 bg-indigo-650 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg cursor-pointer shadow-sm transition-all"
+                        className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg cursor-pointer shadow-sm transition-all"
                       >
                         Xác nhận & Ghi đè lịch học
                       </button>
                     </div>
 
-                    <div className="border border-slate-200 bg-white rounded-lg overflow-x-auto text-[11.5px] font-mono">
+                    <div className="border border-slate-200 bg-white rounded-lg overflow-x-auto text-xs font-mono">
                       <table className="w-full text-left border-collapse min-w-[1000px]">
                         <thead>
-                          <tr className="bg-slate-100 text-slate-705 font-bold border-b border-slate-200">
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">STT</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Mã lớp</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Tên lớp</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Học phần</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Mã HP</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Số TC</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Giảng viên</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Thứ</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Buổi</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Tiết đầu</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Tiết cuối</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Phòng</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Học kỳ</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Tuần học</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Năm học</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Hình thức</th>
+                          <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">STT</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Mã lớp</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Tên lớp</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Học phần</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Mã HP</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Số TC</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Giảng viên</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Thứ</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Buổi</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Tiết đầu</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Tiết cuối</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Phòng</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Học kỳ</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Tuần học</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Năm học</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Hình thức</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-slate-800">
@@ -4454,21 +4455,21 @@ export const TrainingPortal: React.FC = () => {
                             <tr key={index} className="hover:bg-slate-50/50">
                               <td className="p-2 text-center text-slate-400 font-mono">{index + 1}</td>
                               <td className="p-2 font-bold text-slate-900">{row.classId}</td>
-                              <td className="p-2 text-slate-650">{row.className || "N/A"}</td>
+                              <td className="p-2 text-slate-600">{row.className || "N/A"}</td>
                               <td className="p-2 font-medium">{row.subjectName}</td>
-                              <td className="p-2 text-[10.5px] font-mono text-slate-500">{row.subjectCode || "N/A"}</td>
+                              <td className="p-2 text-xs font-mono text-slate-500">{row.subjectCode || "N/A"}</td>
                               <td className="p-2 text-center font-bold text-slate-700">{row.credits || 2}</td>
                               <td className="p-2 text-slate-600">{row.teacherName}</td>
                               <td className="p-2 text-center font-bold">{row.dayOfWeek === 8 ? "Chủ Nhật" : `Thứ ${row.dayOfWeek}`}</td>
-                              <td className="p-2 text-center text-indigo-650 font-semibold">{row.session || "Sáng"}</td>
+                              <td className="p-2 text-center text-indigo-600 font-semibold">{row.session || "Sáng"}</td>
                               <td className="p-2 text-center">{row.periodStart}</td>
                               <td className="p-2 text-center">{row.periodEnd}</td>
-                              <td className="p-2 font-bold text-indigo-650">{row.room}</td>
+                              <td className="p-2 font-bold text-indigo-600">{row.room}</td>
                               <td className="p-2 text-slate-500">{row.semester}</td>
                               <td className="p-2 text-center font-bold text-indigo-700">{row.weekRange || "1-15"}</td>
-                              <td className="p-2 text-slate-500 font-mono text-[10.5px]">{row.academicYear || "2025-2026"}</td>
+                              <td className="p-2 text-slate-500 font-mono text-xs">{row.academicYear || "2025-2026"}</td>
                               <td className="p-2">
-                                <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${row.studyMode === "Online" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                                <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${row.studyMode === "Online" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
                                   {row.studyMode || "Trực tiếp"}
                                 </span>
                               </td>
@@ -4480,7 +4481,7 @@ export const TrainingPortal: React.FC = () => {
                   </div>
                 )}
 
-                <div className="bg-white p-4 rounded-xl border border-slate-150 space-y-4">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-4">
                   <div className="flex items-center gap-4 flex-wrap bg-slate-50/70 p-3 rounded-xl border border-slate-200">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-slate-700">Học kỳ:</span>
@@ -4546,13 +4547,13 @@ export const TrainingPortal: React.FC = () => {
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                       </span>
-                      <div className="text-[11px] font-mono text-slate-600 flex items-center gap-1.5">
+                      <div className="text-xs font-mono text-slate-600 flex items-center gap-1.5">
                         <Calendar size={13} className="text-slate-400" />
                         <span className="font-semibold text-slate-800">
                           {currentRealTime.toLocaleDateString("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })}
                         </span>
                         <span className="text-slate-300">|</span>
-                        <span className="text-emerald-700 font-bold text-[10px]">Auto-sync 60p</span>
+                        <span className="text-emerald-700 font-bold text-xs">Tự động đồng bộ</span>
                       </div>
                       {(() => {
                         const currentRealWeek = calculateCurrentWeekOfSemester(selectedScheduleSemesterId);
@@ -4561,7 +4562,7 @@ export const TrainingPortal: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setSelectedScheduleWeek(currentRealWeek)}
-                              className="px-2 py-0.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10.5px] font-bold rounded cursor-pointer transition-colors"
+                              className="px-2 py-0.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold rounded cursor-pointer transition-colors"
                               title="Chuyển nhanh đến tuần học thực tế hiện tại"
                             >
                               Về Tuần {currentRealWeek} (hiện tại)
@@ -4574,45 +4575,45 @@ export const TrainingPortal: React.FC = () => {
                   </div>
 
                   {classSchedules.length === 0 ? (
-                    <div className="p-6 text-center text-slate-450 italic border border-dashed rounded-lg text-xs">
+                    <div className="p-6 text-center text-slate-500 italic border border-dashed rounded-lg text-xs">
                       Chưa có dữ liệu thời khóa biểu phù hợp với học kỳ, lớp và tuần học đã chọn.
                     </div>
                   ) : (
-                    <div className="border rounded-lg overflow-x-auto text-[11.5px] font-mono">
+                    <div className="border rounded-lg overflow-x-auto text-xs font-mono">
                       <table className="w-full text-left border-collapse min-w-[900px]">
                         <thead>
-                          <tr className="bg-slate-50 text-slate-650 font-bold border-b">
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Học phần</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Mã HP</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Số TC</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Giảng viên</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Thứ</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Buổi</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Ca/Tiết</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Phòng học</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Học kỳ</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Tuần học</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Năm học</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono">Hình thức</th>
-                            <th className="p-2 text-[10px] uppercase tracking-wider font-mono text-center">Tác vụ</th>
+                          <tr className="bg-slate-50 text-slate-600 font-bold border-b">
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Học phần</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Mã HP</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Số TC</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Giảng viên</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Thứ</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Buổi</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Ca/Tiết</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Phòng học</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Học kỳ</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Tuần học</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Năm học</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono">Hình thức</th>
+                            <th className="p-2 text-xs uppercase tracking-wider font-mono text-center">Tác vụ</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {classSchedules.map(slot => (
                             <tr key={slot.id} className="hover:bg-slate-50/30">
                               <td className="p-2 font-bold text-slate-800">{slot.subjectName}</td>
-                              <td className="p-2 text-[10.5px] font-mono text-slate-500">{slot.subjectCode || "N/A"}</td>
+                              <td className="p-2 text-xs font-mono text-slate-500">{slot.subjectCode || "N/A"}</td>
                               <td className="p-2 text-center font-bold text-slate-700">{slot.credits || 2}</td>
-                              <td className="p-2 text-slate-650">{slot.teacherName}</td>
+                              <td className="p-2 text-slate-600">{slot.teacherName}</td>
                               <td className="p-2 text-center font-semibold">{slot.dayOfWeek === 8 ? "Chủ Nhật" : `Thứ ${slot.dayOfWeek}`}</td>
-                              <td className="p-2 text-center text-indigo-650 font-semibold">{slot.session || "Sáng"}</td>
+                              <td className="p-2 text-center text-indigo-600 font-semibold">{slot.session || "Sáng"}</td>
                               <td className="p-2 text-center">Tiết {slot.periodStart} - {slot.periodEnd}</td>
                               <td className="p-2 font-mono text-indigo-700 font-bold">{slot.room}</td>
                               <td className="p-2 text-slate-500">{slot.semester}</td>
                               <td className="p-2 text-center font-bold text-indigo-700">{slot.weekRange || "1-15"}</td>
-                              <td className="p-2 text-slate-500 font-mono text-[10.5px]">{slot.academicYear || "2025-2026"}</td>
+                              <td className="p-2 text-slate-500 font-mono text-xs">{slot.academicYear || "2025-2026"}</td>
                               <td className="p-2">
-                                <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${slot.studyMode === "Online" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                                <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${slot.studyMode === "Online" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
                                   {slot.studyMode || "Trực tiếp"}
                                 </span>
                               </td>
@@ -4646,8 +4647,8 @@ export const TrainingPortal: React.FC = () => {
           })()}
 
           <div className="bg-slate-50 p-3.5 border-t border-slate-100 shrink-0 text-center rounded-b-xl mt-4">
-            <span className="text-[9px] text-slate-400 font-mono">
-              Công cụ đồng bộ học bạ UniHub liên kết dữ liệu Phân hiệu, bảo mật tài khoản BCS.
+            <span className="text-xs text-slate-400 font-mono">
+              Công cụ đồng bộ hồ sơ học vụ & bảng điểm UniHubHG, phân quyền an toàn tài khoản Ban Cán sự lớp.
             </span>
           </div>
 
@@ -4667,7 +4668,7 @@ export const TrainingPortal: React.FC = () => {
               </h3>
               <button 
                 onClick={() => setSelectedStudentId(null)}
-                className="text-slate-450 hover:text-slate-700 text-xs font-bold font-mono uppercase"
+                className="text-slate-500 hover:text-slate-700 text-xs font-bold font-mono uppercase"
               >
                 Đóng
               </button>
@@ -4676,26 +4677,26 @@ export const TrainingPortal: React.FC = () => {
             <div className="p-6 space-y-4 text-left text-xs overflow-y-auto">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">HỌ VÀ TÊN</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">HỌ VÀ TÊN</label>
                   <input 
                     type="text"
                     value={students.find(s => s.id === selectedStudentId)?.name || ""}
                     disabled
-                    className="w-full text-xs p-2 border rounded-lg bg-slate-50 text-slate-455 cursor-not-allowed"
+                    className="w-full text-xs p-2 border rounded-lg bg-slate-50 text-slate-500 cursor-not-allowed"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">MÃ SINH VIÊN</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">MÃ SINH VIÊN</label>
                   <input 
                     type="text"
                     value={selectedStudentId}
                     disabled
-                    className="w-full text-xs p-2 border rounded-lg bg-slate-50 text-slate-455 cursor-not-allowed"
+                    className="w-full text-xs p-2 border rounded-lg bg-slate-50 text-slate-500 cursor-not-allowed"
                   />
                 </div>
                 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">GIỚI TÍNH</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">GIỚI TÍNH</label>
                   <select
                     value={editGender}
                     onChange={(e) => setEditGender(e.target.value)}
@@ -4706,7 +4707,7 @@ export const TrainingPortal: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">NGÀY SINH</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">NGÀY SINH</label>
                   <input 
                     type="text"
                     placeholder="YYYY-MM-DD"
@@ -4717,7 +4718,7 @@ export const TrainingPortal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">DÂN TỘC</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">DÂN TỘC</label>
                   <input 
                     type="text"
                     value={editEthnicity}
@@ -4726,7 +4727,7 @@ export const TrainingPortal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">NƠI SINH</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">NƠI SINH</label>
                   <input 
                     type="text"
                     value={editPob}
@@ -4736,7 +4737,7 @@ export const TrainingPortal: React.FC = () => {
                 </div>
 
                 <div className="col-span-2">
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">SỐ CCCD/CMND</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">SỐ CCCD/CMND</label>
                   <input 
                     type="text"
                     value={editIdCard}
@@ -4746,7 +4747,7 @@ export const TrainingPortal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">NGÀY CẤP CCCD</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">NGÀY CẤP CCCD</label>
                   <input 
                     type="text"
                     placeholder="YYYY-MM-DD"
@@ -4756,7 +4757,7 @@ export const TrainingPortal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">NƠI CẤP CCCD</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">NƠI CẤP CCCD</label>
                   <input 
                     type="text"
                     value={editIdCardPlace}
@@ -4766,7 +4767,7 @@ export const TrainingPortal: React.FC = () => {
                 </div>
 
                 <div className="col-span-2">
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">HỌC PHẦN ĐĂNG KÝ (CÁCH NHAU BẰNG DẤU PHẨY)</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">HỌC PHẦN ĐĂNG KÝ (CÁCH NHAU BẰNG DẤU PHẨY)</label>
                   <input 
                     type="text"
                     value={editSubjects}
@@ -4776,7 +4777,7 @@ export const TrainingPortal: React.FC = () => {
                 </div>
 
                 <div className="col-span-2">
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">ĐIỂM HỌC PHẦN TƯƠNG ỨNG (CÁCH NHAU BẰNG DẤU PHẨY)</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">ĐIỂM HỌC PHẦN TƯƠNG ỨNG (CÁCH NHAU BẰNG DẤU PHẨY)</label>
                   <input 
                     type="text"
                     placeholder="Ví dụ: 8.5, 9.0, 7.5"
@@ -4787,7 +4788,7 @@ export const TrainingPortal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">ĐIỂM TB HỆ 10</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">ĐIỂM TB HỆ 10</label>
                   <input 
                     type="number"
                     step="0.01"
@@ -4797,7 +4798,7 @@ export const TrainingPortal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">ĐIỂM GPA HỆ 4</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">ĐIỂM GPA HỆ 4</label>
                   <input 
                     type="number"
                     step="0.01"
@@ -4808,7 +4809,7 @@ export const TrainingPortal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">TÍN CHỈ TÍCH LŨY</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">TÍN CHỈ TÍCH LŨY</label>
                   <input 
                     type="number"
                     value={editCredits}
@@ -4817,7 +4818,7 @@ export const TrainingPortal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">XẾP LOẠI HỌC TẬP</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">XẾP LOẠI HỌC TẬP</label>
                   <input 
                     type="text"
                     value={editAcademicGrade}
@@ -4827,7 +4828,7 @@ export const TrainingPortal: React.FC = () => {
                 </div>
 
                 <div className="col-span-2">
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">TRẠNG THÁI HỌC TẬP</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">TRẠNG THÁI HỌC TẬP</label>
                   <select
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value)}
@@ -4840,7 +4841,7 @@ export const TrainingPortal: React.FC = () => {
                 </div>
 
                 <div className="col-span-2">
-                  <label className="text-[10px] font-bold text-slate-455 block mb-1">GHI CHÚ</label>
+                  <label className="text-xs font-bold text-slate-500 block mb-1">GHI CHÚ</label>
                   <input 
                     type="text"
                     value={editNotes}
@@ -4857,7 +4858,7 @@ export const TrainingPortal: React.FC = () => {
                     onChange={(e) => setEditWarning(e.target.checked)}
                     className="rounded cursor-pointer"
                   />
-                  <label htmlFor="chk-warning-learning" className="text-[11px] font-extrabold text-red-650 cursor-pointer">
+                  <label htmlFor="chk-warning-learning" className="text-xs font-extrabold text-red-600 cursor-pointer">
                     Cảnh báo kết quả học vụ học kỳ (Trừ 5đ TC1.5)
                   </label>
                 </div>
@@ -4904,7 +4905,7 @@ export const TrainingPortal: React.FC = () => {
                       setSemesterModalTarget("ASSIGNMENTS");
                       setShowAddSemesterModal(true);
                     }}
-                    className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
                   >
                     <Plus size={11} />
                     <span>Thêm HK</span>
@@ -5217,7 +5218,7 @@ export const TrainingPortal: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-slate-900 hover:bg-black text-white font-bold rounded-xl shadow-xs"
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl shadow-xs"
                 >
                   Lưu Cấu Hình
                 </button>
@@ -5243,12 +5244,12 @@ export const TrainingPortal: React.FC = () => {
               e.preventDefault();
               const parsedNewGrade = parseFloat(appealNewGrade.trim().replace(",", "."));
               if (isNaN(parsedNewGrade) || parsedNewGrade < 0 || parsedNewGrade > 10) {
-                alert("Điểm mới sau điều chỉnh phải là số hợp lệ từ 0 đến 10!");
+                notifyToast("Điểm mới sau điều chỉnh phải là số hợp lệ từ 0 đến 10!");
                 return;
               }
               resolveGradeAppeal(selectedAppealForResponse.id, "UPDATED", String(parsedNewGrade), appealResponseText);
               setSelectedAppealForResponse(null);
-              alert("Đã cập nhật điểm phúc khảo thành công!");
+              notifyToast("Đã cập nhật điểm phúc khảo thành công!");
             }} className="space-y-3 text-xs">
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
                 <div>Sinh viên: <strong className="text-slate-900">{selectedAppealForResponse.studentName}</strong> ({selectedAppealForResponse.studentId})</div>
@@ -5305,12 +5306,12 @@ export const TrainingPortal: React.FC = () => {
             {/* Modal Header */}
             <div className="p-4 border-b bg-slate-50 flex justify-between items-center shrink-0">
               <div className="flex items-center gap-2">
-                <FileSpreadsheet size={20} className="text-indigo-650" />
+                <FileSpreadsheet size={20} className="text-indigo-600" />
                 <div>
                   <h4 className="text-sm font-bold text-slate-800 uppercase tracking-wide">
                     Bảng Nhập Liệu Thời Khóa Biểu Hàng Loạt (Dạng Excel)
                   </h4>
-                  <p className="text-[11px] text-slate-500 font-normal">
+                  <p className="text-xs text-slate-500 font-normal">
                     Thao tác nhanh, điền nhiều ca học cùng lúc và tự động đối soát chống trùng lặp lịch.
                   </p>
                 </div>
@@ -5327,7 +5328,7 @@ export const TrainingPortal: React.FC = () => {
             <div className="p-3 bg-indigo-50/50 border-b border-indigo-100 flex items-center gap-2 flex-wrap shrink-0">
               <button 
                 onClick={() => handleAddBatchRow(1)}
-                className="px-3 py-1.5 bg-indigo-650 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg flex items-center gap-1 cursor-pointer transition-all shadow-xs"
+                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg flex items-center gap-1 cursor-pointer transition-all shadow-xs"
               >
                 <Plus size={14} />
                 <span>+ Thêm 1 Hàng</span>
@@ -5341,7 +5342,7 @@ export const TrainingPortal: React.FC = () => {
                 <span>+ Thêm 5 Hàng Trống</span>
               </button>
 
-              <span className="text-[11px] text-slate-500 font-mono ml-auto">
+              <span className="text-xs text-slate-500 font-mono ml-auto">
                 Tổng số hàng: <strong className="text-indigo-700 font-bold">{batchGridRows.length}</strong> ca học
               </span>
             </div>
@@ -5510,7 +5511,7 @@ export const TrainingPortal: React.FC = () => {
 
                         {errorMsg && (
                           <tr>
-                            <td colSpan={14} className="p-2 bg-rose-100/80 text-rose-800 text-[11px] font-bold border-b border-rose-200">
+                            <td colSpan={14} className="p-2 bg-rose-100/80 text-rose-800 text-xs font-bold border-b border-rose-200">
                               <div className="flex items-center gap-1.5 pl-4">
                                 <AlertTriangle size={14} className="shrink-0 text-rose-600" />
                                 <span>Hàng {idx + 1}: {errorMsg}</span>
@@ -5527,7 +5528,7 @@ export const TrainingPortal: React.FC = () => {
 
             {/* Modal Footer */}
             <div className="p-4 border-t bg-slate-50 flex justify-between items-center shrink-0">
-              <span className="text-[11px] text-slate-500 italic">
+              <span className="text-xs text-slate-500 italic">
                 * Lưu ý: Hệ thống sẽ tự động loại bỏ các hàng trống rỗng và kiểm tra trùng lịch (Phòng, Giảng viên, Lớp) trước khi lưu.
               </span>
               <div className="flex items-center gap-2">
@@ -5539,7 +5540,7 @@ export const TrainingPortal: React.FC = () => {
                 </button>
                 <button 
                   onClick={handleSaveScheduleBatch}
-                  className="px-5 py-2 bg-indigo-650 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer shadow-md flex items-center gap-1.5"
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer shadow-md flex items-center gap-1.5"
                 >
                   <Check size={14} />
                   <span>Kiểm Tra & Lưu Tất Cả Ca Học</span>
@@ -5579,7 +5580,7 @@ export const TrainingPortal: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Lớp học (*):</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Lớp học (*):</label>
                 <input 
                   type="text" 
                   value={scheduleModalData.classId || ""}
@@ -5590,7 +5591,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Học kỳ (*):</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Học kỳ (*):</label>
                 <select 
                   value={scheduleModalData.semesterId || "HOCKY_2_2025_2026"}
                   onChange={(e) => setScheduleModalData({ ...scheduleModalData, semesterId: e.target.value })}
@@ -5603,7 +5604,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div className="col-span-2">
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Tên môn học (*):</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Tên môn học (*):</label>
                 <input 
                   type="text" 
                   value={scheduleModalData.subjectName || ""}
@@ -5614,7 +5615,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Mã học phần:</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Mã học phần:</label>
                 <input 
                   type="text" 
                   value={scheduleModalData.subjectCode || ""}
@@ -5625,7 +5626,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Số tín chỉ:</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Số tín chỉ:</label>
                 <input 
                   type="number" 
                   min={1} max={10}
@@ -5636,7 +5637,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Giảng viên bộ môn:</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Giảng viên bộ môn:</label>
                 <input 
                   type="text" 
                   value={scheduleModalData.teacherName || ""}
@@ -5647,7 +5648,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Phòng học (*):</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Phòng học (*):</label>
                 <input 
                   type="text" 
                   value={scheduleModalData.room || ""}
@@ -5658,7 +5659,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Thứ trong tuần (*):</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Thứ trong tuần (*):</label>
                 <select 
                   value={scheduleModalData.dayOfWeek || 2}
                   onChange={(e) => setScheduleModalData({ ...scheduleModalData, dayOfWeek: Number(e.target.value) })}
@@ -5675,7 +5676,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Buổi học:</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Buổi học:</label>
                 <select 
                   value={scheduleModalData.session || "Sáng"}
                   onChange={(e) => setScheduleModalData({ ...scheduleModalData, session: e.target.value })}
@@ -5688,7 +5689,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Tiết bắt đầu:</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Tiết bắt đầu:</label>
                 <input 
                   type="number" min={1} max={12}
                   value={scheduleModalData.periodStart || 1}
@@ -5698,7 +5699,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Tiết kết thúc:</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Tiết kết thúc:</label>
                 <input 
                   type="number" min={1} max={12}
                   value={scheduleModalData.periodEnd || 3}
@@ -5708,7 +5709,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Tuần học (*):</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Tuần học (*):</label>
                 <input 
                   type="text" 
                   value={scheduleModalData.weekRange || "1-15"}
@@ -5719,7 +5720,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Hình thức học:</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Hình thức học:</label>
                 <select 
                   value={scheduleModalData.studyMode || "Trực tiếp"}
                   onChange={(e) => setScheduleModalData({ ...scheduleModalData, studyMode: e.target.value })}
@@ -5740,7 +5741,7 @@ export const TrainingPortal: React.FC = () => {
               </button>
               <button 
                 onClick={handleSaveScheduleModal}
-                className="px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer shadow-md flex items-center gap-1.5"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer shadow-md flex items-center gap-1.5"
               >
                 <Check size={14} />
                 <span>Cập Nhật Ca Học</span>
@@ -5769,7 +5770,7 @@ export const TrainingPortal: React.FC = () => {
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Tên lớp hiện tại:</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Tên lớp hiện tại:</label>
                 <input 
                   type="text" 
                   value={editingRenameClassId}
@@ -5779,7 +5780,7 @@ export const TrainingPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Tên lớp mới (*):</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Tên lớp mới (*):</label>
                 <input 
                   type="text" 
                   value={renameClassNameInput}
@@ -5787,7 +5788,7 @@ export const TrainingPortal: React.FC = () => {
                   placeholder="VD: K2-GDTH B"
                   className="w-full p-2 border rounded-lg font-bold text-indigo-700 outline-none focus:ring-1 focus:ring-indigo-500"
                 />
-                <p className="text-[10px] text-slate-450 mt-1">
+                <p className="text-xs text-slate-500 mt-1">
                   * Hệ thống sẽ tự động cập nhật tên lớp mới trên toàn bộ danh sách Sinh viên, Thời khóa biểu và Kế hoạch Phân công Giảng dạy.
                 </p>
               </div>
@@ -5804,11 +5805,11 @@ export const TrainingPortal: React.FC = () => {
                 onClick={() => {
                   if (renameClassNameInput.trim() && renameClassNameInput.trim() !== editingRenameClassId) {
                     renameClass(editingRenameClassId, renameClassNameInput.trim());
-                    alert(`Đã đổi tên lớp từ "${editingRenameClassId}" thành "${renameClassNameInput.trim()}" thành công!`);
+                    notifyToast(`Đã đổi tên lớp từ "${editingRenameClassId}" thành "${renameClassNameInput.trim()}" thành công!`);
                     setEditingRenameClassId(null);
                   }
                 }}
-                className="px-4 py-2 bg-indigo-650 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer shadow-md flex items-center gap-1.5"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer shadow-md flex items-center gap-1.5"
               >
                 <Check size={14} />
                 <span>Cập Nhật Tên Lớp</span>

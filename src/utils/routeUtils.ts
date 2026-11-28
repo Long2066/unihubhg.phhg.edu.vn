@@ -52,8 +52,8 @@ export const TAB_ROUTE_MAP: Record<string, TabRouteConfig> = {
   DS_THANHVIEN: { slug: "thanh-vien", title: "Danh sách thành viên" },
   TAO_HOATDONG: { slug: "khai-bao-hoat-dong", title: "Khai báo hoạt động" },
   TAO_THONGBAO: { slug: "thong-bao", title: "Bảng thông báo" },
-  QUANLY_DIEMDANH: { slug: "diem-danh", title: "Sổ điểm danh & Event" },
-  EXT_SRC: { slug: "src", title: "CLB NCKH SRC" },
+  QUANLY_DIEMDANH: { slug: "diem-danh", title: "Sổ điểm danh & Sự kiện" },
+  EXT_SRC: { slug: "src", title: "CLB Nghiên cứu Khoa học (SRC)" },
 
   // CLASS_MONITOR
   BCS_DIEMDANH: { slug: "diem-danh", title: "Giám sát sĩ số & Điểm danh" },
@@ -65,17 +65,17 @@ export const TAB_ROUTE_MAP: Record<string, TabRouteConfig> = {
   // ADVISER
   ADVISER_DUYETDEM: { slug: "xet-duyet", title: "Thống kê & Xét duyệt lớp" },
   ADVISER_MINHCHUNG: { slug: "minh-chung", title: "Minh chứng của lớp" },
-  ADVISER_NOTIFICATIONS: { slug: "thong-bao", title: "Nhật ký sĩ số & Thư từ" },
+  ADVISER_NOTIFICATIONS: { slug: "thong-bao", title: "Nhật ký sĩ số & Trao đổi" },
 
   // FACULTY
-  STAT: { slug: "theo-doi", title: "Theo dõi rèn luyện khoa" },
+  STAT: { slug: "theo-doi", title: "Theo dõi rèn luyện Khoa" },
   LOCKS: { slug: "khoa-du-lieu", title: "Khóa dữ liệu & Ký duyệt" },
   EVENTS: { slug: "su-kien", title: "Phát động sự kiện & Cộng điểm" },
 
   // ADMIN
   CONFIG: { slug: "quy-che", title: "Cấu hình quy chế điểm" },
   PERIOD: { slug: "dot-danh-gia", title: "Quản lý đợt đánh giá" },
-  STATIONS: { slug: "he-thong", title: "Động cơ hệ thống" },
+  STATIONS: { slug: "he-thong", title: "Vận hành & Giám sát hệ thống" },
   CLUBS: { slug: "cau-lac-bo", title: "Quản lý tài khoản CLB" }
 };
 
@@ -100,7 +100,7 @@ export const getTabFromPath = (role?: UserRole | string, pathname?: string): str
     if (role === UserRole.STUDENT || role === UserRole.GROUP_LEADER) return "TRANG_CHU";
     if (role === UserRole.TRAINING_DEPT) return "OVERVIEW";
     if (role === UserRole.TEACHER) return "TEACHER_GRADES";
-    if (role === UserRole.CLASS_MONITOR) return "TRANG_CHU";
+    if (role === UserRole.CLASS_MONITOR) return "BCS_DIEMDANH";
     if (role === UserRole.ADVISER) return "ADVISER_DUYETDEM";
     if (role === UserRole.FACULTY) return "STAT";
     if (role === UserRole.ADMIN) return "CONFIG";

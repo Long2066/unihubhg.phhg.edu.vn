@@ -77,7 +77,7 @@ export const getStudentMajor = (student: Partial<Student>): string => {
     return "Quản lý Đất đai";
   }
 
-  return "Giáo dục Tiểu học";
+  return "Chưa cập nhật";
 };
 
 export const getAdmissionYear = (student: Partial<Student>, fallbackId = "") => {
@@ -142,11 +142,42 @@ export const getStudentCardValidity = (student: Partial<Student>, fallbackId = "
   };
 };
 
-export const getStudentVerificationCode = (studentId?: string) => {
+const CARD_VERIFY_SALT = "TNU-PHHG-CARD-VERIFY-2026";
+
+export const getLegacyStudentVerificationCode = (studentId?: string) => {
   const id = safeTrim(studentId);
   const digits = id.match(/\d/g)?.join("") || "";
   if (digits) return digits.length >= 2 ? digits.slice(-2) : digits.padStart(2, "0");
   return id.slice(-2).toUpperCase();
+};
+
+/**
+ * Sinh mã xác thực 8 ký tự chống đoán mò cho mã QR Thẻ Sinh viên điện tử.
+ */
+export const getStudentVerificationCode = (studentId?: string) => {
+  const id = safeTrim(studentId).toUpperCase();
+  if (!id) return "";
+  const input = `${CARD_VERIFY_SALT}::${id}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch + i * 17;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const part1 = (h1 >>> 0).toString(36).toUpperCase().padStart(4, "0").slice(-4);
+  const part2 = (h2 >>> 0).toString(36).toUpperCase().padStart(4, "0").slice(-4);
+  return `${part1}-${part2}`;
+};
+
+export const isStudentVerificationCodeValid = (studentId?: string, providedCode?: string): boolean => {
+  const cleanProvided = safeTrim(providedCode).toUpperCase();
+  if (!studentId || !cleanProvided) return false;
+  const strongCode = getStudentVerificationCode(studentId).toUpperCase();
+  const legacyCode = getLegacyStudentVerificationCode(studentId).toUpperCase();
+  return cleanProvided === strongCode || cleanProvided === legacyCode;
 };
 
 export const getStudentVerificationUrl = (studentId: string, origin?: string) => {

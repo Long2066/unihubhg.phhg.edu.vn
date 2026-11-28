@@ -141,11 +141,11 @@ export const downloadCourseOfferingsTemplate = async (semesterName: string = "H�
   const now = new Date();
   
   ws.mergeCells(`E${footerStartRow}:G${footerStartRow}`);
-  ws.getCell(`E${footerStartRow}`).value = `Tuyên Quang, ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`;
+  ws.getCell(`E${footerStartRow}`).value = `Hà Giang, ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`;
   styleCell(ws.getCell(`E${footerStartRow}`), { size: 11, italic: true, alignment: { horizontal: "center" }, border: false });
 
   ws.mergeCells(`E${footerStartRow + 1}:G${footerStartRow + 1}`);
-  ws.getCell(`E${footerStartRow + 1}`).value = "Phòng Đào tạo NCKH & HTQT";
+  ws.getCell(`E${footerStartRow + 1}`).value = "Phòng Đào tạo, NCKH & HTQT";
   styleCell(ws.getCell(`E${footerStartRow + 1}`), { size: 11, bold: true, alignment: { horizontal: "center" }, border: false });
 
   ws.mergeCells(`E${footerStartRow + 2}:G${footerStartRow + 2}`);
@@ -300,7 +300,7 @@ export const exportCreditEnrollmentsReport = async ({
     "STT",
     "Mã Sinh Viên",
     "Họ và Tên",
-    "Lớp Sinh Hoạt",
+    "Lớp Hành Chính",
     "Tổng Tín Chỉ",
     "Chi Tiết Học Phần Đã Đăng Ký",
     "Trạng Thái",
@@ -443,7 +443,7 @@ export const exportCreditEnrollmentsReport = async ({
   ws.getCell(`B${signTitleIdx}`).value = "NGƯỜI LẬP BÁO CÁO";
   styleCell(ws.getCell(`B${signTitleIdx}`), { bold: true, size: 11, alignment: { horizontal: "center" }, border: false });
 
-  ws.getCell(`F${signTitleIdx}`).value = "TRƯỜNG PHÒNG ĐÀO TẠO NCKH & HTQT";
+  ws.getCell(`F${signTitleIdx}`).value = "TRƯỞNG PHÒNG ĐÀO TẠO, NCKH & HTQT";
   styleCell(ws.getCell(`F${signTitleIdx}`), { bold: true, size: 11, alignment: { horizontal: "center" }, border: false });
 
   // Độ rộng cột
