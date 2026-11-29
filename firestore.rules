@@ -179,7 +179,7 @@ service cloud.firestore {
     }
 
     function isValidEvaluationResult(data) {
-      return data.keys().hasOnly(['studentId', 'studentName', 'classId', 'facultyId', 'periodId', 'studyPoints', 'violationPoints', 'extracurricularPoints', 'communityPoints', 'achievementPoints', 'totalPoints', 'grade', 'status', 'adviserNotes', 'groupLeaderScore', 'logs'])
+      return data.keys().hasOnly(['studentId', 'studentName', 'classId', 'facultyId', 'periodId', 'studyPoints', 'violationPoints', 'extracurricularPoints', 'communityPoints', 'achievementPoints', 'totalPoints', 'grade', 'status', 'adviserNotes', 'groupLeaderScore', 'studentSelfScore', 'logs'])
         && data.studentId is string && data.studentId.size() <= 64
         && data.studentName is string && data.studentName.size() <= 128
         && data.classId is string && data.classId.size() <= 64
@@ -646,6 +646,83 @@ service cloud.firestore {
       );
       allow create: if isVerifiedUser();
       allow update, delete: if isVerifiedUser() && (hasRole('ADMIN') || isSuperAdmin());
+    }
+
+    // ============================================================
+    // GIAI ĐOẠN 5: CÁC PHÂN HỆ ĐẠI HỌC SỐ CHUYÊN NGHIỆP (V5)
+    // ============================================================
+
+    // 1. Sổ điểm danh Lớp học phần (Giảng viên Bộ môn -> Điểm CC & Cảnh báo cấm thi)
+    match /courseAttendanceSessions/{sessionId} {
+      allow read: if isVerifiedUser();
+      allow write: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        hasRole('TEACHER')
+      );
+    }
+
+    // 2. Cổng Một cửa Hành chính Sinh viên trực tuyến (E-Forms & SLA)
+    match /serviceRequests/{requestId} {
+      allow read: if isVerifiedUser();
+      allow create: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        (hasRole('STUDENT') && incoming().studentId == getUserData().targetId && incoming().status == 'SUBMITTED')
+      );
+      allow update: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        hasRole('FACULTY') ||
+        hasRole('ADVISER') ||
+        (hasRole('STUDENT') && existing().studentId == getUserData().targetId && existing().status == 'SUBMITTED')
+      );
+      allow delete: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        (hasRole('STUDENT') && existing().studentId == getUserData().targetId && existing().status == 'SUBMITTED')
+      );
+    }
+
+    // 3. Quản lý Nội trú Ký túc xá & Ngoại trú (Thông tư 27/2011/TT-BGDĐT)
+    match /residencyRecords/{recordId} {
+      allow read: if isVerifiedUser();
+      allow create, update: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        hasRole('FACULTY') ||
+        hasRole('ADVISER') ||
+        (hasRole('STUDENT') && (recordId == getUserData().targetId || incoming().studentId == getUserData().targetId))
+      );
+      allow delete: if isVerifiedUser() && (hasRole('ADMIN') || isSuperAdmin() || hasRole('TRAINING_DEPT'));
+    }
+
+    // 4. Nhật ký tư vấn & can thiệp Cảnh báo sớm Học vụ
+    match /earlyWarningLogs/{logId} {
+      allow read, write: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        hasRole('FACULTY') ||
+        hasRole('ADVISER')
+      );
+    }
+
+    // 5. Checklist Chuẩn đầu ra Xét tốt nghiệp
+    match /graduationChecklists/{studentId} {
+      allow read: if isVerifiedUser();
+      allow write: if isVerifiedUser() && (
+        hasRole('ADMIN') ||
+        isSuperAdmin() ||
+        hasRole('TRAINING_DEPT') ||
+        hasRole('ADVISER') ||
+        (hasRole('STUDENT') && studentId == getUserData().targetId)
+      );
     }
 
   }

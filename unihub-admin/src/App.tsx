@@ -42,7 +42,10 @@ import {
   ScheduleSlot,
   SystemFeedback,
   ThemeConfig,
-  CourseClassAssignment
+  CourseClassAssignment,
+  StudentServiceRequest,
+  StudentResidencyRecord,
+  EarlyWarningIntervention
 } from "./types";
 import { 
   SEED_USERS, 
@@ -87,13 +90,16 @@ import {
   Palette,
   Menu,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Building2,
+  Home,
+  ShieldAlert
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { recordSystemVisit } from "./visitTracker";
 import { AdminRealtimeVisits } from "./AdminRealtimeVisits";
 
-type ActiveTab = "DASHBOARD" | "USERS" | "DATABASE" | "RULES" | "TOOLS" | "FEEDBACK" | "THEME";
+type ActiveTab = "DASHBOARD" | "USERS" | "DATABASE" | "RULES" | "TOOLS" | "FEEDBACK" | "SERVICES" | "THEME";
 
 const THEME_BACKGROUND_LIMIT = 8;
 const THEME_MAX_IMAGE_BYTES = 25 * 1024 * 1024;
@@ -610,6 +616,7 @@ export default function App() {
       case "RULES": return "Quy chế chấm điểm";
       case "TOOLS": return "Bảo trì Cơ sở dữ liệu";
       case "FEEDBACK": return "Hòm thư góp ý";
+      case "SERVICES": return "Một cửa, KTX & Cảnh báo V5";
       case "THEME": return "Ảnh giao diện";
       default: return "Admin";
     }
@@ -846,6 +853,9 @@ export default function App() {
   const [schedules, setSchedules] = useState<ScheduleSlot[]>([]);
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [systemFeedbacks, setSystemFeedbacks] = useState<SystemFeedback[]>([]);
+  const [serviceRequests, setServiceRequests] = useState<StudentServiceRequest[]>([]);
+  const [residencyRecords, setResidencyRecords] = useState<StudentResidencyRecord[]>([]);
+  const [earlyWarningLogs, setEarlyWarningLogs] = useState<EarlyWarningIntervention[]>([]);
   const [teacherAssignments, setTeacherAssignments] = useState<CourseClassAssignment[]>(SEED_TEACHER_ASSIGNMENTS);
   const [deletedClasses, setDeletedClasses] = useState<string[]>([]);
 
@@ -1057,6 +1067,26 @@ export default function App() {
         snap.forEach(d => list.push(d.data() as SystemFeedback));
         list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setSystemFeedbacks(list);
+      }),
+
+      onSnapshot(collection(db, "serviceRequests"), (snap) => {
+        const list: StudentServiceRequest[] = [];
+        snap.forEach(d => list.push(d.data() as StudentServiceRequest));
+        list.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
+        setServiceRequests(list);
+      }),
+
+      onSnapshot(collection(db, "residencyRecords"), (snap) => {
+        const list: StudentResidencyRecord[] = [];
+        snap.forEach(d => list.push(d.data() as StudentResidencyRecord));
+        setResidencyRecords(list);
+      }),
+
+      onSnapshot(collection(db, "earlyWarningLogs"), (snap) => {
+        const list: EarlyWarningIntervention[] = [];
+        snap.forEach(d => list.push(d.data() as EarlyWarningIntervention));
+        list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setEarlyWarningLogs(list);
       }),
 
       onSnapshot(doc(db, "systemConfig", "theme"), (docSnap) => {
@@ -2378,6 +2408,20 @@ export default function App() {
             <span className="sidebar-item-label">Hòm thư góp ý</span>
           </div>
 
+          <div
+            className={`sidebar-item ${activeTab === "SERVICES" ? "active" : ""}`}
+            onClick={() => { setActiveTab("SERVICES"); setIsMobileMenuOpen(false); }}
+            title="Một cửa, KTX & Cảnh báo V5"
+          >
+            <Building2 size={18} style={{ flexShrink: 0 }} />
+            <span className="sidebar-item-label">Một cửa &amp; V5</span>
+            {serviceRequests.filter(r => r.status === "SUBMITTED" || r.status === "PROCESSING").length > 0 && (
+              <span style={{ marginLeft: "auto", padding: "2px 7px", borderRadius: "999px", fontSize: "12px", fontWeight: 700, background: "var(--accent-cyan)", color: "#0f172a" }}>
+                {serviceRequests.filter(r => r.status === "SUBMITTED" || r.status === "PROCESSING").length}
+              </span>
+            )}
+          </div>
+
           <div 
             className={`sidebar-item ${activeTab === "THEME" ? "active" : ""}`}
             onClick={() => { setActiveTab("THEME"); setIsMobileMenuOpen(false); }}
@@ -3335,6 +3379,143 @@ export default function App() {
             </div>
           );
         })()}
+
+        {/* ================= TAB: STAGE 5 DIGITAL UNIVERSITY SERVICES ================= */}
+        {activeTab === "SERVICES" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+            <div>
+              <h1 style={{ margin: "0 0 4px 0", fontSize: "28px", fontWeight: 800 }}>
+                Giám sát Một cửa Hành chính, KTX &amp; Cảnh báo sớm (V5)
+              </h1>
+              <p style={{ margin: "0", color: "var(--text-muted)", fontSize: "14px" }}>
+                Đồng bộ thời gian thực hồ sơ dịch vụ công sinh viên, tờ khai Nội/Ngoại trú TT27/2011 và nhật ký tư vấn học vụ từ cổng UniHubHG.
+              </p>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "16px" }}>
+              <div className="glass-card">
+                <div style={{ fontSize: "12px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Hồ sơ Một cửa</div>
+                <div style={{ fontSize: "28px", fontWeight: 800, marginTop: "6px", fontVariantNumeric: "tabular-nums" }}>{serviceRequests.length}</div>
+                <div style={{ fontSize: "12px", color: "var(--accent-cyan)", marginTop: "4px" }}>
+                  {serviceRequests.filter(r => r.status === "SUBMITTED" || r.status === "PROCESSING").length} hồ sơ đang chờ xử lý
+                </div>
+              </div>
+              <div className="glass-card">
+                <div style={{ fontSize: "12px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Khai báo KTX &amp; Ngoại trú</div>
+                <div style={{ fontSize: "28px", fontWeight: 800, marginTop: "6px", fontVariantNumeric: "tabular-nums" }}>{residencyRecords.length}</div>
+                <div style={{ fontSize: "12px", color: "var(--success)", marginTop: "4px" }}>
+                  {residencyRecords.filter(r => r.verified).length} hồ sơ đã xác nhận tạm trú
+                </div>
+              </div>
+              <div className="glass-card">
+                <div style={{ fontSize: "12px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Nhật ký Cảnh báo sớm</div>
+                <div style={{ fontSize: "28px", fontWeight: 800, marginTop: "6px", fontVariantNumeric: "tabular-nums" }}>{earlyWarningLogs.length}</div>
+                <div style={{ fontSize: "12px", color: "var(--warning)", marginTop: "4px" }}>
+                  {earlyWarningLogs.filter(l => l.contactedFamily).length} lượt đã phối hợp gia đình
+                </div>
+              </div>
+            </div>
+
+            <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}>
+                <Building2 size={18} /> Hồ sơ Một cửa Hành chính SV mới nhất ({serviceRequests.length})
+              </h3>
+              {serviceRequests.length === 0 ? (
+                <div style={{ padding: "24px", textAlign: "center", color: "var(--text-muted)", fontSize: "13px" }}>
+                  Chưa có hồ sơ hành chính trực tuyến nào được gửi.
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                  {serviceRequests.slice(0, 20).map(req => (
+                    <div key={req.id} style={{ padding: "14px", borderRadius: "12px", border: "1px solid var(--border-normal)", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: "14px" }}>
+                          [{req.ticketCode}] {req.title}
+                        </div>
+                        <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "3px" }}>
+                          SV: {req.studentName} ({req.studentId} • {req.classId}) — Hạn SLA: {req.dueDate} — Trạng thái: <strong>{req.status}</strong>
+                        </div>
+                        <div style={{ fontSize: "12px", marginTop: "4px" }}>{req.reason}</div>
+                      </div>
+                      {req.status !== "COMPLETED" && (
+                        <div style={{ display: "flex", gap: "8px" }}>
+                          <button
+                            type="button"
+                            className="btn-solid-primary"
+                            style={{ minHeight: "40px", padding: "8px 14px", fontSize: "12px" }}
+                            onClick={async () => {
+                              try {
+                                await setDoc(doc(db, "serviceRequests", req.id), {
+                                  status: "COMPLETED",
+                                  handledBy: "Admin Console",
+                                  handlerNote: "Đã duyệt & trả kết quả từ Cổng Quản trị.",
+                                  updatedAt: new Date().toISOString()
+                                }, { merge: true });
+                                notifyToast(`Đã duyệt hoàn tất phiếu ${req.ticketCode}!`);
+                              } catch (err: any) {
+                                notifyToast("Lỗi cập nhật phiếu: " + err.message);
+                              }
+                            }}
+                          >
+                            Duyệt &amp; Trả kết quả
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}>
+                <Home size={18} /> Tờ khai Nội trú KTX &amp; Ngoại trú ({residencyRecords.length})
+              </h3>
+              {residencyRecords.length === 0 ? (
+                <div style={{ padding: "20px", textAlign: "center", color: "var(--text-muted)", fontSize: "13px" }}>
+                  Chưa có sinh viên khai báo Nội/Ngoại trú.
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                  {residencyRecords.slice(0, 20).map(rec => (
+                    <div key={rec.studentId} style={{ padding: "12px 14px", borderRadius: "12px", border: "1px solid var(--border-normal)", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: "14px" }}>{rec.studentName} ({rec.studentId} • {rec.classId})</div>
+                        <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "2px" }}>
+                          {rec.residencyType} — {rec.address} {rec.landlordPhone ? `• Chủ trọ: ${rec.landlordPhone}` : ""}
+                        </div>
+                      </div>
+                      {!rec.verified ? (
+                        <button
+                          type="button"
+                          className="btn-solid-primary"
+                          style={{ minHeight: "40px", padding: "8px 14px", fontSize: "12px" }}
+                          onClick={async () => {
+                            try {
+                              await setDoc(doc(db, "residencyRecords", rec.studentId), {
+                                verified: true,
+                                verifiedBy: "Admin Console",
+                                verifiedAt: new Date().toISOString(),
+                                updatedAt: new Date().toISOString()
+                              }, { merge: true });
+                              notifyToast(`Đã xác nhận tạm trú cho SV ${rec.studentName}!`);
+                            } catch (err: any) {
+                              notifyToast("Lỗi xác nhận tạm trú: " + err.message);
+                            }
+                          }}
+                        >
+                          Xác nhận tạm trú
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--success)" }}>Đã xác nhận</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* ================= TAB: THEME CUSTOMIZATION ================= */}
         {activeTab === "THEME" && (

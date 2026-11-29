@@ -33,6 +33,7 @@ export const CreditRegistrationStudentView: React.FC = () => {
     courseOfferings,
     creditEnrollments,
     allSemesters,
+    subjectGradeSheets,
     enrollCreditCourses,
     cancelCreditEnrollment
   } = useUniHub();
@@ -103,8 +104,53 @@ export const CreditRegistrationStudentView: React.FC = () => {
     return new Set(myEnrollments.map(e => e.offeringId));
   }, [myEnrollments]);
 
+  // Đếm sĩ số đang đăng ký của từng lớp học phần trong học kỳ
+  const offeringEnrolledCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    creditEnrollments.forEach(e => {
+      if (e.semesterId === selectedSemesterId && e.isActive) {
+        map.set(e.offeringId, (map.get(e.offeringId) || 0) + 1);
+      }
+    });
+    return map;
+  }, [creditEnrollments, selectedSemesterId]);
+
+  // Danh sách mã học phần sinh viên đã đạt (để kiểm tra điều kiện tiên quyết)
+  const passedSubjectCodes = useMemo(() => {
+    const passed = new Set<string>();
+    (subjectGradeSheets || []).forEach(sheet => {
+      const g = sheet.grades?.find(row => row.studentId.toLowerCase() === studentId.toLowerCase());
+      if (!g) return;
+      const tb10 = parseFloat(String(g.tb10 || "").replace(",", "."));
+      const isPass = (!Number.isNaN(tb10) && tb10 >= 4.0) || (g.diemChu && g.diemChu !== "F" && g.diemChu !== "-");
+      if (isPass) {
+        passed.add((sheet.subjectCode || "").trim().toUpperCase());
+      }
+    });
+    return passed;
+  }, [subjectGradeSheets, studentId]);
+
   // Danh sách ID môn đang chọn (để đăng ký mới)
   const [selectedOfferingIds, setSelectedOfferingIds] = useState<string[]>([]);
+
+  // Kiểm tra trùng lịch học với các môn đã đăng ký hoặc đang tích chọn
+  const getScheduleConflict = (target: CourseOffering): string | null => {
+    if (!target.scheduleDayOfWeek || !target.scheduleStartPeriod || !target.scheduleEndPeriod) return null;
+    const activeIds = new Set<string>([...myEnrollments.map(e => e.offeringId), ...selectedOfferingIds]);
+    activeIds.delete(target.id);
+    for (const otherId of activeIds) {
+      const other = courseOfferings.find(o => o.id === otherId);
+      if (!other || !other.scheduleDayOfWeek || !other.scheduleStartPeriod || !other.scheduleEndPeriod) continue;
+      if (
+        other.scheduleDayOfWeek === target.scheduleDayOfWeek &&
+        target.scheduleStartPeriod <= other.scheduleEndPeriod &&
+        target.scheduleEndPeriod >= other.scheduleStartPeriod
+      ) {
+        return `${other.subjectName} (Thứ ${other.scheduleDayOfWeek}, Tiết ${other.scheduleStartPeriod}-${other.scheduleEndPeriod})`;
+      }
+    }
+    return null;
+  };
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{ text: string; type: "success" | "error" } | null>(null);
@@ -588,6 +634,14 @@ export const CreditRegistrationStudentView: React.FC = () => {
                 {filteredOfferings.map(off => {
                   const isAlreadyEnrolled = myEnrolledOfferingIds.has(off.id);
                   const isSelected = selectedOfferingIds.includes(off.id);
+                  const enrolledCount = offeringEnrolledCounts.get(off.id) || 0;
+                  const maxCap = off.maxCapacity && off.maxCapacity > 0 ? off.maxCapacity : 0;
+                  const isFull = maxCap > 0 && enrolledCount >= maxCap && !isAlreadyEnrolled;
+                  const missingPrereqs = (off.prerequisites || []).filter(
+                    code => !passedSubjectCodes.has(code.trim().toUpperCase())
+                  );
+                  const conflictLabel = !isAlreadyEnrolled ? getScheduleConflict(off) : null;
+                  const isBlocked = isFull || missingPrereqs.length > 0 || Boolean(conflictLabel);
 
                   return (
                     <div 
@@ -597,33 +651,55 @@ export const CreditRegistrationStudentView: React.FC = () => {
                           ? "bg-slate-50/80 border-slate-200/60 opacity-90"
                           : isSelected
                           ? "bg-indigo-50/50 border-indigo-300 ring-2 ring-indigo-500/20"
+                          : isBlocked
+                          ? "bg-rose-50/30 border-rose-200/70"
                           : "bg-white border-slate-100 hover:border-slate-200 shadow-2xs hover:shadow-xs"
                       }`}
                     >
                       {/* Course Info */}
                       <div className="flex items-start gap-3.5 flex-1">
-                        {/* Checkbox (chỉ hiện khi chưa đăng ký và cổng mở) */}
+                        {/* Checkbox (chỉ hiện khi chưa đăng ký, cổng mở và đủ điều kiện) */}
                         {isPeriodOpen && !isAlreadyEnrolled && (
                           <div className="pt-1">
                             <input
                               type="checkbox"
                               checked={isSelected}
+                              disabled={isBlocked && !isSelected}
                               onChange={() => handleToggleSelect(off.id)}
-                              className="w-4 h-4 rounded-sm text-indigo-600 focus:ring-indigo-500 cursor-pointer"
-                              title="Tích chọn môn này để đăng ký cùng lúc"
+                              className="w-4 h-4 rounded-sm text-indigo-600 focus:ring-indigo-500 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              title={isBlocked ? "Học phần chưa đủ điều kiện đăng ký" : "Tích chọn môn này để đăng ký cùng lúc"}
                             />
                           </div>
                         )}
 
-                        <div className="space-y-1 flex-1">
+                        <div className="space-y-1.5 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-mono font-bold text-indigo-700 text-xs bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-100">
                               {off.subjectCode}
                             </span>
                             <h4 className="font-bold text-slate-900 text-sm">{off.subjectName}</h4>
-                            <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-mono font-bold text-xs">
+                            <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-mono font-bold text-xs tabular-nums">
                               {off.credits} Tín Chỉ
                             </span>
+                            {maxCap > 0 && (
+                              <span
+                                className={`px-2.5 py-0.5 rounded-lg text-xs font-semibold font-mono tabular-nums ${
+                                  isFull
+                                    ? "bg-rose-100 text-rose-700"
+                                    : enrolledCount >= maxCap * 0.85
+                                    ? "bg-amber-100 text-amber-800"
+                                    : "bg-emerald-50 text-emerald-700"
+                                }`}
+                              >
+                                Sĩ số: {enrolledCount}/{maxCap}
+                              </span>
+                            )}
+                            {off.scheduleDayOfWeek && off.scheduleStartPeriod && off.scheduleEndPeriod && (
+                              <span className="px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-xs font-semibold">
+                                Thứ {off.scheduleDayOfWeek} • Tiết {off.scheduleStartPeriod}–{off.scheduleEndPeriod}
+                                {off.room ? ` • P.${off.room}` : ""}
+                              </span>
+                            )}
                           </div>
 
                           <div className="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1 pt-0.5">
@@ -631,10 +707,35 @@ export const CreditRegistrationStudentView: React.FC = () => {
                             {off.targetClasses && off.targetClasses.length > 0 && (
                               <span>Lớp áp dụng: <strong className="text-slate-700 font-medium">{off.targetClasses.join(", ")}</strong></span>
                             )}
+                            {off.prerequisites && off.prerequisites.length > 0 && (
+                              <span className={missingPrereqs.length > 0 ? "text-rose-700 font-semibold" : "text-emerald-700 font-medium"}>
+                                Tiên quyết: {off.prerequisites.join(", ")} {missingPrereqs.length > 0 ? "(Chưa đạt)" : "(Đã đạt)"}
+                              </span>
+                            )}
                             {off.notes && (
                               <span className="text-indigo-600 font-medium">({off.notes})</span>
                             )}
                           </div>
+
+                          {(isFull || missingPrereqs.length > 0 || conflictLabel) && !isAlreadyEnrolled && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {isFull && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-700 text-xs font-semibold ring-1 ring-rose-600/20">
+                                  <AlertCircle className="w-3.5 h-3.5" /> Lớp học phần đã đủ sĩ số
+                                </span>
+                              )}
+                              {missingPrereqs.length > 0 && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-700 text-xs font-semibold ring-1 ring-rose-600/20">
+                                  <AlertTriangle className="w-3.5 h-3.5" /> Chưa hoàn thành HP tiên quyết: {missingPrereqs.join(", ")}
+                                </span>
+                              )}
+                              {conflictLabel && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 text-xs font-semibold ring-1 ring-amber-600/20">
+                                  <Clock className="w-3.5 h-3.5" /> Trùng lịch học với {conflictLabel}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -649,8 +750,9 @@ export const CreditRegistrationStudentView: React.FC = () => {
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
+                              disabled={isBlocked && !isSelected}
                               onClick={() => handleToggleSelect(off.id)}
-                              className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer min-h-[44px] ${
+                              className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer min-h-[44px] disabled:opacity-40 disabled:cursor-not-allowed ${
                                 isSelected
                                   ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
                                   : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -662,8 +764,8 @@ export const CreditRegistrationStudentView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleQuickRegister(off)}
-                              disabled={actionLoading}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-95 min-h-[44px]"
+                              disabled={actionLoading || isBlocked}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-95 min-h-[44px] disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                               <Plus className="w-4 h-4" />
                               Đăng Ký Ngay
@@ -780,8 +882,19 @@ export const CreditRegistrationStudentView: React.FC = () => {
                           {en.subjectCode}
                         </span>
                         <h4 className="font-bold text-slate-900 text-sm">{en.subjectName}</h4>
-                        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono font-bold text-xs">
+                        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono font-bold text-xs tabular-nums">
                           {en.credits} TC
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
+                            en.enrollmentType === "HOC_LAI"
+                              ? "bg-rose-50 text-rose-700 ring-1 ring-rose-600/20"
+                              : en.enrollmentType === "CAI_THIEN"
+                              ? "bg-amber-50 text-amber-800 ring-1 ring-amber-600/20"
+                              : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
+                          }`}
+                        >
+                          {en.enrollmentType === "HOC_LAI" ? "Học lại" : en.enrollmentType === "CAI_THIEN" ? "Học cải thiện" : "Học mới"}
                         </span>
                       </div>
                       <div className="text-xs text-slate-500 mt-1">

@@ -1,0 +1,25 @@
+{
+  "name": "UniHubHG — Hệ thống Quản lý Sinh viên Phân hiệu ĐHTN tại Hà Giang",
+  "short_name": "UniHubHG",
+  "description": "Cổng thông tin Đại học số: Điểm rèn luyện, Đào tạo Tín chỉ, Điểm danh học phần, Một cửa Hành chính SV & Tài chính học phí.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

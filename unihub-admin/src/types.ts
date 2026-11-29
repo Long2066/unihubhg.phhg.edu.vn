@@ -512,6 +512,18 @@ export interface EvaluationResult {
     approved: boolean;
     approvedAt?: string;
   };
+
+  /** Phiếu Sinh viên tự đánh giá ĐRL 5 tiêu chí (Thông tư 16/2015/TT-BGDĐT) */
+  studentSelfScore?: {
+    studyPoints: number;
+    violationPoints: number;
+    extracurricularPoints: number;
+    communityPoints: number;
+    achievementPoints: number;
+    totalPoints: number;
+    selfComment?: string;
+    submittedAt: string;
+  };
 }
 
 export interface ClubAnnouncement {
@@ -804,6 +816,13 @@ export interface CourseOffering {
   teacherName: string;           // Họ tên GV
   targetClasses?: string[];      // Lớp áp dụng (rỗng = tất cả)
   targetYears?: number[];        // Năm học áp dụng (1, 2, 3, 4)
+  maxCapacity?: number;          // Sĩ số tối đa của lớp học phần (mặc định 60)
+  prerequisites?: string[];      // Danh sách mã học phần tiên quyết
+  scheduleDayOfWeek?: number;    // Thứ (2-7) dùng kiểm tra trùng TKB
+  scheduleStartPeriod?: number;  // Tiết bắt đầu (1-12)
+  scheduleEndPeriod?: number;    // Tiết kết thúc (1-12)
+  room?: string;                 // Phòng học dự kiến
+  courseGroup?: "DAI_CUONG" | "CO_SO_NGANH" | "CHUYEN_NGANH" | "THUC_TAP";
   isActive: boolean;
   notes?: string;
   createdBy: string;
@@ -824,6 +843,7 @@ export interface CreditEnrollment {
   subjectName: string;
   credits: number;
   teacherName: string;
+  enrollmentType?: "HOC_MOI" | "HOC_LAI" | "CAI_THIEN";
   registeredAt: string;
   registeredBy: "STUDENT" | "TRAINING_DEPT" | "ADMIN";
   isActive: boolean;
@@ -1001,4 +1021,118 @@ export interface ClassCongress {
   isYouthUnionClosed?: boolean;   // Bị ĐTN Phân hiệu đóng/khóa Đại hội
   youthUnionClosedAt?: string;
 }
+
+/** =========================================================
+ * GIAI ĐOẠN 5: CÁC PHÂN HỆ ĐẠI HỌC SỐ CHUYÊN NGHIỆP (V5)
+ * ========================================================= */
+
+/** Buổi điểm danh lớp học phần của Giảng viên Bộ môn (liên thông điểm CC & điều kiện dự thi) */
+export interface CourseAttendanceSession {
+  id: string;
+  assignmentId: string;
+  semesterId: string;
+  classId: string;
+  subjectCode: string;
+  subjectName: string;
+  teacherId: string;
+  teacherName: string;
+  sessionDate: string; // YYYY-MM-DD
+  periodsCount: number; // Số tiết của buổi học (VD: 3 tiết)
+  topic?: string;
+  records: {
+    studentId: string;
+    studentName: string;
+    status: "PRESENT" | "LATE" | "EXCUSED" | "ABSENT";
+    note?: string;
+  }[];
+  createdAt: string;
+  updatedAt?: string;
+}
+
+/** Cổng Một cửa Hành chính Sinh viên trực tuyến (E-Forms & SLA) */
+export type ServiceRequestType =
+  | "XAC_NHAN_SINH_VIEN"
+  | "VAY_VON_NHCSXH"
+  | "UU_DAI_GIAO_DUC"
+  | "NGHI_HOC_CO_PHEP"
+  | "HOAN_THI_BO_SUNG"
+  | "BAO_LUU_KET_QUA"
+  | "CAP_LAI_THE_SV"
+  | "CAP_BANG_DIEM";
+
+export type ServiceRequestStatus = "SUBMITTED" | "PROCESSING" | "APPROVED" | "COMPLETED" | "REJECTED";
+
+export interface StudentServiceRequest {
+  id: string;
+  ticketCode: string;
+  type: ServiceRequestType;
+  title: string;
+  studentId: string;
+  studentName: string;
+  classId: string;
+  facultyId?: string;
+  semesterId?: string;
+  reason: string;
+  extraDetails?: Record<string, string>;
+  status: ServiceRequestStatus;
+  slaDays: number;
+  dueDate: string;
+  submittedAt: string;
+  updatedAt: string;
+  handledBy?: string;
+  handlerNote?: string;
+  verificationCode: string;
+}
+
+/** Hồ sơ Nội trú Ký túc xá / Ngoại trú theo Thông tư 27/2011/TT-BGDĐT */
+export interface StudentResidencyRecord {
+  id: string; // studentId
+  studentId: string;
+  studentName: string;
+  classId: string;
+  facultyId?: string;
+  residencyType: "NOI_TRU_KTX" | "NGOAI_TRU" | "GIA_DINH";
+  dormBuilding?: string;
+  dormRoom?: string;
+  address: string;
+  ward?: string;
+  landlordName?: string;
+  landlordPhone?: string;
+  emergencyPhone?: string;
+  startDate: string;
+  verified: boolean;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  note?: string;
+  updatedAt: string;
+}
+
+/** Nhật ký tư vấn & can thiệp Cảnh báo sớm Học vụ (CVHT / Khoa / Phòng Đào tạo) */
+export interface EarlyWarningIntervention {
+  id: string;
+  studentId: string;
+  studentName: string;
+  classId: string;
+  semesterId: string;
+  riskScore: number;
+  riskLevel: "HIGH" | "MEDIUM" | "LOW";
+  actionTaken: string;
+  contactedFamily: boolean;
+  outcomeNote?: string;
+  createdBy: string;
+  createdRole: string;
+  createdAt: string;
+}
+
+/** Checklist Chuẩn đầu ra Xét tốt nghiệp của Sinh viên */
+export interface StudentGraduationChecklist {
+  studentId: string;
+  foreignLanguageCert: boolean;
+  itCert: boolean;
+  defenseEduCert: boolean;
+  physicalEduCert: boolean;
+  civicWeekDone: boolean;
+  updatedAt?: string;
+}
+
 

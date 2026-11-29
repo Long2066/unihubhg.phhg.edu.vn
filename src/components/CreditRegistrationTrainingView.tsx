@@ -81,6 +81,7 @@ export const CreditRegistrationTrainingView: React.FC = () => {
   const [showOfferingModal, setShowOfferingModal] = useState<boolean>(false);
   const [editingOffering, setEditingOffering] = useState<Partial<CourseOffering> | null>(null);
   const [targetClassesRaw, setTargetClassesRaw] = useState<string>("");
+  const [prerequisitesRaw, setPrerequisitesRaw] = useState<string>("");
 
   // Modal Chi tiết Đăng ký SV
   const [selectedStudentDetail, setSelectedStudentDetail] = useState<string | null>(null);
@@ -231,6 +232,14 @@ export const CreditRegistrationTrainingView: React.FC = () => {
         credits: Math.max(1, Number(editingOffering.credits) || 3),
         teacherName: editingOffering.teacherName?.trim() || "Chưa phân công",
         targetClasses: targetClassesRaw.trim() ? targetClassesRaw.split(",").map(c => c.trim()).filter(Boolean) : undefined,
+        maxCapacity: editingOffering.maxCapacity && Number(editingOffering.maxCapacity) > 0 ? Number(editingOffering.maxCapacity) : undefined,
+        prerequisites: prerequisitesRaw.trim()
+          ? prerequisitesRaw.split(",").map(c => c.trim().toUpperCase()).filter(Boolean)
+          : undefined,
+        scheduleDayOfWeek: editingOffering.scheduleDayOfWeek ? Number(editingOffering.scheduleDayOfWeek) : undefined,
+        scheduleStartPeriod: editingOffering.scheduleStartPeriod ? Number(editingOffering.scheduleStartPeriod) : undefined,
+        scheduleEndPeriod: editingOffering.scheduleEndPeriod ? Number(editingOffering.scheduleEndPeriod) : undefined,
+        room: editingOffering.room?.trim() || undefined,
         isActive: editingOffering.isActive !== undefined ? editingOffering.isActive : true,
         notes: editingOffering.notes?.trim() || undefined,
         createdBy: currentUser?.name || "Phòng Đào tạo",
@@ -741,9 +750,11 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                   setEditingOffering({
                     semesterId: selectedSemesterId,
                     credits: 3,
+                    maxCapacity: 60,
                     isActive: true
                   });
                   setTargetClassesRaw("");
+                  setPrerequisitesRaw("");
                   setShowOfferingModal(true);
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer active:scale-95"
@@ -783,7 +794,26 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                       <tr key={off.id} className="hover:bg-slate-50/50 transition-colors">
                         <td className="py-3 px-4 text-center text-slate-400 font-mono">{idx + 1}</td>
                         <td className="py-3 px-4 font-mono font-bold text-indigo-700">{off.subjectCode}</td>
-                        <td className="py-3 px-4 font-medium text-slate-900">{off.subjectName}</td>
+                        <td className="py-3 px-4">
+                          <div className="font-medium text-slate-900">{off.subjectName}</div>
+                          <div className="flex flex-wrap gap-1.5 mt-1">
+                            {off.maxCapacity ? (
+                              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono text-xs font-semibold tabular-nums">
+                                Sĩ số: {semesterEnrollments.filter(e => e.offeringId === off.id).length}/{off.maxCapacity}
+                              </span>
+                            ) : null}
+                            {off.scheduleDayOfWeek && off.scheduleStartPeriod && off.scheduleEndPeriod ? (
+                              <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-700 text-xs font-medium">
+                                Thứ {off.scheduleDayOfWeek} (T{off.scheduleStartPeriod}–{off.scheduleEndPeriod}){off.room ? ` • ${off.room}` : ""}
+                              </span>
+                            ) : null}
+                            {off.prerequisites && off.prerequisites.length > 0 ? (
+                              <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-medium">
+                                Tiên quyết: {off.prerequisites.join(", ")}
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
                         <td className="py-3 px-4 text-center font-bold font-mono text-slate-800">{off.credits}</td>
                         <td className="py-3 px-4 text-slate-600">{off.teacherName}</td>
                         <td className="py-3 px-4 text-slate-500">
@@ -808,6 +838,7 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                               onClick={() => {
                                 setEditingOffering(off);
                                 setTargetClassesRaw(off.targetClasses?.join(", ") || "");
+                                setPrerequisitesRaw(off.prerequisites?.join(", ") || "");
                                 setShowOfferingModal(true);
                               }}
                               className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
@@ -1184,6 +1215,81 @@ export const CreditRegistrationTrainingView: React.FC = () => {
                   placeholder="K2-GDTH A, K2-GDTH B (ngăn cách bằng dấu phẩy)"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-medium"
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Sĩ số tối đa (0 = không giới hạn)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={500}
+                    value={editingOffering.maxCapacity ?? ""}
+                    onChange={(e) => setEditingOffering({ ...editingOffering, maxCapacity: e.target.value ? Number(e.target.value) : undefined })}
+                    placeholder="VD: 60"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono font-semibold tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Học phần tiên quyết (Mã HP)</label>
+                  <input
+                    type="text"
+                    value={prerequisitesRaw}
+                    onChange={(e) => setPrerequisitesRaw(e.target.value)}
+                    placeholder="VD: INT101, MAT102"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono uppercase"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Thứ học</label>
+                  <select
+                    value={editingOffering.scheduleDayOfWeek || ""}
+                    onChange={(e) => setEditingOffering({ ...editingOffering, scheduleDayOfWeek: e.target.value ? Number(e.target.value) : undefined })}
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 bg-white"
+                  >
+                    <option value="">Chưa xếp</option>
+                    {[2, 3, 4, 5, 6, 7].map(d => (
+                      <option key={d} value={d}>Thứ {d}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Tiết BĐ</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={editingOffering.scheduleStartPeriod ?? ""}
+                    onChange={(e) => setEditingOffering({ ...editingOffering, scheduleStartPeriod: e.target.value ? Number(e.target.value) : undefined })}
+                    placeholder="1"
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Tiết KT</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={editingOffering.scheduleEndPeriod ?? ""}
+                    onChange={(e) => setEditingOffering({ ...editingOffering, scheduleEndPeriod: e.target.value ? Number(e.target.value) : undefined })}
+                    placeholder="3"
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-mono tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Phòng học</label>
+                  <input
+                    type="text"
+                    value={editingOffering.room || ""}
+                    onChange={(e) => setEditingOffering({ ...editingOffering, room: e.target.value })}
+                    placeholder="A204"
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
               </div>
 
               <div>

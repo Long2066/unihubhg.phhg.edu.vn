@@ -1467,7 +1467,7 @@ export const ClassPortal: React.FC = () => {
                           <td className="p-3 text-center">
                             <input
                               type="checkbox"
-                              className="cursor-pointer rounded border-slate-355 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
+                              className="cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4"
                               checked={isSelected}
                               onChange={() => toggleSelectStudent(r.studentId)}
                             />
@@ -1479,7 +1479,17 @@ export const ClassPortal: React.FC = () => {
                             {r.studentId} {origStudent?.groupName ? `| ${origStudent.groupName}` : ""}
                           </div>
                         </td>
-                        <td className="p-3 text-center font-mono font-black text-indigo-700 text-sm">{r.totalPoints}</td>
+                        <td className="p-3 text-center">
+                          <div className="font-mono font-black text-indigo-700 text-sm tabular-nums">{r.totalPoints}</div>
+                          {r.studentSelfScore && (
+                            <div
+                              className="mt-0.5 inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 ring-1 ring-blue-600/15 text-xs font-semibold font-mono tabular-nums"
+                              title={r.studentSelfScore.selfComment ? `SV giải trình: ${r.studentSelfScore.selfComment}` : "Điểm sinh viên tự đánh giá"}
+                            >
+                              SV tự chấm: {r.studentSelfScore.totalPoints}đ
+                            </div>
+                          )}
+                        </td>
                         <td className="p-3 text-center">
                           <span className={`px-2 py-0.5 rounded-md text-xs font-black uppercase ${r.grade === "XUẤT SẮC" ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : r.grade === "TỐT" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : r.grade === "KHÁ" ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
                             {r.grade}

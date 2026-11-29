@@ -68,7 +68,9 @@ import {
   Globe,
   LayoutDashboard,
   IdCard,
-  Vote
+  Vote,
+  Building2,
+  Wallet
 } from "lucide-react";
 
 const AdviserIcon = ShieldAlert;
@@ -138,6 +140,11 @@ const AdminPortal = safeLazy(() => import("./components/AdminPortal"), "AdminPor
 const TeacherPortal = safeLazy(() => import("./components/TeacherPortal"), "TeacherPortal");
 const ClassStatisticsBottom = safeLazy(() => import("./components/ClassStatisticsBottom"), "ClassStatisticsBottom");
 const CongressPortal = safeLazy(() => import("./components/CongressPortal"), "CongressPortal");
+const OneStopServicesView = safeLazy(() => import("./components/OneStopServicesView"), "OneStopServicesView");
+const CurriculumTuitionView = safeLazy(() => import("./components/CurriculumTuitionView"), "CurriculumTuitionView");
+const EarlyWarningView = safeLazy(() => import("./components/EarlyWarningView"), "EarlyWarningView");
+const ResidencyDormView = safeLazy(() => import("./components/ResidencyDormView"), "ResidencyDormView");
+const RegulationAssistantModal = safeLazy(() => import("./components/RegulationAssistantModal"), "RegulationAssistantModal");
 
 const PortalLoader: React.FC = () => (
   <div className="min-h-[45vh] flex items-center justify-center">
@@ -194,10 +201,12 @@ const AppContent: React.FC = () => {
     teacherAssignments,
     syncFreshFromCloud,
     systemNotifications,
-    classCongresses
+    classCongresses,
+    serviceRequests
   } = useUniHub();
 
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
+  const [showRegulationAssistant, setShowRegulationAssistant] = useState(false);
   const [showNotificationsDropdown, setShowNotificationsDropdown] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -1100,6 +1109,17 @@ const AppContent: React.FC = () => {
       portal = <ClassStatisticsBottom />;
     } else if (activePortletTab === "DAI_HOI_CHI_DOAN") {
       portal = <CongressPortal />;
+    } else if (activePortletTab === "CHUONG_TRINH_KHUNG") {
+      portal = <CurriculumTuitionView />;
+    } else if (activePortletTab === "MOT_CUA_HANH_CHINH") {
+      portal = <OneStopServicesView />;
+    } else if (activePortletTab === "NOI_NGOAI_TRU") {
+      portal = <ResidencyDormView />;
+    } else if (
+      activePortletTab === "CANH_BAO_SOM" &&
+      [UserRole.ADVISER, UserRole.FACULTY, UserRole.TRAINING_DEPT, UserRole.ADMIN].includes(currentUser.role)
+    ) {
+      portal = <EarlyWarningView />;
     } else {
       switch (currentUser.role) {
         case UserRole.STUDENT:
@@ -1183,6 +1203,9 @@ const AppContent: React.FC = () => {
           { id: "DAI_HOI_CHI_DOAN", label: "Đại hội Chi đoàn", icon: Vote },
           { id: "DIEM", label: "Điểm số", icon: Award },
           { id: "DANG_KY_TIN_CHI", label: "Đăng ký tín chỉ", icon: BookOpen },
+          { id: "CHUONG_TRINH_KHUNG", label: "Chương trình & Học phí", icon: Wallet },
+          { id: "MOT_CUA_HANH_CHINH", label: "Một cửa Hành chính", icon: Building2 },
+          { id: "NOI_NGOAI_TRU", label: "KTX & Ngoại trú", icon: MapPin },
           { id: "THOI_KHOA_BIEU", label: "Thời khóa biểu", icon: Clock },
           { id: "HOATDONG", label: "Sự kiện & ngoại khóa", icon: Calendar },
           { id: "CLB", label: "Câu lạc bộ", icon: Users },
@@ -1227,6 +1250,9 @@ const AppContent: React.FC = () => {
           { id: "IMPORT_CLASSES", label: "Nạp Danh Sách SV Lớp Mới", icon: UploadCloud },
           { id: "LIST", label: "Danh Sách Học Vụ SV", icon: Grid },
           { id: "THOI_KHOA_BIEU", label: "Thời khóa biểu lớp", icon: Clock },
+          { id: "MOT_CUA_HANH_CHINH", label: "Một cửa Hành chính SV", icon: Building2 },
+          { id: "CANH_BAO_SOM", label: "Cảnh báo sớm học vụ", icon: ShieldAlert },
+          { id: "NOI_NGOAI_TRU", label: "KTX & Ngoại trú", icon: MapPin },
           { id: "GIAM_SAT_SI_SO", label: "Sĩ số", icon: ClipboardList },
           { id: "XET_HOC_BONG", label: "Xét Học Bổng", icon: Award }
         ];
@@ -1234,6 +1260,9 @@ const AppContent: React.FC = () => {
         return [
           { id: "STAT", label: "Theo dõi rèn luyện khoa", icon: BarChart2 },
           { id: "DAI_HOI_CHI_DOAN", label: "Đại hội Chi đoàn", icon: Vote },
+          { id: "CANH_BAO_SOM", label: "Cảnh báo sớm học vụ", icon: ShieldAlert },
+          { id: "MOT_CUA_HANH_CHINH", label: "Một cửa SV", icon: Building2 },
+          { id: "NOI_NGOAI_TRU", label: "KTX & Ngoại trú", icon: MapPin },
           { id: "LOCKS", label: "Khóa dữ liệu & Ký duyệt", icon: Lock },
           { id: "EVENTS", label: "Phát động & Cộng điểm", icon: Megaphone },
           { id: "GIAM_SAT_SI_SO", label: "Sĩ số", icon: ClipboardList }
@@ -1242,6 +1271,9 @@ const AppContent: React.FC = () => {
         return [
           { id: "CONFIG", label: "Cấu hình quy chế điểm", icon: Settings },
           { id: "DAI_HOI_CHI_DOAN", label: "Đại hội Chi đoàn", icon: Vote },
+          { id: "MOT_CUA_HANH_CHINH", label: "Một cửa Hành chính SV", icon: Building2 },
+          { id: "CANH_BAO_SOM", label: "Cảnh báo sớm học vụ", icon: ShieldAlert },
+          { id: "NOI_NGOAI_TRU", label: "KTX & Ngoại trú", icon: MapPin },
           { id: "PERIOD", label: "Quản lý Đợt đánh giá", icon: Clock },
           { id: "STATIONS", label: "Vận hành & Giám sát hệ thống", icon: Cpu },
           { id: "CLUBS", label: "Quản lý Tổ chức & CLB", icon: Users },
@@ -1270,6 +1302,9 @@ const AppContent: React.FC = () => {
       case UserRole.ADVISER:
         return [
           { id: "ADVISER_DUYETDEM", label: "Thống kê & Xét duyệt lớp", icon: BookOpen },
+          { id: "CANH_BAO_SOM", label: "Cảnh báo sớm học vụ", icon: ShieldAlert },
+          { id: "MOT_CUA_HANH_CHINH", label: "Một cửa SV", icon: Building2 },
+          { id: "NOI_NGOAI_TRU", label: "KTX & Ngoại trú", icon: MapPin },
           { id: "DAI_HOI_CHI_DOAN", label: "Đại hội Chi đoàn", icon: Vote },
           { id: "ADVISER_MINHCHUNG", label: "Minh chứng của lớp", icon: FileText },
           { id: "ADVISER_NOTIFICATIONS", label: "Nhật ký sĩ số & Thư từ lớp", icon: MessageSquare },
@@ -1286,6 +1321,13 @@ const AppContent: React.FC = () => {
   const getTabBadgeCount = (tabId: string): number => {
     if (!currentUser) return 0;
     
+    if (tabId === "MOT_CUA_HANH_CHINH") {
+      if ([UserRole.ADMIN, UserRole.TRAINING_DEPT, UserRole.FACULTY, UserRole.ADVISER].includes(currentUser.role)) {
+        return serviceRequests.filter(r => r.status === "SUBMITTED" || r.status === "PROCESSING").length;
+      }
+      return 0;
+    }
+
     if (tabId === "DAI_HOI_CHI_DOAN") {
       if (currentUser.role === UserRole.STUDENT || currentUser.role === UserRole.CLASS_MONITOR) {
         const allKnown = students.length > 0 ? students : SEED_STUDENTS;
@@ -1490,6 +1532,16 @@ const AppContent: React.FC = () => {
         </div>
 
           <div className="flex items-center gap-2.5 font-sans">
+            {/* Trợ lý Sổ tay Quy chế AI Quick Button */}
+            <button
+              type="button"
+              onClick={() => setShowRegulationAssistant(true)}
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 ring-1 ring-blue-600/15 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
+              title="Tra cứu Sổ tay Quy chế & Pháp chế Sinh viên AI"
+            >
+              <Sparkles size={15} className="text-blue-600 shrink-0" />
+              <span className="hidden lg:inline">Sổ tay Quy chế AI</span>
+            </button>
             
             {/* Stream indicator pill */}
             {isStudentPortal() ? (
@@ -2755,6 +2807,16 @@ const AppContent: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Trợ lý Sổ tay Quy chế AI Modal */}
+      {showRegulationAssistant && (
+        <Suspense fallback={null}>
+          <RegulationAssistantModal
+            isOpen={showRegulationAssistant}
+            onClose={() => setShowRegulationAssistant(false)}
+          />
+        </Suspense>
       )}
 
     </div>

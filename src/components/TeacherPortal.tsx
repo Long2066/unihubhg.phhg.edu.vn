@@ -32,11 +32,13 @@ import {
   Clock,
   Send,
   Calendar,
+  CalendarCheck,
   Plus,
   X
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { notifyToast, requestConfirm } from "./UiFeedback";
+import { CourseAttendancePanel } from "./CourseAttendancePanel";
 
 type TeacherExcelCellValue = string | number | null | undefined;
 
@@ -931,7 +933,7 @@ export const TeacherPortal: React.FC = () => {
   const [selectedSemester, setSelectedSemester] = useState<string>(period?.id || "HOCKY_1_2026_2027");
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [activePortalTab, setActivePortalTab] = useState<"GRADES" | "APPEALS">("GRADES");
+  const [activePortalTab, setActivePortalTab] = useState<"GRADES" | "ATTENDANCE" | "APPEALS">("GRADES");
   
   // Modal states
   const [showUnlockModal, setShowUnlockModal] = useState<boolean>(false);
@@ -1574,12 +1576,12 @@ export const TeacherPortal: React.FC = () => {
         </div>
       )}
 
-      {/* Sub-tabs: Nhập Điểm vs Đơn Phúc Khảo */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      {/* Sub-tabs: Nhập Điểm, Điểm danh Học phần & Đơn Phúc Khảo */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
           type="button"
           onClick={() => setActivePortalTab("GRADES")}
-          className={`px-4 py-2 text-xs font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer ${
+          className={`min-h-[44px] px-4 py-2 text-xs font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer ${
             activePortalTab === "GRADES"
               ? "bg-blue-600 text-white shadow-sm"
               : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
@@ -1590,8 +1592,20 @@ export const TeacherPortal: React.FC = () => {
         </button>
         <button
           type="button"
+          onClick={() => setActivePortalTab("ATTENDANCE")}
+          className={`min-h-[44px] px-4 py-2 text-xs font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer ${
+            activePortalTab === "ATTENDANCE"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+          }`}
+        >
+          <CalendarCheck size={15} />
+          <span>Điểm danh HP &amp; Tính CC</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setActivePortalTab("APPEALS")}
-          className={`px-4 py-2 text-xs font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer relative ${
+          className={`min-h-[44px] px-4 py-2 text-xs font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer relative ${
             activePortalTab === "APPEALS"
               ? "bg-blue-600 text-white shadow-sm"
               : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
@@ -2013,6 +2027,68 @@ export const TeacherPortal: React.FC = () => {
           )}
         </div>
       </div>
+      )}
+
+      {/* ATTENDANCE TAB: Course Section Attendance & Automatic CC Sync */}
+      {activePortalTab === "ATTENDANCE" && (
+        <div className="space-y-4">
+          {myAssignments.length > 0 && (
+            <div className="bg-white rounded-2xl p-4 shadow-sm ring-1 ring-slate-900/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Chọn lớp học phần điểm danh</div>
+                <div className="text-sm font-bold text-slate-900 mt-0.5">
+                  {activeAssignment ? `${activeAssignment.subjectCode} — ${activeAssignment.subjectName} (${activeAssignment.classId})` : "Chưa chọn lớp học phần"}
+                </div>
+              </div>
+              <select
+                value={selectedAssignmentId}
+                onChange={(e) => setSelectedAssignmentId(e.target.value)}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              >
+                {myAssignments.map(a => (
+                  <option key={a.id} value={a.id}>
+                    {a.subjectCode} - {a.subjectName} ({a.classId})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {activeAssignment ? (
+            <CourseAttendancePanel
+              assignment={activeAssignment}
+              currentGrades={currentGrades}
+              isLocked={Boolean(isLocked)}
+              onSyncCcScores={(ccMap) => {
+                setCurrentGrades(prev =>
+                  prev.map(row => {
+                    const info = ccMap[row.studentId];
+                    if (!info) return row;
+                    const cleanedNotes = (row.notes || "")
+                      .replace(/\s*\|?\s*Không đủ ĐK dự thi \(>20%\)/g, "")
+                      .trim();
+                    const nextNotes = info.bannedFromExam
+                      ? (cleanedNotes ? `${cleanedNotes} | Không đủ ĐK dự thi (>20%)` : "Không đủ ĐK dự thi (>20%)")
+                      : cleanedNotes;
+                    return calculateSingleRow({
+                      ...row,
+                      cc: String(info.cc),
+                      notes: nextNotes
+                    });
+                  })
+                );
+                setSaveSuccessMsg("Đã đồng bộ điểm chuyên cần (CC) & cảnh báo cấm thi sang Sổ điểm học phần!");
+                setTimeout(() => setSaveSuccessMsg(""), 4000);
+              }}
+            />
+          ) : (
+            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 shadow-sm space-y-2">
+              <AlertCircle size={36} className="mx-auto text-amber-500" />
+              <h3 className="text-base font-bold text-slate-800">Chưa có lớp học phần được phân công</h3>
+              <p className="text-xs text-slate-500">Vui lòng chọn học kỳ khác hoặc liên hệ Phòng Đào tạo để được phân công giảng dạy.</p>
+            </div>
+          )}
+        </div>
       )}
 
       {/* APPEALS TAB: List and Process Grade Appeals */}

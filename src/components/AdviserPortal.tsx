@@ -855,7 +855,17 @@ export const AdviserPortal: React.FC = () => {
                           <td className="p-3 font-mono text-slate-500 font-semibold">{res.studentId}</td>
                           <td className="p-3 font-extrabold text-slate-900">{res.studentName}</td>
                           <td className="p-3 text-center font-mono text-slate-500">{origStudent?.academicDataByPeriod?.[selectedSemesterId]?.gpa?.toFixed(2) || origStudent?.gpa?.toFixed(2) || "Chưa nhập"}</td>
-                          <td className="p-3 text-center font-black text-slate-900 text-sm font-mono">{res.totalPoints}đ</td>
+                          <td className="p-3 text-center">
+                            <div className="font-black text-slate-900 text-sm font-mono tabular-nums">{res.totalPoints}đ</div>
+                            {res.studentSelfScore && (
+                              <div
+                                className="mt-0.5 inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 ring-1 ring-blue-600/15 text-xs font-semibold font-mono tabular-nums"
+                                title={res.studentSelfScore.selfComment ? `SV giải trình: ${res.studentSelfScore.selfComment}` : "Điểm sinh viên tự đánh giá"}
+                              >
+                                SV tự chấm: {res.studentSelfScore.totalPoints}đ
+                              </div>
+                            )}
+                          </td>
                           <td className="p-3 text-center">
                             <span className={`px-2 py-0.5 rounded text-xs font-black tracking-wide border ${getRankColorLight(res.totalPoints)}`}>
                               {res.grade}

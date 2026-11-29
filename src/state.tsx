@@ -85,7 +85,13 @@ import {
   CongressCandidate,
   CongressVote,
   BallotBoxType,
-  BallotBoxStatus
+  BallotBoxStatus,
+  CourseAttendanceSession,
+  StudentServiceRequest,
+  ServiceRequestStatus,
+  StudentResidencyRecord,
+  EarlyWarningIntervention,
+  StudentGraduationChecklist
 } from "./types";
 import { getRouteForTab, getTabFromPath, getPageTitle } from "./utils/routeUtils";
 import { 
@@ -291,6 +297,23 @@ interface UniHubContextType {
   receiveCongressMinutesByYouthUnion: (congressId: string, receiverName?: string) => Promise<void>;
   approveCongressFinal: (congressId: string) => Promise<void>;
   setCongressYouthUnionPermission: (congressId: string | "ALL", action: "OPEN" | "CLOSE", actorName?: string) => Promise<void>;
+
+  // Giai đoạn 5: Các phân hệ Đại học Số chuyên nghiệp (V5)
+  submitStudentSelfScore: (studentId: string, scores: { studyPoints: number; violationPoints: number; extracurricularPoints: number; communityPoints: number; achievementPoints: number; selfComment?: string }) => Promise<void>;
+  courseAttendanceSessions: CourseAttendanceSession[];
+  saveCourseAttendanceSession: (session: CourseAttendanceSession) => Promise<void>;
+  deleteCourseAttendanceSession: (sessionId: string) => Promise<void>;
+  serviceRequests: StudentServiceRequest[];
+  submitServiceRequest: (req: Omit<StudentServiceRequest, "id" | "ticketCode" | "status" | "submittedAt" | "updatedAt" | "verificationCode">) => Promise<StudentServiceRequest>;
+  updateServiceRequestStatus: (requestId: string, status: ServiceRequestStatus, handlerNote?: string) => Promise<void>;
+  cancelServiceRequest: (requestId: string) => Promise<void>;
+  residencyRecords: StudentResidencyRecord[];
+  saveResidencyRecord: (record: Omit<StudentResidencyRecord, "updatedAt">) => Promise<void>;
+  verifyResidencyRecord: (studentId: string, verified: boolean, note?: string) => Promise<void>;
+  earlyWarningLogs: EarlyWarningIntervention[];
+  addEarlyWarningIntervention: (entry: Omit<EarlyWarningIntervention, "id" | "createdAt">) => Promise<void>;
+  graduationChecklists: Record<string, StudentGraduationChecklist>;
+  saveGraduationChecklist: (checklist: StudentGraduationChecklist) => Promise<void>;
 }
 
 export const normalizeClassId = (classId: string | undefined | null): string => {
@@ -1052,6 +1075,43 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       } catch {}
     }
     return SEED_CLASS_CONGRESSES;
+  });
+
+  // Giai đoạn 5 states
+  const [courseAttendanceSessions, setCourseAttendanceSessions] = useState<CourseAttendanceSession[]>(() => {
+    try {
+      const c = localStorage.getItem("unihub_courseAttendanceSessions");
+      if (c) return JSON.parse(c);
+    } catch {}
+    return [];
+  });
+  const [serviceRequests, setServiceRequests] = useState<StudentServiceRequest[]>(() => {
+    try {
+      const c = localStorage.getItem("unihub_serviceRequests");
+      if (c) return JSON.parse(c);
+    } catch {}
+    return [];
+  });
+  const [residencyRecords, setResidencyRecords] = useState<StudentResidencyRecord[]>(() => {
+    try {
+      const c = localStorage.getItem("unihub_residencyRecords");
+      if (c) return JSON.parse(c);
+    } catch {}
+    return [];
+  });
+  const [earlyWarningLogs, setEarlyWarningLogs] = useState<EarlyWarningIntervention[]>(() => {
+    try {
+      const c = localStorage.getItem("unihub_earlyWarningLogs");
+      if (c) return JSON.parse(c);
+    } catch {}
+    return [];
+  });
+  const [graduationChecklists, setGraduationChecklists] = useState<Record<string, StudentGraduationChecklist>>(() => {
+    try {
+      const c = localStorage.getItem("unihub_graduationChecklists");
+      if (c) return JSON.parse(c);
+    } catch {}
+    return {};
   });
 
   const allSemesters = React.useMemo<SemesterItem[]>(() => {
@@ -2186,8 +2246,35 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       cacheCollection<FacultyReviewState>("facultyReviews", setFacultyReviews),
       cacheCollection<CreditEnrollment>("creditEnrollments", setCreditEnrollments, items => items.sort((a, b) => new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime())),
       cacheCollection<CongressCampaign>("congressCampaigns", setCongressCampaigns),
-      cacheCollection<ClassCongress>("classCongresses", setClassCongresses)
+      cacheCollection<ClassCongress>("classCongresses", setClassCongresses),
+      cacheCollection<CourseAttendanceSession>("courseAttendanceSessions", setCourseAttendanceSessions, items => items.sort((a, b) => b.sessionDate.localeCompare(a.sessionDate))),
+      cacheCollection<StudentServiceRequest>("serviceRequests", setServiceRequests, items => items.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())),
+      cacheCollection<StudentResidencyRecord>("residencyRecords", setResidencyRecords),
+      onSnapshot(
+        collection(db, "graduationChecklists"),
+        (snap) => {
+          const map: Record<string, StudentGraduationChecklist> = {};
+          snap.docs.forEach(d => {
+            const val = d.data() as StudentGraduationChecklist;
+            map[val.studentId || d.id] = { ...val, studentId: val.studentId || d.id };
+          });
+          setGraduationChecklists(map);
+          try { localStorage.setItem("unihub_graduationChecklists", JSON.stringify(map)); } catch {}
+        },
+        (error) => console.warn("Firestore listener failed for graduationChecklists:", error)
+      )
     ];
+
+    if (
+      currentUser?.role === UserRole.ADMIN ||
+      currentUser?.role === UserRole.TRAINING_DEPT ||
+      currentUser?.role === UserRole.FACULTY ||
+      currentUser?.role === UserRole.ADVISER
+    ) {
+      unsubscribers.push(
+        cacheCollection<EarlyWarningIntervention>("earlyWarningLogs", setEarlyWarningLogs, items => items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()))
+      );
+    }
 
     if (currentUser?.role === UserRole.ADMIN) {
       unsubscribers.push(
@@ -3237,9 +3324,10 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       achievementPoints = Math.min(maxTC5, achievementPoints);
 
-      // Apply manually adjusted scores by Adviser / BCS / Admin & preserve Group Leader scores if previously recorded
+      // Apply manually adjusted scores by Adviser / BCS / Admin & preserve Group Leader & Student Self scores if previously recorded
       const oldRes = results.find(r => r.studentId === student.id && (!r.periodId || r.periodId === period.id));
       const preservedGroupLeaderScore = oldRes?.groupLeaderScore;
+      const preservedStudentSelfScore = oldRes?.studentSelfScore;
 
       // Re-apply manual adjustments logged on previous state so automatic recalculation never wipes them
       const manualLogs = (oldRes?.logs || []).filter(
@@ -3307,6 +3395,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         status,
         adviserNotes,
         ...(preservedGroupLeaderScore ? { groupLeaderScore: preservedGroupLeaderScore } : {}),
+        ...(preservedStudentSelfScore ? { studentSelfScore: preservedStudentSelfScore } : {}),
         logs
       };
     });
@@ -7452,8 +7541,88 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
     }
 
+    // Kiểm tra học phần đã học trước đó của sinh viên (phục vụ kiểm tra tiên quyết & phân loại Học mới / Học lại / Cải thiện)
+    const passedSubjectCodes = new Set<string>();
+    const failedSubjectCodes = new Set<string>();
+    subjectGradeSheets.forEach(sheet => {
+      const g = sheet.grades?.find(row => row.studentId === studentId);
+      if (g) {
+        const code = (sheet.subjectCode || "").trim().toUpperCase();
+        const score10 = Number(g.tb10);
+        const letter = String(g.diemChu || "").trim().toUpperCase();
+        if (letter === "F" || (!isNaN(score10) && score10 < (gradingRules?.passScoreMin10 ?? 4.0))) {
+          failedSubjectCodes.add(code);
+        } else if (letter || !isNaN(score10)) {
+          passedSubjectCodes.add(code);
+        }
+      }
+    });
+
+    // Kiểm tra sĩ số tối đa, học phần tiên quyết và xung đột Thời khóa biểu
+    const existingOfferingObjs = existingEnrollments
+      .map(e => courseOfferings.find(o => o.id === e.offeringId))
+      .filter((o): o is CourseOffering => Boolean(o));
+
+    const hasScheduleOverlap = (a: CourseOffering, b: CourseOffering) => {
+      if (!a.scheduleDayOfWeek || !b.scheduleDayOfWeek) return false;
+      if (a.scheduleDayOfWeek !== b.scheduleDayOfWeek) return false;
+      const aStart = a.scheduleStartPeriod || 1;
+      const aEnd = a.scheduleEndPeriod || aStart;
+      const bStart = b.scheduleStartPeriod || 1;
+      const bEnd = b.scheduleEndPeriod || bStart;
+      return aStart <= bEnd && bStart <= aEnd;
+    };
+
+    for (const off of newOfferings) {
+      // 1. Sĩ số tối đa lớp học phần
+      if (off.maxCapacity && off.maxCapacity > 0) {
+        const currentCount = creditEnrollments.filter(e => e.offeringId === off.id && e.isActive).length;
+        if (currentCount >= off.maxCapacity && currentUser?.role === UserRole.STUDENT) {
+          return {
+            success: false,
+            message: `Lớp học phần "${off.subjectName}" (${off.subjectCode}) đã đủ sĩ số tối đa (${currentCount}/${off.maxCapacity} SV).`
+          };
+        }
+      }
+
+      // 2. Học phần tiên quyết
+      if (off.prerequisites && off.prerequisites.length > 0 && currentUser?.role === UserRole.STUDENT) {
+        const missingPrereqs = off.prerequisites
+          .map(p => p.trim().toUpperCase())
+          .filter(p => p && !passedSubjectCodes.has(p));
+        if (missingPrereqs.length > 0) {
+          return {
+            success: false,
+            message: `Chưa đạt học phần tiên quyết [${missingPrereqs.join(", ")}] để đăng ký môn "${off.subjectName}" (${off.subjectCode}).`
+          };
+        }
+      }
+
+      // 3. Chống trùng tiết Thời khóa biểu
+      const conflictExisting = existingOfferingObjs.find(ex => hasScheduleOverlap(off, ex));
+      if (conflictExisting) {
+        return {
+          success: false,
+          message: `Trùng lịch học (Thứ ${off.scheduleDayOfWeek}, tiết ${off.scheduleStartPeriod}-${off.scheduleEndPeriod}) giữa "${off.subjectName}" và học phần đã đăng ký "${conflictExisting.subjectName}".`
+        };
+      }
+      const conflictBatch = newOfferings.find(other => other.id !== off.id && hasScheduleOverlap(off, other));
+      if (conflictBatch) {
+        return {
+          success: false,
+          message: `Hai học phần đang chọn "${off.subjectName}" và "${conflictBatch.subjectName}" bị trùng lịch học (Thứ ${off.scheduleDayOfWeek}).`
+        };
+      }
+    }
+
     for (const off of newOfferings) {
       const enrollmentId = `ENROLL_${studentId}_${activePeriod.semesterId}_${off.subjectCode}`;
+      const codeUpper = off.subjectCode.trim().toUpperCase();
+      const enrollmentType: CreditEnrollment["enrollmentType"] = failedSubjectCodes.has(codeUpper)
+        ? "HOC_LAI"
+        : passedSubjectCodes.has(codeUpper)
+          ? "CAI_THIEN"
+          : "HOC_MOI";
       const item: CreditEnrollment = {
         id: enrollmentId,
         periodId: activePeriod.id,
@@ -7466,6 +7635,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         subjectName: off.subjectName,
         credits: off.credits,
         teacherName: off.teacherName,
+        enrollmentType,
         registeredAt: new Date().toISOString(),
         registeredBy: (currentUser?.role === UserRole.STUDENT) ? "STUDENT" : "TRAINING_DEPT",
         isActive: true
@@ -8135,6 +8305,288 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  // =========================================================
+  // GIAI ĐOẠN 5: CÁC PHÂN HỆ ĐẠI HỌC SỐ CHUYÊN NGHIỆP (V5)
+  // =========================================================
+
+  const submitStudentSelfScore = async (
+    studentId: string,
+    scores: {
+      studyPoints: number;
+      violationPoints: number;
+      extracurricularPoints: number;
+      communityPoints: number;
+      achievementPoints: number;
+      selfComment?: string;
+    }
+  ) => {
+    if (!currentUser) return;
+    const isSelf =
+      currentUser.role === UserRole.STUDENT &&
+      (currentUser.targetId?.toLowerCase() === studentId.toLowerCase() ||
+        currentUser.username?.toLowerCase() === studentId.toLowerCase());
+    if (!isSelf && currentUser.role !== UserRole.ADMIN) {
+      notifyToast("Bạn chỉ có thể nộp phiếu tự đánh giá rèn luyện của chính mình.", "error");
+      return;
+    }
+
+    const safeStudy = Math.max(0, Math.min(20, Math.round(Number(scores.studyPoints) || 0)));
+    const safeViolation = Math.max(0, Math.min(25, Math.round(Number(scores.violationPoints) || 0)));
+    const safeExtra = Math.max(0, Math.min(30, Math.round(Number(scores.extracurricularPoints) || 0)));
+    const safeComm = Math.max(0, Math.min(15, Math.round(Number(scores.communityPoints) || 0)));
+    const safeAchieve = Math.max(0, Math.min(10, Math.round(Number(scores.achievementPoints) || 0)));
+    const safeTotal = safeStudy + safeViolation + safeExtra + safeComm + safeAchieve;
+
+    const selfPayload = {
+      studyPoints: safeStudy,
+      violationPoints: safeViolation,
+      extracurricularPoints: safeExtra,
+      communityPoints: safeComm,
+      achievementPoints: safeAchieve,
+      totalPoints: safeTotal,
+      selfComment: (scores.selfComment || "").trim().slice(0, 500),
+      submittedAt: new Date().toISOString()
+    };
+
+    const updatedResults = results.map(r => {
+      if (r.studentId.toLowerCase() === studentId.toLowerCase() && (!r.periodId || r.periodId === period.id)) {
+        return { ...r, studentSelfScore: selfPayload };
+      }
+      return r;
+    });
+    setResults(updatedResults);
+    saveToStorage("unihub_results", updatedResults);
+
+    const matched = updatedResults.find(r => r.studentId.toLowerCase() === studentId.toLowerCase() && (!r.periodId || r.periodId === period.id));
+    if (matched) {
+      const docId = `${matched.studentId}_${matched.periodId || period.id}`;
+      await setDoc(doc(db, "results", docId), sanitizeForFirestore(matched), { merge: true }).catch(err => {
+        console.warn("Lỗi lưu phiếu tự chấm ĐRL Firestore:", err);
+      });
+    }
+  };
+
+  const saveCourseAttendanceSession = async (session: CourseAttendanceSession) => {
+    if (!currentUser) return;
+    const isAuthorized =
+      currentUser.role === UserRole.ADMIN ||
+      currentUser.role === UserRole.TRAINING_DEPT ||
+      currentUser.role === UserRole.TEACHER;
+    if (!isAuthorized) return;
+
+    const now = new Date().toISOString();
+    const clean = sanitizeForFirestore({
+      ...session,
+      id: session.id || `CATT_${session.assignmentId}_${session.sessionDate}_${Date.now()}`,
+      classId: normalizeClassId(session.classId),
+      createdAt: session.createdAt || now,
+      updatedAt: now
+    });
+
+    setCourseAttendanceSessions(prev => {
+      const exists = prev.some(s => s.id === clean.id);
+      const next = exists ? prev.map(s => (s.id === clean.id ? clean : s)) : [clean, ...prev];
+      try { localStorage.setItem("unihub_courseAttendanceSessions", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    await setDoc(doc(db, "courseAttendanceSessions", clean.id), clean, { merge: true });
+  };
+
+  const deleteCourseAttendanceSession = async (sessionId: string) => {
+    if (!currentUser) return;
+    const isAuthorized =
+      currentUser.role === UserRole.ADMIN ||
+      currentUser.role === UserRole.TRAINING_DEPT ||
+      currentUser.role === UserRole.TEACHER;
+    if (!isAuthorized) return;
+
+    setCourseAttendanceSessions(prev => {
+      const next = prev.filter(s => s.id !== sessionId);
+      try { localStorage.setItem("unihub_courseAttendanceSessions", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    await deleteDoc(doc(db, "courseAttendanceSessions", sessionId)).catch(() => {});
+  };
+
+  const submitServiceRequest = async (
+    req: Omit<StudentServiceRequest, "id" | "ticketCode" | "status" | "submittedAt" | "updatedAt" | "verificationCode">
+  ): Promise<StudentServiceRequest> => {
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const randCode = Math.random().toString(36).slice(2, 6).toUpperCase();
+    const ticketCode = `HS-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${randCode}`;
+    const verifySig = `${req.studentId.slice(-4).toUpperCase()}-${randCode}`;
+
+    const item: StudentServiceRequest = sanitizeForFirestore({
+      ...req,
+      id: `SRV_${Date.now()}_${randCode}`,
+      ticketCode,
+      classId: normalizeClassId(req.classId),
+      status: "SUBMITTED",
+      submittedAt: nowIso,
+      updatedAt: nowIso,
+      verificationCode: verifySig
+    });
+
+    setServiceRequests(prev => {
+      const next = [item, ...prev];
+      try { localStorage.setItem("unihub_serviceRequests", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    await setDoc(doc(db, "serviceRequests", item.id), item, { merge: true });
+    return item;
+  };
+
+  const updateServiceRequestStatus = async (
+    requestId: string,
+    status: ServiceRequestStatus,
+    handlerNote?: string
+  ) => {
+    if (!currentUser) return;
+    const isAuthorized =
+      currentUser.role === UserRole.ADMIN ||
+      currentUser.role === UserRole.TRAINING_DEPT ||
+      currentUser.role === UserRole.FACULTY ||
+      currentUser.role === UserRole.ADVISER;
+    if (!isAuthorized) return;
+
+    const nowIso = new Date().toISOString();
+    const handlerName = currentUser.name || currentUser.username || "Cán bộ Một cửa";
+
+    setServiceRequests(prev => {
+      const next = prev.map(r =>
+        r.id === requestId
+          ? { ...r, status, handledBy: handlerName, handlerNote: handlerNote ?? r.handlerNote, updatedAt: nowIso }
+          : r
+      );
+      try { localStorage.setItem("unihub_serviceRequests", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    await setDoc(
+      doc(db, "serviceRequests", requestId),
+      sanitizeForFirestore({
+        status,
+        handledBy: handlerName,
+        ...(handlerNote !== undefined ? { handlerNote } : {}),
+        updatedAt: nowIso
+      }),
+      { merge: true }
+    );
+  };
+
+  const cancelServiceRequest = async (requestId: string) => {
+    const target = serviceRequests.find(r => r.id === requestId);
+    if (!target || !currentUser) return;
+    const isOwner =
+      currentUser.role === UserRole.STUDENT &&
+      target.studentId.toLowerCase() === (currentUser.targetId || currentUser.username || "").toLowerCase() &&
+      target.status === "SUBMITTED";
+    const isStaff = currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.TRAINING_DEPT;
+    if (!isOwner && !isStaff) return;
+
+    setServiceRequests(prev => {
+      const next = prev.filter(r => r.id !== requestId);
+      try { localStorage.setItem("unihub_serviceRequests", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    await deleteDoc(doc(db, "serviceRequests", requestId)).catch(() => {});
+  };
+
+  const saveResidencyRecord = async (record: Omit<StudentResidencyRecord, "updatedAt">) => {
+    if (!currentUser) return;
+    const docId = (record.id || record.studentId).trim();
+    if (!docId) return;
+
+    const clean: StudentResidencyRecord = sanitizeForFirestore({
+      ...record,
+      id: docId,
+      studentId: record.studentId.trim(),
+      classId: normalizeClassId(record.classId),
+      verified: currentUser.role === UserRole.STUDENT ? false : Boolean(record.verified),
+      updatedAt: new Date().toISOString()
+    });
+
+    setResidencyRecords(prev => {
+      const exists = prev.some(r => r.id === docId || r.studentId === clean.studentId);
+      const next = exists ? prev.map(r => (r.id === docId || r.studentId === clean.studentId ? clean : r)) : [clean, ...prev];
+      try { localStorage.setItem("unihub_residencyRecords", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    await setDoc(doc(db, "residencyRecords", docId), clean, { merge: true });
+  };
+
+  const verifyResidencyRecord = async (studentId: string, verified: boolean, note?: string) => {
+    if (!currentUser) return;
+    const isAuthorized =
+      currentUser.role === UserRole.ADMIN ||
+      currentUser.role === UserRole.TRAINING_DEPT ||
+      currentUser.role === UserRole.FACULTY ||
+      currentUser.role === UserRole.ADVISER;
+    if (!isAuthorized) return;
+
+    const nowIso = new Date().toISOString();
+    const verifier = currentUser.name || currentUser.username || "Cán bộ quản lý";
+
+    setResidencyRecords(prev => {
+      const next = prev.map(r =>
+        r.studentId === studentId || r.id === studentId
+          ? { ...r, verified, verifiedBy: verifier, verifiedAt: nowIso, ...(note !== undefined ? { note } : {}), updatedAt: nowIso }
+          : r
+      );
+      try { localStorage.setItem("unihub_residencyRecords", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    await setDoc(
+      doc(db, "residencyRecords", studentId),
+      sanitizeForFirestore({
+        verified,
+        verifiedBy: verifier,
+        verifiedAt: nowIso,
+        ...(note !== undefined ? { note } : {}),
+        updatedAt: nowIso
+      }),
+      { merge: true }
+    );
+  };
+
+  const addEarlyWarningIntervention = async (entry: Omit<EarlyWarningIntervention, "id" | "createdAt">) => {
+    if (!currentUser) return;
+    const isAuthorized =
+      currentUser.role === UserRole.ADMIN ||
+      currentUser.role === UserRole.TRAINING_DEPT ||
+      currentUser.role === UserRole.FACULTY ||
+      currentUser.role === UserRole.ADVISER;
+    if (!isAuthorized) return;
+
+    const item: EarlyWarningIntervention = sanitizeForFirestore({
+      ...entry,
+      id: `EW_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      classId: normalizeClassId(entry.classId),
+      createdAt: new Date().toISOString()
+    });
+
+    setEarlyWarningLogs(prev => {
+      const next = [item, ...prev];
+      try { localStorage.setItem("unihub_earlyWarningLogs", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    await setDoc(doc(db, "earlyWarningLogs", item.id), item, { merge: true });
+  };
+
+  const saveGraduationChecklist = async (checklist: StudentGraduationChecklist) => {
+    if (!currentUser || !checklist.studentId) return;
+    const clean: StudentGraduationChecklist = sanitizeForFirestore({
+      ...checklist,
+      updatedAt: new Date().toISOString()
+    });
+    setGraduationChecklists(prev => {
+      const next = { ...prev, [clean.studentId]: clean };
+      try { localStorage.setItem("unihub_graduationChecklists", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    await setDoc(doc(db, "graduationChecklists", clean.studentId), clean, { merge: true });
+  };
+
   return (
     <UniHubContext.Provider value={{
       currentUser,
@@ -8297,7 +8749,24 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       receiveCongressMinutesByAdviser,
       receiveCongressMinutesByYouthUnion,
       approveCongressFinal,
-      setCongressYouthUnionPermission
+      setCongressYouthUnionPermission,
+
+      // Giai đoạn 5: Các phân hệ Đại học Số chuyên nghiệp (V5)
+      submitStudentSelfScore,
+      courseAttendanceSessions,
+      saveCourseAttendanceSession,
+      deleteCourseAttendanceSession,
+      serviceRequests,
+      submitServiceRequest,
+      updateServiceRequestStatus,
+      cancelServiceRequest,
+      residencyRecords,
+      saveResidencyRecord,
+      verifyResidencyRecord,
+      earlyWarningLogs,
+      addEarlyWarningIntervention,
+      graduationChecklists,
+      saveGraduationChecklist
     }}>
       {children}
     </UniHubContext.Provider>

@@ -50,6 +50,7 @@ import { uploadAvatarHybrid } from "../utils/imageCompressor";
 import { formatFacultyName } from "../utils/studentCard";
 import { CreditRegistrationStudentView } from "./CreditRegistrationStudentView";
 import { SrcApplicationModal } from "./SrcApplicationModal";
+import { StudentSelfEvaluationCard } from "./StudentSelfEvaluationCard";
 import { notifyToast } from "./UiFeedback";
 
 interface PdfMakeInstance {
@@ -446,7 +447,8 @@ export const StudentPortal: React.FC = () => {
     schedules,
     registrationPeriods,
     allSemesters,
-    classCongresses
+    classCongresses,
+    submitStudentSelfScore
   } = useUniHub();
 
   const [appealModalSubject, setAppealModalSubject] = useState<{ code: string; name: string; grade: string } | null>(null);
@@ -2401,6 +2403,16 @@ export const StudentPortal: React.FC = () => {
               ))}
             </div>
           </div>
+        )}
+
+        {/* 5b. Student Self-Evaluation Form (Thông tư 16/2015 — 5-Stage Parallel Approval) */}
+        {isSelectedCurrent && (
+          <StudentSelfEvaluationCard
+            studentId={studentId}
+            liveResult={liveResult}
+            isLocked={Boolean(period?.status === "LOCKED" || liveResult?.status === "LOCKED" || liveResult?.status === "APPROVED_ADMIN")}
+            onSubmitSelfScore={submitStudentSelfScore}
+          />
         )}
 
         {/* 6. Conduct Breakdown Accordion (5 Criteria) */}
