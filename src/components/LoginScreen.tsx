@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useUniHub } from "../state";
 import { sendPasswordResetEmail } from "firebase/auth";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { convertGoogleDriveUrlToDirectUrl } from "../types";
 import { 
@@ -301,20 +301,29 @@ export const LoginScreen: React.FC = () => {
     setForgotError("");
     setForgotStep("sending");
     try {
-      // Direct firestore query client side
-      const studentsRef = collection(db, "students");
-      const snapshot = await getDocs(studentsRef);
-      const studentDoc = snapshot.docs.find(doc => {
-        const data = doc.data();
-        return (
-          data.idCard?.trim().toLowerCase() === forgotCccd.trim().toLowerCase() &&
-          data.id?.trim().toLowerCase() === forgotMssv.trim().toLowerCase() &&
-          data.email?.trim().toLowerCase() === forgotEmail.trim().toLowerCase()
-        );
-      });
+      // Tra cứu trực tiếp đúng 1 hồ sơ theo MSSV (tương thích firestore.rules khóa list)
+      const cleanMssv = forgotMssv.trim();
+      const candidateIds = Array.from(new Set([cleanMssv.toUpperCase(), cleanMssv]));
+      let matchedData: any = null;
 
-      if (studentDoc) {
-        setFoundStudentName(studentDoc.data().name || "");
+      for (const sid of candidateIds) {
+        if (!sid) continue;
+        const snap = await getDoc(doc(db, "students", sid));
+        if (snap.exists()) {
+          const data = snap.data();
+          if (
+            data.idCard?.trim().toLowerCase() === forgotCccd.trim().toLowerCase() &&
+            (data.id || snap.id).trim().toLowerCase() === cleanMssv.toLowerCase() &&
+            data.email?.trim().toLowerCase() === forgotEmail.trim().toLowerCase()
+          ) {
+            matchedData = data;
+            break;
+          }
+        }
+      }
+
+      if (matchedData) {
+        setFoundStudentName(matchedData.name || "");
         setForgotStep("confirm");
       } else {
         setForgotError("Thông tin không khớp. Vui lòng kiểm tra lại CCCD, Mã SV và Email.");

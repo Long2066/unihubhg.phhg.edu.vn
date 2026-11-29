@@ -1390,9 +1390,28 @@ export default function App() {
         await setDoc(doc(db, "users", selectedUser.id), firestoreUser, { merge: true });
       } else {
         // === CREATING new user ===
-        const targetDocId = cleanEmail || `U_GEN_${Date.now()}`;
+        const targetDocId = cleanEmail.toLowerCase() || `U_GEN_${Date.now()}`;
         firestoreUser.id = targetDocId;
         await setDoc(doc(db, "users", targetDocId), firestoreUser);
+
+        // Tự động cấp tài khoản Firebase Authentication qua secondary app (không làm đăng xuất phiên Admin hiện tại)
+        if (cleanEmail.includes("@") && targetPassword.length >= 6) {
+          let secApp: any = null;
+          try {
+            secApp = initializeApp(firebaseConfig, `provision_${Date.now()}`);
+            const secAuth = getAuth(secApp);
+            const cred = await createUserWithEmailAndPassword(secAuth, cleanEmail, targetPassword);
+            if (cred?.user?.uid) {
+              await setDoc(doc(db, "users", cred.user.uid), { ...firestoreUser, id: cred.user.uid }, { merge: true }).catch(() => {});
+            }
+          } catch {
+            // Bỏ qua nếu email đã tồn tại trên Firebase Auth
+          } finally {
+            if (secApp) {
+              deleteApp(secApp).catch(() => {});
+            }
+          }
+        }
       }
 
       // Sync any duplicate docs for the same email/username so credentials remain synchronized

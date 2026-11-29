@@ -1130,8 +1130,9 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             updated = true;
           }
         } else {
+          const deterministicId = teacherEmail.toLowerCase();
           const newAccount: UserAccount = {
-            id: `U_TEACHER_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+            id: deterministicId,
             username: teacherEmail,
             name: assign.teacherName,
             role: UserRole.TEACHER,
@@ -1886,9 +1887,14 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, []);
 
-  const cacheCollection = <T,>(key: string, setter: React.Dispatch<React.SetStateAction<T[]>>, sorter?: (items: T[]) => T[]) => {
+  const cacheCollection = <T,>(
+    key: string,
+    setter: React.Dispatch<React.SetStateAction<T[]>>,
+    sorter?: (items: T[]) => T[],
+    customSource?: any
+  ) => {
     return onSnapshot(
-      collection(db, key),
+      customSource || collection(db, key),
       (snap) => {
         let deletedClasses: string[] = [];
         try {
@@ -2056,36 +2062,16 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     );
   };
 
-  // Realtime Firestore hydration: database is the source of truth for all core modules.
+  const [authUid, setAuthUid] = useState<string | null>(() => auth.currentUser?.uid || null);
+
+  // 1. Public Realtime Firestore hydration (an toàn trước đăng nhập — không gây permission-denied trên LoginScreen)
   useEffect(() => {
     const unsubscribers = [
-      cacheCollection<UserAccount>("users", setUsers),
-      cacheCollection<Student>("students", setStudents),
-      cacheCollection<CourseClassAssignment>("teacherAssignments", setTeacherAssignments),
-      cacheCollection<SubjectGradeSheet>("subjectGradeSheets", setSubjectGradeSheets),
       cacheCollection<Organization>("organizations", setOrganizations),
-      cacheCollection<OrganizationMember>("members", setMembers),
       cacheCollection<ExtracurricularActivity>("activities", setActivities),
-      cacheCollection<ActivityAttendance>("attendance", setAttendance),
-      cacheCollection<EvidenceSubmission>("evidence", setEvidence),
-      cacheCollection<EvaluationResult>("results", setResults),
-      cacheCollection<DailyAttendanceReport>("dailyAttendance", setDailyAttendance),
       cacheCollection<ClubAnnouncement>("announcements", setAnnouncements),
-      cacheCollection<ScheduleSlot>("schedules", setSchedules),
-      cacheCollection<ScoreFeedback>("feedbacks", setFeedbacks, items => items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())),
-      cacheCollection<GroupEvaluationCriteria>("groupCriteria", setGroupCriteria),
-      cacheCollection<GroupAttendanceReport>("groupAttendances", setGroupAttendances, items => items.sort((a, b) => new Date(b.reportedAt).getTime() - new Date(a.reportedAt).getTime())),
-      cacheCollection<SystemFeedback>("systemFeedbacks", setSystemFeedbacks, items => items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())),
-      cacheCollection<any>("systemNotifications", setSystemNotifications, items => items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())),
-      cacheCollection<PointCriteria>("criteria", setCriteria, items => items.sort((a, b) => a.id.localeCompare(b.id))),
-      cacheCollection<ClassReviewState>("classReviews", setClassReviews),
-      cacheCollection<FacultyReviewState>("facultyReviews", setFacultyReviews),
-      cacheCollection<GradeAuditLog>("gradeAuditLogs", setGradeAuditLogs, items => items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())),
       cacheCollection<RegistrationPeriod>("registrationPeriods", setRegistrationPeriods, items => items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())),
       cacheCollection<CourseOffering>("courseOfferings", setCourseOfferings, items => items.sort((a, b) => a.subjectCode.localeCompare(b.subjectCode))),
-      cacheCollection<CreditEnrollment>("creditEnrollments", setCreditEnrollments, items => items.sort((a, b) => new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime())),
-      cacheCollection<CongressCampaign>("congressCampaigns", setCongressCampaigns),
-      cacheCollection<ClassCongress>("classCongresses", setClassCongresses),
       onSnapshot(
         doc(db, "settings", "period"),
         (snap) => {
@@ -2159,30 +2145,88 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
         },
         (error) => console.warn("Firestore listener failed for settings/semesters:", error)
-      ),
-      onSnapshot(
-        collection(db, "recycleBin"),
-        (snap) => {
-          const now = Date.now();
-          const items: RecycleBinItem[] = [];
-          snap.docs.forEach(docSnap => {
-            const item = docSnap.data() as RecycleBinItem;
-            // Tự động xóa vĩnh viễn sau 7 ngày
-            if (item.expiresAt && new Date(item.expiresAt).getTime() <= now) {
-              deleteDoc(doc(db, "recycleBin", docSnap.id)).catch(() => {});
-            } else {
-              items.push({ ...item, id: docSnap.id });
-            }
-          });
-          setRecycleBin(items);
-          localStorage.setItem("unihub_recycle_bin", JSON.stringify(items));
-        },
-        (error) => console.warn("Firestore listener failed for recycleBin:", error)
       )
     ];
 
     return () => unsubscribers.forEach(unsubscribe => unsubscribe());
   }, []);
+
+  // 2. Authenticated Realtime Firestore hydration: tự động gắn ngay khi phiên Firebase Auth sẵn sàng & lọc đúng phạm vi Sinh viên
+  useEffect(() => {
+    if (!authUid) return;
+
+    const isStudentRole = currentUser?.role === UserRole.STUDENT && !currentUser?.isGroupLeader;
+    const studentTargetId = currentUser?.targetId || currentUser?.username || "";
+    const isAdminOrTraining = currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.TRAINING_DEPT;
+
+    const evidenceSource = isStudentRole && studentTargetId
+      ? query(collection(db, "evidence"), where("studentId", "==", studentTargetId))
+      : collection(db, "evidence");
+    const resultsSource = isStudentRole && studentTargetId
+      ? query(collection(db, "results"), where("studentId", "==", studentTargetId))
+      : collection(db, "results");
+
+    const unsubscribers = [
+      cacheCollection<UserAccount>("users", setUsers),
+      cacheCollection<Student>("students", setStudents),
+      cacheCollection<CourseClassAssignment>("teacherAssignments", setTeacherAssignments),
+      cacheCollection<SubjectGradeSheet>("subjectGradeSheets", setSubjectGradeSheets),
+      cacheCollection<OrganizationMember>("members", setMembers),
+      cacheCollection<ActivityAttendance>("attendance", setAttendance),
+      cacheCollection<EvidenceSubmission>("evidence", setEvidence, undefined, evidenceSource),
+      cacheCollection<EvaluationResult>("results", setResults, undefined, resultsSource),
+      cacheCollection<DailyAttendanceReport>("dailyAttendance", setDailyAttendance),
+      cacheCollection<ScheduleSlot>("schedules", setSchedules),
+      cacheCollection<ScoreFeedback>("feedbacks", setFeedbacks, items => items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())),
+      cacheCollection<GroupEvaluationCriteria>("groupCriteria", setGroupCriteria),
+      cacheCollection<GroupAttendanceReport>("groupAttendances", setGroupAttendances, items => items.sort((a, b) => new Date(b.reportedAt).getTime() - new Date(a.reportedAt).getTime())),
+      cacheCollection<any>("systemNotifications", setSystemNotifications, items => items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())),
+      cacheCollection<PointCriteria>("criteria", setCriteria, items => items.sort((a, b) => a.id.localeCompare(b.id))),
+      cacheCollection<ClassReviewState>("classReviews", setClassReviews),
+      cacheCollection<FacultyReviewState>("facultyReviews", setFacultyReviews),
+      cacheCollection<CreditEnrollment>("creditEnrollments", setCreditEnrollments, items => items.sort((a, b) => new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime())),
+      cacheCollection<CongressCampaign>("congressCampaigns", setCongressCampaigns),
+      cacheCollection<ClassCongress>("classCongresses", setClassCongresses)
+    ];
+
+    if (currentUser?.role === UserRole.ADMIN) {
+      unsubscribers.push(
+        cacheCollection<SystemFeedback>("systemFeedbacks", setSystemFeedbacks, items => items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()))
+      );
+    }
+
+    if (isAdminOrTraining || currentUser?.role === UserRole.TEACHER) {
+      unsubscribers.push(
+        cacheCollection<GradeAuditLog>("gradeAuditLogs", setGradeAuditLogs, items => items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()))
+      );
+    }
+
+    if (isAdminOrTraining) {
+      unsubscribers.push(
+        onSnapshot(
+          collection(db, "recycleBin"),
+          (snap) => {
+            const now = Date.now();
+            const items: RecycleBinItem[] = [];
+            snap.docs.forEach(docSnap => {
+              const item = docSnap.data() as RecycleBinItem;
+              // Tự động xóa vĩnh viễn sau 7 ngày
+              if (item.expiresAt && new Date(item.expiresAt).getTime() <= now) {
+                deleteDoc(doc(db, "recycleBin", docSnap.id)).catch(() => {});
+              } else {
+                items.push({ ...item, id: docSnap.id });
+              }
+            });
+            setRecycleBin(items);
+            localStorage.setItem("unihub_recycle_bin", JSON.stringify(items));
+          },
+          (error) => console.warn("Firestore listener failed for recycleBin:", error)
+        )
+      );
+    }
+
+    return () => unsubscribers.forEach(unsubscribe => unsubscribe());
+  }, [authUid, currentUser?.role, currentUser?.targetId, currentUser?.isGroupLeader]);
 
   // Listen to Firebase Auth state change to sync currentUser
   const usersRef = useRef(users);
@@ -2192,6 +2236,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (authUser) => {
+      setAuthUid(authUser?.uid || null);
       if (authUser) {
         let found = usersRef.current.find(u => 
           (u.email && authUser.email && u.email.toLowerCase() === authUser.email.toLowerCase()) || 
@@ -2205,17 +2250,36 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             }
           } catch {}
         }
+        if (!found && authUser.email) {
+          try {
+            const emailDocSnap = await getDoc(doc(db, "users", authUser.email.toLowerCase()));
+            if (emailDocSnap.exists()) {
+              found = emailDocSnap.data() as UserAccount;
+            }
+          } catch {}
+        }
         if (found) {
           found = normalizeUserAccount(found);
         }
         if (!found && authUser.email && isStudentIdentifier(authUser.email)) {
           const emailLower = authUser.email.toLowerCase();
-          const foundStudent = studentsRef.current.find(s => 
+          let foundStudent = studentsRef.current.find(s => 
             (s.email && s.email.toLowerCase() === emailLower) ||
             `${s.id.toLowerCase()}@phhg.edu.vn` === emailLower ||
             `${s.id.toLowerCase()}@unihub.edu.vn` === emailLower ||
             `${s.id.toLowerCase()}@hg.edu.vn` === emailLower
           );
+          if (!foundStudent) {
+            const localMssv = emailLower.split("@")[0].toUpperCase();
+            if (localMssv) {
+              try {
+                const studSnap = await getDoc(doc(db, "students", localMssv));
+                if (studSnap.exists()) {
+                  foundStudent = { ...studSnap.data(), id: (studSnap.data() as Student).id || studSnap.id } as Student;
+                }
+              } catch {}
+            }
+          }
           if (foundStudent) {
             found = {
               id: `U_STUD_${foundStudent.id}`,
@@ -3376,42 +3440,91 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (!lowerInput.includes("@")) {
           queryEmails.push(`${lowerInput}@phhg.edu.vn`);
         }
-        // Fetch from Firestore users
-        const userDocsSnap = await getDocs(collection(db, "users"));
-        for (const docSnap of userDocsSnap.docs) {
-          const rawDoc = { ...docSnap.data(), id: docSnap.id } as UserAccount;
-          const d = normalizeUserAccount(rawDoc);
-          const uEmail = (d.email || "").trim();
-          const uName = (d.username || "").trim();
-          const uTarget = (d.targetId || "").trim();
-          const isCandidate = queryEmails.some(q => isEmailLoginMatch(uEmail, q) || isEmailLoginMatch(uName, q)) ||
-            (inputLocalPart && (getLoginLocalPart(uEmail) === inputLocalPart || getLoginLocalPart(uName) === inputLocalPart)) ||
-            (isStudentCandidate && d.role === UserRole.STUDENT && (isStudentCodeLoginMatch(uTarget, trimmedInput) || isStudentCodeLoginMatch(uName, trimmedInput)));
-          if (isCandidate) {
-            if (checkUserPassword(d, matchedStudent)) {
-              matchedUser = d;
-              isPassValid = true;
-              setUsers(prev => [d, ...prev.filter(x => x.id !== d.id)]);
-              break;
-            } else if (!matchedUser) {
-              matchedUser = d;
-            }
+
+        // 2A. Tra cứu trực tiếp đúng 1 tài liệu (getDoc) — hoạt động 100% với firestore.rules chặn list công khai
+        if (isStudentCandidate && !matchedStudent) {
+          const rawCode = trimmedInput.includes("@") ? trimmedInput.split("@")[0] : trimmedInput;
+          const studentDocIds = Array.from(new Set([rawCode.toUpperCase(), rawCode, trimmedInput.toUpperCase(), trimmedInput])).filter(Boolean);
+          for (const sid of studentDocIds) {
+            try {
+              const snap = await getDoc(doc(db, "students", sid));
+              if (snap.exists()) {
+                const s = { ...snap.data(), id: (snap.data() as Student).id || snap.id } as Student;
+                matchedStudent = s;
+                setStudents(prev => [s, ...prev.filter(x => !isStudentCodeLoginMatch(x.id, s.id))]);
+                if (checkStudentPassword(s)) {
+                  isPassValid = true;
+                }
+                break;
+              }
+            } catch {}
           }
         }
 
-        if (!matchedStudent && isStudentCandidate) {
-          const studentDocsSnap = await getDocs(collection(db, "students"));
-          for (const docSnap of studentDocsSnap.docs) {
-            const s = { ...docSnap.data(), id: (docSnap.data() as Student).id || docSnap.id } as Student;
-            const sEmail = (s.email || "").trim();
-            const sCode = (s as any).code;
-            if (isStudentCodeLoginMatch(s.id, trimmedInput) || isStudentCodeLoginMatch(docSnap.id, trimmedInput) || (sCode && isStudentCodeLoginMatch(sCode, trimmedInput)) || (s.idCard && isIdCardLoginMatch(s.idCard, trimmedInput)) || isEmailLoginMatch(sEmail, trimmedInput)) {
-              matchedStudent = s;
-              setStudents(prev => [s, ...prev.filter(x => !isStudentCodeLoginMatch(x.id, s.id))]);
-              if (checkStudentPassword(s)) {
-                isPassValid = true;
+        if (!isPassValid) {
+          const directUserDocIds = Array.from(new Set([
+            ...queryEmails,
+            ...candidateUsers.map(u => u.id),
+            ...(matchedStudent ? [`U_STUD_${matchedStudent.id}`, matchedStudent.id] : []),
+            ...(preAuthCred?.user?.uid ? [preAuthCred.user.uid] : [])
+          ])).filter(Boolean);
+
+          for (const uid of directUserDocIds) {
+            try {
+              const snap = await getDoc(doc(db, "users", uid));
+              if (snap.exists()) {
+                const d = normalizeUserAccount({ ...snap.data(), id: snap.id } as UserAccount);
+                if (checkUserPassword(d, matchedStudent)) {
+                  matchedUser = d;
+                  isPassValid = true;
+                  setUsers(prev => [d, ...prev.filter(x => x.id !== d.id)]);
+                  break;
+                } else if (!matchedUser) {
+                  matchedUser = d;
+                }
               }
-              break;
+            } catch {}
+          }
+        }
+
+        // 2B. Chỉ quét collection nếu phiên Firebase Auth đã xác thực (preAuthCred)
+        if (!isPassValid && (preAuthCred?.user || auth.currentUser)) {
+          const userDocsSnap = await getDocs(collection(db, "users"));
+          for (const docSnap of userDocsSnap.docs) {
+            const rawDoc = { ...docSnap.data(), id: docSnap.id } as UserAccount;
+            const d = normalizeUserAccount(rawDoc);
+            const uEmail = (d.email || "").trim();
+            const uName = (d.username || "").trim();
+            const uTarget = (d.targetId || "").trim();
+            const isCandidate = queryEmails.some(q => isEmailLoginMatch(uEmail, q) || isEmailLoginMatch(uName, q)) ||
+              (inputLocalPart && (getLoginLocalPart(uEmail) === inputLocalPart || getLoginLocalPart(uName) === inputLocalPart)) ||
+              (isStudentCandidate && d.role === UserRole.STUDENT && (isStudentCodeLoginMatch(uTarget, trimmedInput) || isStudentCodeLoginMatch(uName, trimmedInput)));
+            if (isCandidate) {
+              if (checkUserPassword(d, matchedStudent)) {
+                matchedUser = d;
+                isPassValid = true;
+                setUsers(prev => [d, ...prev.filter(x => x.id !== d.id)]);
+                break;
+              } else if (!matchedUser) {
+                matchedUser = d;
+              }
+            }
+          }
+
+          if (!matchedStudent && isStudentCandidate) {
+            const studentDocsSnap = await getDocs(collection(db, "students"));
+            for (const docSnap of studentDocsSnap.docs) {
+              const s = { ...docSnap.data(), id: (docSnap.data() as Student).id || docSnap.id } as Student;
+              const sEmail = (s.email || "").trim();
+              const sCode = (s as any).code;
+              if (isStudentCodeLoginMatch(s.id, trimmedInput) || isStudentCodeLoginMatch(docSnap.id, trimmedInput) || (sCode && isStudentCodeLoginMatch(sCode, trimmedInput)) || (s.idCard && isIdCardLoginMatch(s.idCard, trimmedInput)) || isEmailLoginMatch(sEmail, trimmedInput)) {
+                matchedStudent = s;
+                setStudents(prev => [s, ...prev.filter(x => !isStudentCodeLoginMatch(x.id, s.id))]);
+                if (checkStudentPassword(s)) {
+                  isPassValid = true;
+                }
+                break;
+              }
             }
           }
         }
@@ -3519,7 +3632,8 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     if (authCred?.user?.uid) {
       try {
-        setDoc(doc(db, "users", authCred.user.uid), sanitizeForFirestore(userDoc), { merge: true }).catch(() => {});
+        await setDoc(doc(db, "users", authCred.user.uid), sanitizeForFirestore(userDoc), { merge: true }).catch(() => {});
+        setAuthUid(authCred.user.uid);
       } catch (e) {
         console.warn("setDoc auth user error:", e);
       }

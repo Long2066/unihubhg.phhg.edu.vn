@@ -68,7 +68,7 @@ service cloud.firestore {
 
     // 3. Entity Validator Utilities
     function isValidUser(data) {
-      return data.keys().hasOnly(['id', 'username', 'name', 'role', 'email', 'avatar', 'targetId', 'isGroupLeader', 'groupInCharge', 'monitorTitle', 'classSecretaryForClassId', 'updatedAt', 'password'])
+      return data.keys().hasOnly(['id', 'username', 'name', 'role', 'email', 'avatar', 'targetId', 'isGroupLeader', 'groupInCharge', 'monitorTitle', 'classSecretaryForClassId', 'createdAt', 'updatedAt', 'password'])
         && data.id is string && data.id.size() <= 128
         && data.username is string && data.username.size() <= 128
         && data.name is string && data.name.size() <= 128
@@ -246,7 +246,9 @@ service cloud.firestore {
 
     // 4. Secure Collections Match rules
     match /users/{userId} {
-      allow get, list: if isVerifiedUser();
+      // Chặn quét toàn bộ danh sách tài khoản khi chưa đăng nhập; chỉ cho phép get đúng 1 doc phục vụ đăng nhập lần đầu
+      allow get: if true;
+      allow list: if isVerifiedUser();
       allow create: if isVerifiedUser() && isValidId(userId) && (
         hasRole('ADMIN') ||
         isSuperAdmin() ||
@@ -265,7 +267,9 @@ service cloud.firestore {
     }
 
     match /students/{studentId} {
-      allow get, list: if isVerifiedUser();
+      // Chặn hoàn toàn quét/tải toàn bộ hồ sơ 44 cột sinh viên khi chưa đăng nhập; chỉ cho phép get đúng 1 MSSV khi kích hoạt tài khoản lần đầu & quên mật khẩu
+      allow get: if true;
+      allow list: if isVerifiedUser();
       allow create: if isVerifiedUser() && isValidId(studentId) && (
         hasRole('ADMIN') ||
         isSuperAdmin() ||
@@ -321,7 +325,8 @@ service cloud.firestore {
     }
 
     match /announcements/{announcementId} {
-      allow get, list: if isVerifiedUser();
+      // Tin tức & thông báo chung của Phân hiệu / Đoàn - Hội hiển thị trên trang chủ Cổng thông tin
+      allow get, list: if true;
       allow create, update: if isVerifiedUser() && isValidId(announcementId) && (
         hasRole('ADMIN') || 
         isSuperAdmin() || 
@@ -335,17 +340,21 @@ service cloud.firestore {
     }
 
     match /activities/{activityId} {
-      allow get, list: if isVerifiedUser();
+      // Danh mục sự kiện, hoạt động phong trào hiển thị công khai trên trang chủ Cổng thông tin
+      allow get, list: if true;
       allow create: if isVerifiedUser() && isValidId(activityId) && (
         hasRole('ADMIN') || 
+        isSuperAdmin() ||
         (isOrgRole() && (incoming().orgId == getUserData().targetId || (incoming().orgId == 'DOAN_HOI' && (getUserData().role == 'YOUTH_UNION' || getUserData().role == 'STUDENT_UNION'))))
       ) && isValidActivity(incoming());
       allow update: if isVerifiedUser() && isValidId(activityId) && (
         hasRole('ADMIN') || 
+        isSuperAdmin() ||
         (isOrgRole() && (incoming().orgId == getUserData().targetId || (incoming().orgId == 'DOAN_HOI' && (getUserData().role == 'YOUTH_UNION' || getUserData().role == 'STUDENT_UNION'))))
       ) && isValidActivity(incoming());
       allow delete: if isVerifiedUser() && isValidId(activityId) && (
         hasRole('ADMIN') || 
+        isSuperAdmin() ||
         (isOrgRole() && (existing().orgId == getUserData().targetId || (existing().orgId == 'DOAN_HOI' && (getUserData().role == 'YOUTH_UNION' || getUserData().role == 'STUDENT_UNION'))))
       );
     }
@@ -372,11 +381,13 @@ service cloud.firestore {
       allow get: if isVerifiedUser() && (
         existing().studentId == getUserData().targetId ||
         hasRole('ADMIN') ||
+        isSuperAdmin() ||
         ((hasRole('ADVISER') || hasRole('CLASS_MONITOR')) && getUserData().targetId == existing().classId) ||
         hasRole('FACULTY')
       );
       allow list: if isVerifiedUser() && (
         hasRole('ADMIN') ||
+        isSuperAdmin() ||
         hasRole('FACULTY') ||
         hasRole('ADVISER') ||
         hasRole('CLASS_MONITOR') ||
@@ -384,15 +395,18 @@ service cloud.firestore {
       );
       allow create: if isVerifiedUser() && isValidId(evidenceId) && (
         hasRole('ADMIN') || 
+        isSuperAdmin() ||
         (hasRole('STUDENT') && incoming().studentId == getUserData().targetId && incoming().status == 'PENDING')
       ) && isValidEvidenceSubmission(incoming());
       allow update: if isVerifiedUser() && isValidId(evidenceId) && (
         hasRole('ADMIN') || 
+        isSuperAdmin() ||
         ((hasRole('ADVISER') || hasRole('CLASS_MONITOR')) && getUserData().targetId == existing().classId && incoming().submittedAt == existing().submittedAt) ||
         (hasRole('STUDENT') && existing().studentId == getUserData().targetId && existing().status == 'PENDING' && incoming().status == 'PENDING' && incoming().studentId == existing().studentId && incoming().submittedAt == existing().submittedAt)
       ) && isValidEvidenceSubmission(incoming());
       allow delete: if isVerifiedUser() && isValidId(evidenceId) && (
         hasRole('ADMIN') || 
+        isSuperAdmin() ||
         (existing().studentId == getUserData().targetId && existing().status == 'PENDING')
       );
     }
@@ -401,12 +415,14 @@ service cloud.firestore {
       allow get: if isVerifiedUser() && (
         existing().studentId == getUserData().targetId ||
         hasRole('ADMIN') ||
+        isSuperAdmin() ||
         hasRole('TRAINING_DEPT') ||
         ((hasRole('ADVISER') || hasRole('CLASS_MONITOR')) && getUserData().targetId == existing().classId) ||
         (hasRole('FACULTY') && getUserData().targetId == existing().facultyId)
       );
       allow list: if isVerifiedUser() && (
         hasRole('ADMIN') ||
+        isSuperAdmin() ||
         hasRole('TRAINING_DEPT') ||
         hasRole('FACULTY') ||
         hasRole('ADVISER') ||
@@ -414,7 +430,7 @@ service cloud.firestore {
         (hasRole('STUDENT') && resource.data.studentId == getUserData().targetId)
       );
       allow create, update: if isVerifiedUser() && isValidId(resultId) && (
-        hasRole('ADMIN') || (
+        hasRole('ADMIN') || isSuperAdmin() || (
           (existing() == null || (existing().status != 'LOCKED' && incoming().classId == existing().classId && incoming().facultyId == existing().facultyId)) && (
             (hasRole('ADVISER') && getUserData().targetId == incoming().classId) ||
             (hasRole('CLASS_MONITOR') && getUserData().targetId == incoming().classId) ||
@@ -427,26 +443,16 @@ service cloud.firestore {
     }
 
     match /dailyAttendance/{attendanceId} {
-      allow get: if isVerifiedUser() && (
-        hasRole('ADMIN') || 
-        getUserData().targetId == existing().classId ||
-        hasRole('TRAINING_DEPT') ||
-        hasRole('FACULTY')
-      );
-      allow list: if isVerifiedUser() && (
-        hasRole('ADMIN') || 
-        hasRole('TRAINING_DEPT') ||
-        hasRole('FACULTY') ||
-        hasRole('ADVISER') ||
-        hasRole('CLASS_MONITOR')
-      );
+      allow get, list: if isVerifiedUser();
       allow create, update: if isVerifiedUser() && isValidId(attendanceId) && (
         hasRole('ADMIN') || 
+        isSuperAdmin() ||
         (hasRole('CLASS_MONITOR') && getUserData().targetId == incoming().classId) ||
         (hasRole('ADVISER') && getUserData().targetId == incoming().classId)
       ) && isValidDailyAttendanceReport(incoming());
       allow delete: if isVerifiedUser() && isValidId(attendanceId) && (
         hasRole('ADMIN') || 
+        isSuperAdmin() ||
         (hasRole('CLASS_MONITOR') && getUserData().targetId == existing().classId) ||
         (hasRole('ADVISER') && getUserData().targetId == existing().classId)
       );
