@@ -1316,7 +1316,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     
     // Save to Firestore first
     try {
-      await setDoc(doc(db, "gradeAuditLogs", item.id), item);
+      await setDoc(doc(db, "gradeAuditLogs", item.id), item, { merge: true });
     } catch (err) {
       console.warn("Failed to save audit log to Firestore:", err);
     }
@@ -2717,25 +2717,14 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setOrganizations(merged);
       }
 
-      // 4. Get Activities
+      // 4. Get Activities (DATA PRESERVATION: NEVER auto-delete historical activities from Firestore)
       const actsSnap = await getDocs(collection(db, "activities"));
       if (!actsSnap.empty) {
         const list: ExtracurricularActivity[] = [];
         actsSnap.forEach(d => list.push(d.data() as ExtracurricularActivity));
         const merged = smartMerge(list, "unihub_activities", a => a.id);
-        
-        // Auto-purge expired activities from Firestore and local cache
-        const todayStr = new Date().toISOString().split("T")[0];
-        const validActs: ExtracurricularActivity[] = [];
-        for (const act of merged) {
-          if (act.expiryDate && todayStr > act.expiryDate) {
-            deleteDoc(doc(db, "activities", act.id)).catch(e => console.warn("Lỗi auto-purge activity Firestore:", e));
-          } else {
-            validActs.push(act);
-          }
-        }
-        setActivities(validActs);
-        localStorage.setItem("unihub_activities", JSON.stringify(validActs));
+        setActivities(merged);
+        localStorage.setItem("unihub_activities", JSON.stringify(merged));
       }
 
       // 5. Get Attendance
@@ -2783,25 +2772,14 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setMembers(merged);
       }
 
-      // 10. Get Announcements
+      // 10. Get Announcements (DATA PRESERVATION: NEVER auto-delete historical announcements from Firestore)
       const annSnap = await getDocs(collection(db, "announcements"));
       if (!annSnap.empty) {
         const list: ClubAnnouncement[] = [];
         annSnap.forEach(d => list.push(d.data() as ClubAnnouncement));
         const merged = smartMerge(list, "unihub_announcements", a => a.id);
-        
-        // Auto-purge expired announcements from Firestore and local cache
-        const todayStr = new Date().toISOString().split("T")[0];
-        const validAnns: ClubAnnouncement[] = [];
-        for (const ann of merged) {
-          if (ann.expiryDate && todayStr > ann.expiryDate) {
-            deleteDoc(doc(db, "announcements", ann.id)).catch(e => console.warn("Lỗi auto-purge announcement Firestore:", e));
-          } else {
-            validAnns.push(ann);
-          }
-        }
-        setAnnouncements(validAnns);
-        localStorage.setItem("unihub_announcements", JSON.stringify(validAnns));
+        setAnnouncements(merged);
+        localStorage.setItem("unihub_announcements", JSON.stringify(merged));
       }
 
       // 11. Get System Feedbacks
@@ -3001,6 +2979,29 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         await writeCollectionDiffBatch("courseOfferings", data, item => item?.id || null);
       } else if (key === "unihub_credit_enrollments" && Array.isArray(data)) {
         await writeCollectionDiffBatch("creditEnrollments", data, item => item?.id || null);
+      } else if (key === "unihub_congress_campaigns" && Array.isArray(data)) {
+        await writeCollectionDiffBatch("congressCampaigns", data, item => item?.id || null);
+      } else if (key === "unihub_class_congresses" && Array.isArray(data)) {
+        await writeCollectionDiffBatch("classCongresses", data, item => item?.id || null);
+      } else if (key === "unihub_course_attendance_sessions" && Array.isArray(data)) {
+        await writeCollectionDiffBatch("courseAttendanceSessions", data, item => item?.id || null);
+      } else if (key === "unihub_service_requests" && Array.isArray(data)) {
+        await writeCollectionDiffBatch("serviceRequests", data, item => item?.id || null);
+      } else if (key === "unihub_residency_records" && Array.isArray(data)) {
+        await writeCollectionDiffBatch("residencyRecords", data, item => item?.studentId || item?.id || null);
+      } else if (key === "unihub_early_warning_logs" && Array.isArray(data)) {
+        await writeCollectionDiffBatch("earlyWarningLogs", data, item => item?.id || null);
+      } else if (key === "unihub_graduation_checklists" && Array.isArray(data)) {
+        await writeCollectionDiffBatch("graduationChecklists", data, item => item?.studentId || null);
+      } else if (key === "unihub_custom_semesters" && Array.isArray(data)) {
+        await setDoc(doc(db, "settings", "customSemesters"), {
+          semesters: data,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } else if (key === "unihub_system_notifications" && Array.isArray(data)) {
+        await writeCollectionDiffBatch("systemNotifications", data, item => item?.id || null);
+      } else if (key === "unihub_recycle_bin" && Array.isArray(data)) {
+        await writeCollectionDiffBatch("recycleBin", data, item => item?.id || null);
       }
     } catch (error) {
       console.warn(`Firestore upload failed for key ${key}:`, error);
@@ -5437,14 +5438,21 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const resetToSeeds = () => {
     if (!currentUser || currentUser.role !== UserRole.ADMIN) {
-      console.warn("Unauthorized attempt to reset database");
+      console.warn("Unauthorized attempt to reset local UI cache");
       return;
     }
-    // A11 FIX: signOut Firebase Auth trước để tránh race condition
+    // DATA PRESERVATION: Only clear local UI session cache; preserve local backups & NEVER overwrite Firestore
+    const preservedStudentsBackup = localStorage.getItem("unihub_students_backup");
+    const preservedUsersBackup = localStorage.getItem("unihub_users_backup");
+    const preservedAvatars = localStorage.getItem("unihub_custom_avatars");
+
     signOut(auth).catch(() => {});
     setCurrentUser(null);
-    
+
     localStorage.clear();
+    if (preservedStudentsBackup) localStorage.setItem("unihub_students_backup", preservedStudentsBackup);
+    if (preservedUsersBackup) localStorage.setItem("unihub_users_backup", preservedUsersBackup);
+    if (preservedAvatars) localStorage.setItem("unihub_custom_avatars", preservedAvatars);
     setPeriod(SEED_PERIOD);
     setUsers(SEED_USERS);
     setCriteria(SEED_CRITERIA);
@@ -5579,6 +5587,66 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setPeriod(backupData.period);
       saveToStorage("unihub_period", backupData.period);
     }
+    if (Array.isArray(backupData.registrationPeriods)) {
+      setRegistrationPeriods(backupData.registrationPeriods);
+      saveToStorage("unihub_registration_periods", backupData.registrationPeriods);
+    }
+    if (Array.isArray(backupData.courseOfferings)) {
+      setCourseOfferings(backupData.courseOfferings);
+      saveToStorage("unihub_course_offerings", backupData.courseOfferings);
+    }
+    if (Array.isArray(backupData.creditEnrollments)) {
+      setCreditEnrollments(backupData.creditEnrollments);
+      saveToStorage("unihub_credit_enrollments", backupData.creditEnrollments);
+    }
+    if (Array.isArray(backupData.customSemesters)) {
+      setCustomSemesters(backupData.customSemesters);
+      saveToStorage("unihub_custom_semesters", backupData.customSemesters);
+    }
+    if (Array.isArray(backupData.congressCampaigns)) {
+      setCongressCampaigns(backupData.congressCampaigns);
+      saveToStorage("unihub_congress_campaigns", backupData.congressCampaigns);
+    }
+    if (Array.isArray(backupData.classCongresses)) {
+      setClassCongresses(backupData.classCongresses);
+      saveToStorage("unihub_class_congresses", backupData.classCongresses);
+    }
+    if (Array.isArray(backupData.courseAttendanceSessions)) {
+      setCourseAttendanceSessions(backupData.courseAttendanceSessions);
+      saveToStorage("unihub_course_attendance_sessions", backupData.courseAttendanceSessions);
+    }
+    if (Array.isArray(backupData.serviceRequests)) {
+      setServiceRequests(backupData.serviceRequests);
+      saveToStorage("unihub_service_requests", backupData.serviceRequests);
+    }
+    if (Array.isArray(backupData.residencyRecords)) {
+      setResidencyRecords(backupData.residencyRecords);
+      saveToStorage("unihub_residency_records", backupData.residencyRecords);
+    }
+    if (Array.isArray(backupData.earlyWarningLogs)) {
+      setEarlyWarningLogs(backupData.earlyWarningLogs);
+      saveToStorage("unihub_early_warning_logs", backupData.earlyWarningLogs);
+    }
+    if (Array.isArray(backupData.graduationChecklists)) {
+      setGraduationChecklists(backupData.graduationChecklists);
+      saveToStorage("unihub_graduation_checklists", backupData.graduationChecklists);
+    }
+    if (Array.isArray(backupData.systemFeedbacks)) {
+      setSystemFeedbacks(backupData.systemFeedbacks);
+      saveToStorage("unihub_system_feedbacks", backupData.systemFeedbacks);
+    }
+    if (Array.isArray(backupData.systemNotifications)) {
+      setSystemNotifications(backupData.systemNotifications);
+      saveToStorage("unihub_system_notifications", backupData.systemNotifications);
+    }
+    if (Array.isArray(backupData.groupCriteria)) {
+      setGroupCriteria(backupData.groupCriteria);
+      saveToStorage("unihub_group_criteria", backupData.groupCriteria);
+    }
+    if (Array.isArray(backupData.recycleBin)) {
+      setRecycleBin(backupData.recycleBin);
+      saveToStorage("unihub_recycle_bin", backupData.recycleBin);
+    }
   };
 
   const saveGroupSettings = (
@@ -5668,7 +5736,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           await deleteDoc(doc(db, "users", u.id)).catch(e => console.warn("Lỗi xoá GL cũ", e));
         }
         for (const u of newUsersToSave) {
-          await setDoc(doc(db, "users", u.id), u).catch(e => console.warn("Lỗi lưu GL mới", e));
+          await setDoc(doc(db, "users", u.id), u, { merge: true }).catch(e => console.warn("Lỗi lưu GL mới", e));
         }
       } catch (err) {
         console.error("Firestore sync error for group leaders:", err);
@@ -6253,7 +6321,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       createdAt: new Date().toISOString()
     };
     try {
-      await setDoc(doc(db, "systemFeedbacks", fbId), feedback);
+      await setDoc(doc(db, "systemFeedbacks", fbId), feedback, { merge: true });
     } catch (err) {
       console.warn("Lỗi lưu systemFeedbacks Firestore:", err);
     }
@@ -6267,7 +6335,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const id = `sysnotif_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const notif = { id, title: title.trim(), message: message.trim(), type, createdAt: new Date().toISOString(), createdBy: currentUser.name };
     try {
-      await setDoc(doc(db, "systemNotifications", id), notif);
+      await setDoc(doc(db, "systemNotifications", id), notif, { merge: true });
     } catch (err) {
       console.warn("Lỗi lưu systemNotifications:", err);
     }
@@ -6946,7 +7014,7 @@ export const UniHubProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     if (db) {
-      setDoc(doc(db, "recycleBin", `CLASS_${norm}`), recycleItem).catch(err => {
+      setDoc(doc(db, "recycleBin", `CLASS_${norm}`), recycleItem, { merge: true }).catch(err => {
         console.warn("Failed to archive class to recycleBin:", err);
       });
     }

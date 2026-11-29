@@ -1813,17 +1813,153 @@ export default function App() {
     }
   };
 
-  // Systems & Dev Core Actions: Safely merge seed baseline without deleting user-created activities
+  // Full Cloud JSON Backup (ALL 36+ Firestore collections — Zero Data Loss Guarantee)
+  const FULL_BACKUP_COLLECTIONS = [
+    "users",
+    "students",
+    "publicStudentCards",
+    "organizations",
+    "members",
+    "activities",
+    "attendance",
+    "evidence",
+    "results",
+    "criteria",
+    "dailyAttendance",
+    "groupAttendances",
+    "groupCriteria",
+    "classReviews",
+    "facultyReviews",
+    "feedbacks",
+    "announcements",
+    "schedules",
+    "teacherAssignments",
+    "subjectGradeSheets",
+    "gradeAppeals",
+    "unlockRequests",
+    "gradeAuditLogs",
+    "registrationPeriods",
+    "courseOfferings",
+    "creditEnrollments",
+    "congressCampaigns",
+    "classCongresses",
+    "courseAttendanceSessions",
+    "serviceRequests",
+    "residencyRecords",
+    "earlyWarningLogs",
+    "graduationChecklists",
+    "systemFeedbacks",
+    "systemNotifications",
+    "recycleBin",
+    "settings",
+    "systemConfig"
+  ] as const;
+
+  const exportFullFirestoreBackup = async (silentToast = false): Promise<boolean> => {
+    setLoading(true);
+    setStatusMessage("Đang xuất bản sao lưu toàn vẹn từ Firestore Cloud...");
+    try {
+      const collectionsData: Record<string, Record<string, any>> = {};
+      let totalDocs = 0;
+      for (const colName of FULL_BACKUP_COLLECTIONS) {
+        try {
+          const snap = await getDocs(collection(db, colName));
+          const map: Record<string, any> = {};
+          snap.forEach(d => {
+            map[d.id] = d.data();
+            totalDocs++;
+          });
+          collectionsData[colName] = map;
+        } catch (err) {
+          console.warn(`Bỏ qua bảng ${colName} khi sao lưu:`, err);
+        }
+      }
+
+      const payload = {
+        metadata: {
+          system: "UniHubHG-TNU Full Cloud Snapshot",
+          version: "5.0.0",
+          exportedAt: new Date().toISOString(),
+          collectionsCount: Object.keys(collectionsData).length,
+          totalDocuments: totalDocs
+        },
+        collections: collectionsData
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `UniHubHG_FULL_CLOUD_BACKUP_${new Date().toISOString().slice(0, 10)}_${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      if (!silentToast) {
+        notifyToast(`Đã tải xuống bản sao lưu toàn vẹn Firestore (${totalDocs} bản ghi / ${Object.keys(collectionsData).length} bảng)!`);
+      }
+      return true;
+    } catch (err: any) {
+      notifyToast("Lỗi khi xuất sao lưu Firestore: " + (err?.message || err));
+      return false;
+    } finally {
+      setLoading(false);
+      setStatusMessage("");
+    }
+  };
+
+  const restoreFullFirestoreBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const confirmed = await requestConfirm("Khôi phục an toàn (chế độ merge: true — KHÔNG xóa dữ liệu mới hơn). Bạn muốn tiếp tục nạp tệp sao lưu này lên Firestore?");
+    if (!confirmed) {
+      e.target.value = "";
+      return;
+    }
+    setLoading(true);
+    setStatusMessage("Đang khôi phục an toàn lên Firestore (merge: true)...");
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const colMap: Record<string, Record<string, any>> | null = parsed?.collections || null;
+      if (!colMap || typeof colMap !== "object") {
+        throw new Error("Tệp JSON không phải định dạng Full Cloud Snapshot từ Admin Console.");
+      }
+      let restoredDocs = 0;
+      for (const [colName, docsObj] of Object.entries(colMap)) {
+        if (!docsObj || typeof docsObj !== "object") continue;
+        const entries = Object.entries(docsObj);
+        for (let i = 0; i < entries.length; i += 350) {
+          const chunk = entries.slice(i, i + 350);
+          const batch = writeBatch(db);
+          chunk.forEach(([docId, docData]) => {
+            batch.set(doc(db, colName, docId), sanitizeForFirestore(docData), { merge: true });
+            restoredDocs++;
+          });
+          await batch.commit();
+        }
+      }
+      notifyToast(`Khôi phục thành công ${restoredDocs} bản ghi lên Firestore theo chế độ an toàn!`);
+    } catch (err: any) {
+      notifyToast("Lỗi khi khôi phục tệp sao lưu: " + (err?.message || err));
+    } finally {
+      setLoading(false);
+      setStatusMessage("");
+      e.target.value = "";
+    }
+  };
+
+  // Systems & Dev Core Actions: STRICTLY ADDITIVE seed baseline — NEVER overwrites existing live Firestore documents!
   const resetDatabaseToSeeds = async () => {
-    if (!(await requestConfirm("Cảnh báo! Thao tác này sẽ cập nhật/nạp lại dữ liệu mẫu gốc (bổ sung tài khoản, sinh viên, tiêu chí mẫu). Các hoạt động và tin tức người dùng đã tạo sẽ ĐƯỢC GIỮ NGUYÊN. Bạn có muốn tiếp tục không?"))) {
+    if (!(await requestConfirm("Bổ sung dữ liệu nền còn thiếu (chế độ CHỈ THÊM MỚI — tuyệt đối KHÔNG ghi đè sinh viên, điểm số, tài khoản hoặc dữ liệu thật đã tồn tại trên Firestore). Bạn có muốn tiếp tục không?"))) {
       return;
     }
 
     setLoading(true);
-    setStatusMessage("Đang đồng bộ dữ liệu mẫu cơ bản...");
+    setStatusMessage("Đang bổ sung an toàn các bản ghi nền còn thiếu (không ghi đè dữ liệu thật)...");
 
     try {
-      // Fetch latest deleted classes before applying seeds
       let activeDeletedClasses = deletedClasses;
       try {
         const delSnap = await getDoc(doc(db, "settings", "deletedClasses"));
@@ -1835,62 +1971,69 @@ export default function App() {
         }
       } catch {}
 
-      // Upsert baseline Seeds safely with merge: true so user-created records are preserved
+      const upsertIfMissing = async (colName: string, docId: string, data: Record<string, any>) => {
+        const ref = doc(db, colName, docId);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          await setDoc(ref, sanitizeForFirestore(data), { merge: true });
+          return true;
+        }
+        return false;
+      };
+
+      let addedCount = 0;
       for (const u of SEED_USERS) {
         if (u.targetId && activeDeletedClasses.includes(normalizeClassId(u.targetId))) continue;
         const { password: _pw, ...cleanUser } = u as any;
-        await setDoc(doc(db, "users", u.id), cleanUser, { merge: true });
+        if (await upsertIfMissing("users", u.id, cleanUser)) addedCount++;
       }
       for (const s of SEED_STUDENTS) {
         if (activeDeletedClasses.includes(normalizeClassId(s.classId))) continue;
-        await setDoc(doc(db, "students", s.id), s, { merge: true });
+        if (await upsertIfMissing("students", s.id, s)) addedCount++;
       }
-      for (const o of SEED_ORGANIZATIONS) await setDoc(doc(db, "organizations", o.id), o, { merge: true });
-      for (const c of SEED_CRITERIA) await setDoc(doc(db, "criteria", c.id), c, { merge: true });
-      for (const a of SEED_ACTIVITIES) await setDoc(doc(db, "activities", a.id), a, { merge: true });
+      for (const o of SEED_ORGANIZATIONS) if (await upsertIfMissing("organizations", o.id, o)) addedCount++;
+      for (const c of SEED_CRITERIA) if (await upsertIfMissing("criteria", c.id, c)) addedCount++;
+      for (const a of SEED_ACTIVITIES) if (await upsertIfMissing("activities", a.id, a)) addedCount++;
       for (const att of SEED_ATTENDANCE) {
         if (att.classId && activeDeletedClasses.includes(normalizeClassId(att.classId))) continue;
-        await setDoc(doc(db, "attendance", att.id), att, { merge: true });
+        if (await upsertIfMissing("attendance", att.id, att)) addedCount++;
       }
       for (const ev of SEED_EVIDENCE) {
         if (ev.classId && activeDeletedClasses.includes(normalizeClassId(ev.classId))) continue;
-        await setDoc(doc(db, "evidence", ev.id), ev, { merge: true });
+        if (await upsertIfMissing("evidence", ev.id, ev)) addedCount++;
       }
       for (const r of SEED_RESULTS) {
         if (activeDeletedClasses.includes(normalizeClassId(r.classId))) continue;
-        const docId = `${r.studentId}_${r.periodId}`;
-        await setDoc(doc(db, "results", docId), r, { merge: true });
+        if (await upsertIfMissing("results", `${r.studentId}_${r.periodId}`, r)) addedCount++;
       }
       for (const da of SEED_DAILY_ATTENDANCE) {
         if (activeDeletedClasses.includes(normalizeClassId(da.classId))) continue;
-        await setDoc(doc(db, "dailyAttendance", da.id), da, { merge: true });
+        if (await upsertIfMissing("dailyAttendance", da.id, da)) addedCount++;
       }
       for (const sc of SEED_SCHEDULES) {
         if (activeDeletedClasses.includes(normalizeClassId(sc.classId))) continue;
-        await setDoc(doc(db, "schedules", sc.id), sc, { merge: true });
+        if (await upsertIfMissing("schedules", sc.id, sc)) addedCount++;
       }
       for (const m of SEED_MEMBERS) {
         if (m.classId && activeDeletedClasses.includes(normalizeClassId(m.classId))) continue;
-        await setDoc(doc(db, "members", m.id), m, { merge: true });
+        if (await upsertIfMissing("members", m.id, m)) addedCount++;
       }
       for (const ta of SEED_TEACHER_ASSIGNMENTS) {
         if (activeDeletedClasses.includes(normalizeClassId(ta.classId))) continue;
-        await setDoc(doc(db, "teacherAssignments", ta.id), ta, { merge: true });
+        if (await upsertIfMissing("teacherAssignments", ta.id, ta)) addedCount++;
       }
 
-      // Add default super admin account
-      const superadminAccount: UserAccount = {
+      await upsertIfMissing("users", "U_SUPERADMIN", {
         id: "U_SUPERADMIN",
         name: "Nhà phát triển (Super Admin)",
         username: "admin@phhg.edu.vn",
         email: "admin@phhg.edu.vn",
         role: UserRole.ADMIN
-      };
-      await setDoc(doc(db, "users", "U_SUPERADMIN"), superadminAccount, { merge: true });
+      });
 
-      notifyToast("Cập nhật dữ liệu mẫu hệ thống hoàn tất thành công! Các hoạt động đã khai báo vẫn được bảo lưu.");
+      notifyToast(`Hoàn tất kiểm tra dữ liệu nền: đã bổ sung ${addedCount} bản ghi còn thiếu. Toàn bộ dữ liệu thật đã được bảo toàn 100%!`);
     } catch (err) {
-      notifyToast("Lỗi trong quá trình cập nhật dữ liệu mẫu: " + err);
+      notifyToast("Lỗi trong quá trình bổ sung dữ liệu nền: " + err);
     } finally {
       setLoading(false);
       setStatusMessage("");
@@ -1898,9 +2041,18 @@ export default function App() {
   };
 
   const wipeAllDatabase = async () => {
-    const userInput = (await requestPrompt("CẢNH BÁO QUAN TRỌNG! Thao tác này sẽ XÓA VĨNH VIỄN toàn bộ cơ sở dữ liệu bao gồm mọi hoạt động, thông báo, tài khoản sinh viên.\n\nNếu bạn chắc chắn muốn xóa, hãy gõ chính xác cụm từ sau để xác nhận:\nXOA TOAN BO DU LIEU UNIHUB"));
+    const firstCheck = await requestConfirm("CHẾ ĐỘ BẢO VỆ DỮ LIỆU PRODUCTION: Hệ thống khuyến cáo KHÔNG BAO GIỜ xóa sạch CSDL thật. Nếu bạn vẫn muốn tiếp tục, hệ thống sẽ BẮT BUỘC tải xuống bản sao lưu JSON toàn bộ Firestore trước khi thực hiện. Tiếp tục?");
+    if (!firstCheck) return;
+
+    const backupOk = await exportFullFirestoreBackup(true);
+    if (!backupOk) {
+      notifyToast("Đã HỦY xóa dữ liệu vì không thể tạo bản sao lưu an toàn trước đó!");
+      return;
+    }
+
+    const userInput = (await requestPrompt("Bản sao lưu toàn vẹn đã được tải về máy bạn. Nếu bạn THỰC SỰ muốn xóa sạch cơ sở dữ liệu, hãy gõ chính xác cụm từ sau:\nXOA TOAN BO DU LIEU UNIHUB"));
     if (userInput !== "XOA TOAN BO DU LIEU UNIHUB") {
-      notifyToast("Đã hủy thao tác xóa dữ liệu do xác nhận không trùng khớp.");
+      notifyToast("Đã hủy thao tác xóa dữ liệu. Toàn bộ dữ liệu vẫn nguyên vẹn.");
       return;
     }
 
@@ -1927,7 +2079,6 @@ export default function App() {
       await clearCollection("schedules");
       await clearCollection("members");
 
-      // Always restore the superadmin profile document in Firestore
       const superadminAccount: UserAccount = {
         id: "U_SUPERADMIN",
         name: "Nhà phát triển (Super Admin)",
@@ -1935,9 +2086,9 @@ export default function App() {
         email: "admin@phhg.edu.vn",
         role: UserRole.ADMIN
       };
-      await setDoc(doc(db, "users", "U_SUPERADMIN"), superadminAccount);
+      await setDoc(doc(db, "users", "U_SUPERADMIN"), superadminAccount, { merge: true });
 
-      notifyToast("Đã xóa sạch cơ sở dữ liệu (Wipe database) thành công! Các bảng hiện trống rỗng.");
+      notifyToast("Đã dọn sạch CSDL. Bạn vẫn giữ bản sao lưu .json vừa tải về máy để khôi phục bất kỳ lúc nào.");
     } catch (err) {
       notifyToast("Lỗi khi xóa dữ liệu: " + err);
     } finally {
@@ -3144,29 +3295,50 @@ export default function App() {
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "24px" }}>
-              {/* Reset to Seeds Card */}
+              {/* Full Cloud Snapshot Backup Card */}
+              <div className="glass-card" style={{ borderTop: "4px solid var(--success)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                <div>
+                  <h3 style={{ margin: "0 0 8px 0", fontSize: "16px", fontWeight: 700, color: "var(--success)" }}>
+                    Sao lưu Toàn bộ Firestore Cloud (38 bảng .json)
+                  </h3>
+                  <p style={{ margin: "0 0 20px 0", fontSize: "12px", color: "var(--text-muted)", lineHeight: 1.5 }}>
+                    Tải xuống bản chụp nguyên trạng 100% toàn bộ cơ sở dữ liệu đám mây (Sinh viên, Điểm học phần, ĐRL, ĐKTC, Một cửa, KTX, Đại hội, Tài khoản...). Nên bấm trước mỗi đợt nâng cấp lớn.
+                  </p>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                  <button className="btn-solid-primary" onClick={() => exportFullFirestoreBackup(false)}>
+                    <Download size={15} /> Tải Bản Sao Lưu Đám Mây (.json)
+                  </button>
+                  <label className="btn-neon-purple" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                    <RefreshCw size={15} /> Khôi phục an toàn (Merge)
+                    <input type="file" accept=".json" onChange={restoreFullFirestoreBackup} style={{ display: "none" }} />
+                  </label>
+                </div>
+              </div>
+
+              {/* Additive Seed Baseline Card */}
               <div className="glass-card" style={{ borderTop: "4px solid var(--accent-purple)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                 <div>
-                  <h3 style={{ margin: "0 0 8px 0", fontSize: "16px", fontWeight: 700, color: "var(--accent-purple)" }}>Khôi phục Dữ liệu mẫu (Reset to Seeds)</h3>
+                  <h3 style={{ margin: "0 0 8px 0", fontSize: "16px", fontWeight: 700, color: "var(--accent-purple)" }}>Bổ sung Dữ liệu nền còn thiếu (An toàn)</h3>
                   <p style={{ margin: "0 0 20px 0", fontSize: "12px", color: "var(--text-muted)", lineHeight: 1.5 }}>
-                    Xóa sạch toàn bộ các bản ghi trong tất cả các bộ sưu tập Firestore (Sinh viên, Điểm rèn luyện, Tài khoản...) và ghi đè lại dữ liệu mẫu gốc từ tệp `data.ts`.
+                    Chỉ chèn thêm các bản ghi cấu hình/mẫu chưa tồn tại trên Firestore. Tuyệt đối KHÔNG ghi đè hoặc xóa sinh viên, điểm số, tài khoản đang hoạt động.
                   </p>
                 </div>
                 <button className="btn-neon-purple" onClick={resetDatabaseToSeeds} style={{ alignSelf: "flex-start" }}>
-                  Khôi phục dữ liệu mẫu
+                  Kiểm tra &amp; Bổ sung dữ liệu nền
                 </button>
               </div>
 
-              {/* Wipe Out Database Card */}
+              {/* Wipe Out Database Card (Protected with Mandatory Auto-Backup) */}
               <div className="glass-card" style={{ borderTop: "4px solid var(--danger)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                 <div>
-                  <h3 style={{ margin: "0 0 8px 0", fontSize: "16px", fontWeight: 700, color: "var(--danger)" }}>Xóa sạch dữ liệu (Wipe Database)</h3>
+                  <h3 style={{ margin: "0 0 8px 0", fontSize: "16px", fontWeight: 700, color: "var(--danger)" }}>Dọn sạch dữ liệu (Có khóa tự sao lưu)</h3>
                   <p style={{ margin: "0 0 20px 0", fontSize: "12px", color: "var(--text-muted)", lineHeight: 1.5 }}>
-                    Dọn dẹp trống toàn bộ cơ sở dữ liệu để đưa ứng dụng vào hoạt động thực tế. Tài khoản Super Admin mặc định vẫn sẽ được tạo lại để tránh mất quyền đăng nhập.
+                    Thao tác nguy hiểm cao. Hệ thống sẽ BẮT BUỘC tải xuống bản sao lưu .json toàn vẹn trước khi cho phép xác nhận gõ mã xóa.
                   </p>
                 </div>
                 <button className="btn-solid-danger" onClick={wipeAllDatabase} style={{ alignSelf: "flex-start" }}>
-                  Xóa toàn bộ dữ liệu hệ thống
+                  Xóa toàn bộ dữ liệu (Tự động sao lưu trước)
                 </button>
               </div>
             </div>

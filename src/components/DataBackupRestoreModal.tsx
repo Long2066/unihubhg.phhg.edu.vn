@@ -37,6 +37,18 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
     gradeAppeals,
     unlockRequests,
     gradeAuditLogs,
+    registrationPeriods,
+    courseOfferings,
+    creditEnrollments,
+    customSemesters,
+    congressCampaigns,
+    classCongresses,
+    courseAttendanceSessions,
+    serviceRequests,
+    residencyRecords,
+    earlyWarningLogs,
+    graduationChecklists,
+    systemNotifications,
     restoreAllDataBackup,
     recycleBin,
     restoreClassFromRecycleBin,
@@ -75,12 +87,16 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
       const backupPayload = {
         metadata: {
           system: "UniHubHG - Đại học Thái Nguyên tại Hà Giang",
-          version: "2.0.0",
+          version: "5.0.0",
+          schemaPolicy: "NON_DESTRUCTIVE_ADDITIVE_MERGE",
           exportedAt: new Date().toISOString(),
           totalStudents: students.length,
           totalUsers: users.length,
           totalClasses: customClasses.length,
-          totalAppeals: gradeAppeals.length
+          totalAppeals: gradeAppeals.length,
+          totalCreditEnrollments: creditEnrollments.length,
+          totalServiceRequests: serviceRequests.length,
+          totalResidencyRecords: residencyRecords.length
         },
         data: {
           students,
@@ -102,12 +118,25 @@ export const DataBackupRestoreModal: React.FC<DataBackupRestoreModalProps> = ({ 
           groupCriteria,
           groupAttendances,
           systemFeedbacks,
+          systemNotifications,
           gradingRules,
           period,
           customClasses,
           gradeAppeals,
           unlockRequests,
-          gradeAuditLogs
+          gradeAuditLogs,
+          registrationPeriods,
+          courseOfferings,
+          creditEnrollments,
+          customSemesters,
+          congressCampaigns,
+          classCongresses,
+          courseAttendanceSessions,
+          serviceRequests,
+          residencyRecords,
+          earlyWarningLogs,
+          graduationChecklists,
+          recycleBin
         }
       };
 

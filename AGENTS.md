@@ -19,3 +19,14 @@ Từ bây giờ trở đi, **MỌI CÔNG VIỆC** liên quan đến giao diện 
 4. **Màu sắc**: Không dùng đen tuyệt đối `#000000`. Chuẩn tương phản WCAG AA (tối thiểu 4.5:1).
 5. **Tương tác**: Đủ 5 trạng thái (Hover, Focus ring, Active scale, Disabled, Loading skeleton). Luôn có Empty State có minh họa và nút CTA khi không có dữ liệu.
 6. **Mobile First & Deploy đồng bộ**: Vùng chạm di động tối thiểu 44px. Luôn đảm bảo hiển thị hoàn hảo trên cả Web PC và Mobile. Luôn deploy đồng bộ cả 2 repo `unihubhg` và `unihub-admin`.
+
+---
+
+## QUY TẮC BẢO TOÀN DỮ LIỆU VĨNH VIỄN (BẮT BUỘC 100% KHI UPDATE / NÂNG CẤP)
+
+👉 **BẮT BUỘC TUÂN THỦ TUYỆT ĐỐI** tài liệu [`.agents/rules/data-preservation.md`](./.agents/rules/data-preservation.md) ở mọi đợt cập nhật hệ thống:
+1. **Tiến hóa Schema chỉ bổ sung (Additive-Only)**: Chỉ thêm trường tùy chọn mới (`?`) hoặc collection mới; không đổi tên/xóa trường cũ hay đổi định dạng Document ID của dữ liệu thật trên Firestore.
+2. **Ghi non-destructive (`{ merge: true }`)**: Mọi thao tác `setDoc` / `batch.set` lên Firestore bắt buộc dùng `{ merge: true }`.
+3. **Không tự ghi đè dữ liệu thật bằng `SEED_*`**: Chỉ chèn bản ghi mẫu khi `!docSnap.exists()` (chưa tồn tại) hoặc lần đầu cài đặt.
+4. **Cấm xóa ngầm lịch sử (`No Silent Auto-Purge`)**: Không tự động gọi `deleteDoc` xóa dữ liệu lịch sử (`activities`, `announcements`, điểm, rèn luyện...); dùng lưu trữ mềm hoặc `recycleBin`.
+5. **Sao lưu đủ toàn bộ bảng mới**: Mọi collection mới bắt buộc phải đưa vào `DataBackupRestoreModal.tsx`, `restoreAllDataBackup()` (`state.tsx`) và `FULL_BACKUP_COLLECTIONS` (`unihub-admin/src/App.tsx`).
